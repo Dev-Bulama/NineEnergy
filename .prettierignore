@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+docs/screenshots
+design
+PROMPT.md
+package-lock.json
+test-results
+playwright-report

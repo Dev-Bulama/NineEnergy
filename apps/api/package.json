@@ -1,0 +1,40 @@
+{
+  "name": "@nine/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch --watch-path=src src/server.js",
+    "start": "node src/server.js",
+    "migrate": "knex --knexfile knexfile.js migrate:latest",
+    "migrate:rollback": "knex --knexfile knexfile.js migrate:rollback",
+    "migrate:make": "knex --knexfile knexfile.js migrate:make",
+    "seed": "knex --knexfile knexfile.js seed:run",
+    "seed:prod": "cross-env SEED_SET=prod knex --knexfile knexfile.js seed:run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@nine/shared": "*",
+    "compression": "^1.8.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.0",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "knex": "^3.1.0",
+    "mysql2": "^3.15.0",
+    "pino": "^10.0.0",
+    "pino-http": "^11.0.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "cross-env": "^10.0.0",
+    "pino-pretty": "^13.1.0",
+    "supertest": "^7.1.0",
+    "vitest": "^4.0.0"
+  }
+}

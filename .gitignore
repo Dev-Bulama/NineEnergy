@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+/uploads/
+apps/api/uploads/
+test-results/
+playwright-report/
+blob-report/
+.vite/
+# mobile secrets (Stage 13)
+google-services.json
+GoogleService-Info.plist
+*.keystore
+*.jks

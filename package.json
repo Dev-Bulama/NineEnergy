@@ -1,0 +1,48 @@
+{
+  "name": "the-nine-energy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Nine Energy \u2014 Oil \u2022 Gas \u2022 Electricity. Utilities and bills-payment platform (web, admin, mobile).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c yellow,cyan \"npm:dev -w apps/api\" \"npm:dev -w apps/web\"",
+    "build": "npm run build -w apps/web",
+    "start": "npm run start -w apps/api",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "migrate": "npm run migrate -w apps/api",
+    "migrate:rollback": "npm run migrate:rollback -w apps/api",
+    "seed": "npm run seed -w apps/api",
+    "seed:prod": "npm run seed:prod -w apps/api",
+    "test:unit": "npm run test:unit --workspaces --if-present",
+    "test:integration": "npm run test:integration -w apps/api",
+    "test:e2e": "playwright test --trace off",
+    "test": "npm run test:unit && npm run test:integration && npm run test:e2e",
+    "screenshots": "node scripts/screenshots.mjs",
+    "logo": "python3 scripts/extract-logo.py",
+    "prepare": "husky || true"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@playwright/test": "1.63.0",
+    "concurrently": "^9.2.0",
+    "eslint": "^9.39.0",
+    "eslint-config-prettier": "^10.1.0",
+    "eslint-plugin-react": "^7.37.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.0.0",
+    "husky": "^9.1.0",
+    "prettier": "^3.6.0"
+  },
+  "packageManager": "npm@11.21.3"
+}
