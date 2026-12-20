@@ -54,6 +54,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: E2E tests (desktop / tablet / mobile)
         run: npm run test:e2e
+      - name: Production bundle has no dev-only pages
+        run: npm run check:prod-build
       - name: Security audit (high/critical)
         run: npm audit --audit-level=high --omit=dev
       - name: Upload Playwright report

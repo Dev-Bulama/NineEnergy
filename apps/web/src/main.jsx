@@ -9,11 +9,14 @@ import '@fontsource/inter/latin-500.css';
 import '@fontsource/caveat/latin-700.css';
 import './index.css';
 import App from './App.jsx';
+import { ToastProvider } from './components/ui/index.js';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <ToastProvider>
+        <App />
+      </ToastProvider>
     </BrowserRouter>
   </StrictMode>,
 );

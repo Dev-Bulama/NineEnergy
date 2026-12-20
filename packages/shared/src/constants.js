@@ -17,21 +17,34 @@ export const TRANSACTION_STATUSES = Object.freeze([
 /** Channels an order can originate from. */
 export const CHANNELS = Object.freeze(['web', 'ios', 'android', 'api']);
 
-/** Brand design tokens shared by web (Tailwind) and mobile (StyleSheet). */
+/**
+ * Brand design tokens shared by web (Tailwind) and mobile (StyleSheet).
+ * Values sampled from design/reference/*.png (Stage 1).
+ */
 export const TOKENS = Object.freeze({
   color: {
-    bg: '#0A0A0A',
-    surface1: '#141414',
-    surface2: '#1C1C1C',
-    border: '#2A2A2A',
-    primary: '#FFC107',
-    primaryHover: '#FFB300',
-    accentRed: '#E3170A',
-    accentBlue: '#1E88E5',
-    success: '#22C55E',
-    danger: '#EF4444',
+    bg: '#050505', // page
+    surface1: '#0E0E0E', // cards
+    surface2: '#151515', // inputs, chips, nested cards
+    surface3: '#1C1C1C', // hover / raised
+    border: '#262626',
+    borderStrong: '#333333',
+    primary: '#FBBC04', // brand yellow (buttons, active nav, highlights)
+    primaryHover: '#FFC933',
+    primaryPressed: '#E0A800',
+    accentRed: '#E3170A', // flame red (ribbons, badges, swooshes)
+    accentRedDeep: '#B80000', // alt-landing "Home" pill
+    accentBlue: '#1E88E5', // water wave
+    success: '#22C55E', // positive text / amounts
+    successStrong: '#15803D', // "Success" badge fill (white text ≥ 4.5:1)
+    warning: '#F59E0B',
+    danger: '#EF4444', // danger text on dark
+    dangerStrong: '#DC2626', // danger fills with white text (≥ 4.5:1)
+    info: '#38BDF8',
     text: '#FFFFFF',
     textMuted: '#A3A3A3',
+    textSubtle: '#8A8A8A',
   },
-  radius: { card: 16, input: 12, pill: 999 },
+  radius: { card: 16, input: 12, chip: 12, pill: 999 },
+  font: { heading: 'Poppins', body: 'Inter', script: 'Caveat' },
 });

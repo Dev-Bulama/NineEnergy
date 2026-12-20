@@ -1,0 +1,104 @@
+import { cn } from '../../lib/cn.js';
+import { Skeleton } from './Skeleton.jsx';
+import { EmptyState } from './EmptyState.jsx';
+
+/**
+ * Responsive data table. On small screens each row becomes a stacked card
+ * (label/value pairs), so wide tables never cause horizontal page scroll.
+ *
+ * columns: [{ key, header, render?(row), align?: 'left'|'right'|'center', hideOnMobile?, primary? }]
+ */
+export function DataTable({
+  columns,
+  rows = [],
+  rowKey = 'id',
+  loading = false,
+  skeletonRows = 5,
+  caption,
+  empty = { title: 'Nothing here yet', description: 'Records will appear here.' },
+  onRowClick,
+  className,
+}) {
+  const cell = (col, row) => (col.render ? col.render(row) : row[col.key]);
+  const align = (a) =>
+    a === 'right' ? 'text-right' : a === 'center' ? 'text-center' : 'text-left';
+
+  if (!loading && rows.length === 0) {
+    return <EmptyState {...empty} className={className} />;
+  }
+
+  return (
+    <div className={className} aria-busy={loading || undefined}>
+      {/* Desktop / tablet */}
+      <table className="hidden w-full border-collapse text-[15px] md:table">
+        {caption && <caption className="sr-only">{caption}</caption>}
+        <thead>
+          <tr className="border-b border-line">
+            {columns.map((c) => (
+              <th
+                key={c.key}
+                scope="col"
+                className={cn('px-4 py-3 font-medium text-white/90', align(c.align))}
+              >
+                {c.header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {loading
+            ? Array.from({ length: skeletonRows }, (_, i) => (
+                <tr key={i} className="border-b border-line/60">
+                  {columns.map((c) => (
+                    <td key={c.key} className="px-4 py-3">
+                      <Skeleton className="h-4 w-full max-w-[8rem]" />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            : rows.map((row) => (
+                <tr
+                  key={row[rowKey]}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  className={cn(
+                    'border-b border-line/60 last:border-0',
+                    onRowClick && 'cursor-pointer hover:bg-white/[0.03]',
+                  )}
+                >
+                  {columns.map((c) => (
+                    <td key={c.key} className={cn('px-4 py-3', align(c.align))}>
+                      {cell(c, row)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+        </tbody>
+      </table>
+
+      {/* Mobile: stacked cards */}
+      <ul className="flex flex-col gap-3 md:hidden">
+        {loading
+          ? Array.from({ length: Math.min(skeletonRows, 3) }, (_, i) => (
+              <li key={i} className="rounded-card border border-line bg-surface-2 p-4">
+                <Skeleton className="mb-2 h-4 w-1/2" />
+                <Skeleton className="h-4 w-3/4" />
+              </li>
+            ))
+          : rows.map((row) => (
+              <li key={row[rowKey]} className="rounded-card border border-line bg-surface-2 p-4">
+                <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1.5 text-sm">
+                  {columns
+                    .filter((c) => !c.hideOnMobile)
+                    .map((c) => (
+                      <div key={c.key} className="contents">
+                        <dt className="text-muted">{c.header}</dt>
+                        <dd className="text-right font-medium">{cell(c, row)}</dd>
+                      </div>
+                    ))}
+                </dl>
+              </li>
+            ))}
+      </ul>
+    </div>
+  );
+}

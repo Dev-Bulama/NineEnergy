@@ -2,6 +2,8 @@
  * Capture screens at desktop/tablet/mobile widths.
  *   node scripts/screenshots.mjs <stage-folder> <name>=<path> [<name>=<path> ...]
  *   e.g. node scripts/screenshots.mjs stage-00-setup placeholder=/ not-found=/nope
+ * A state can be reached by clicking a button first (viewport-only shot):
+ *   modal-open=/dev/components@Open modal
  * Requires a running server (E2E_BASE_URL, default http://127.0.0.1:4100).
  */
 import fs from 'node:fs';
@@ -28,11 +30,17 @@ for (const vp of VIEWPORTS) {
   const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   for (const pair of pairs) {
-    const [name, route] = pair.split('=');
+    const eq = pair.indexOf('=');
+    const name = pair.slice(0, eq);
+    const [route, click] = pair.slice(eq + 1).split('@');
     await page.goto(base + route, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
+    if (click) {
+      await page.getByRole('button', { name: click, exact: true }).first().click();
+      await page.waitForTimeout(450); // let enter animations finish
+    }
     const file = path.join(outDir, `${name}-${vp.width}.png`);
-    await page.screenshot({ path: file, fullPage: true });
+    await page.screenshot({ path: file, fullPage: !click });
     console.log('saved', path.relative(process.cwd(), file));
   }
   await ctx.close();

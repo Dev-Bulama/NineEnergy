@@ -23,7 +23,7 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: 'npm run build && node scripts/e2e-server.mjs',
+        command: 'VITE_SHOW_DEV_PAGES=true npm run build && node scripts/e2e-server.mjs',
         url: `${BASE_URL}/api/v1/health`,
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,
