@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import pinoHttp from 'pino-http';
 import { API_PREFIX } from '@nine/shared';
 import { env } from './config/env.js';
@@ -13,6 +13,8 @@ import { logger as defaultLogger } from './lib/logger.js';
 import { requestId } from './middleware/requestId.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { healthRouter } from './routes/health.js';
+import { publicRouter } from './routes/public.js';
+import { resolveMeta, createHtmlRenderer, buildSitemap, buildRobots } from './services/seo.js';
 
 /**
  * Build the Express app. Dependencies are injected so tests can swap them.
@@ -72,21 +74,33 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
     }),
   );
   api.use(healthRouter({ db }));
+  api.use(publicRouter({ db }));
   api.use(notFound);
   app.use(API_PREFIX, api);
 
+  app.get('/robots.txt', (_req, res) => res.type('text/plain').send(buildRobots(env.APP_URL)));
+  app.get('/sitemap.xml', async (_req, res) => {
+    res
+      .type('application/xml')
+      .set('Cache-Control', 'public, max-age=3600')
+      .send(await buildSitemap(db, env.APP_URL));
+  });
+
   // Serve the built web SPA (public site, /app, /admin) with client-side routing fallback.
+  // Public routes get per-page <title>/description/OG tags injected server-side for SEO.
   const indexHtml = path.join(webDistDir, 'index.html');
   if (fs.existsSync(indexHtml)) {
+    const render = createHtmlRenderer(indexHtml, { appUrl: env.APP_URL });
     app.use(
       '/assets',
       express.static(path.join(webDistDir, 'assets'), { immutable: true, maxAge: '1y' }),
     );
     app.use(express.static(webDistDir, { index: false, maxAge: '1h' }));
-    app.get('/{*splat}', (req, res, next) => {
+    app.get('/{*splat}', async (req, res, next) => {
       if (req.path.startsWith('/api/') || req.path.startsWith('/internal/')) return next();
+      const meta = await resolveMeta(db, req.path);
       res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(indexHtml);
+      res.type('html').send(render(meta));
     });
   }
 

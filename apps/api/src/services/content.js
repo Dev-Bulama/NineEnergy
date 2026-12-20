@@ -1,0 +1,70 @@
+import { parseJson } from '../lib/json.js';
+import { env } from '../config/env.js';
+
+const TTL_MS = env.isTest ? 0 : 15_000;
+const cache = new Map();
+
+async function cached(key, loader) {
+  const hit = cache.get(key);
+  if (hit && hit.expires > Date.now()) return hit.value;
+  const value = await loader();
+  if (TTL_MS > 0) cache.set(key, { value, expires: Date.now() + TTL_MS });
+  return value;
+}
+
+/** Clear the in-process content cache (call after any CMS/settings write). */
+export function invalidateContentCache() {
+  cache.clear();
+}
+
+/** Public settings as a flat { key: value } object. */
+export function getPublicSettings(db) {
+  return cached('settings:public', async () => {
+    const rows = await db('settings').where({ is_public: true }).select('key', 'value');
+    return Object.fromEntries(rows.map((r) => [r.key, parseJson(r.value)]));
+  });
+}
+
+/** Published blocks whose key starts with `${group}.` → { 'hero': {...}, 'services': [...] }. */
+export function getBlockGroup(db, group, locale = 'en') {
+  return cached(`blocks:${group}:${locale}`, async () => {
+    const rows = await db('cms_blocks')
+      .where({ locale, is_published: true })
+      .andWhere('key', 'like', `${group}.%`)
+      .select('key', 'content');
+    return Object.fromEntries(
+      rows.map((r) => [r.key.slice(group.length + 1), parseJson(r.content)]),
+    );
+  });
+}
+
+export function getPage(db, slug, locale = 'en') {
+  return cached(`page:${slug}:${locale}`, async () => {
+    const row = await db('cms_pages').where({ slug, locale, is_published: true }).first();
+    if (!row) return null;
+    return {
+      slug: row.slug,
+      title: row.title,
+      body: parseJson(row.body, []),
+      seoTitle: row.seo_title,
+      seoDescription: row.seo_description,
+      ogImage: row.og_image,
+      updatedAt: row.updated_at,
+    };
+  });
+}
+
+export function getFaqs(db) {
+  return cached('faqs', () =>
+    db('faqs')
+      .where({ is_published: true })
+      .orderBy([{ column: 'sort' }, { column: 'id' }])
+      .select('id', 'category', 'question', 'answer'),
+  );
+}
+
+/** Service landing pages (from the `services.pages` block). */
+export async function getServicePages(db) {
+  const group = await getBlockGroup(db, 'services');
+  return Array.isArray(group.pages) ? group.pages : [];
+}

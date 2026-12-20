@@ -1,4 +1,4 @@
-import { TOKENS } from '@nine/shared';
+import { TOKENS } from '@nine/shared/constants';
 
 const c = TOKENS.color;
 

@@ -1,0 +1,200 @@
+import fs from 'node:fs';
+import { getPublicSettings, getPage, getServicePages, getBlockGroup, getFaqs } from './content.js';
+import { bootstrapPayload } from './bootstrap.js';
+
+const esc = (s) =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+
+const STATIC_PAGES = {
+  '/services': {
+    title: 'Our Services | The Nine Energy',
+    description:
+      'Electricity, data, airtime, TV, education, insurance, cooking gas and fuel delivery in one app.',
+  },
+  '/faqs': {
+    title: 'FAQs | The Nine Energy',
+    description:
+      'Answers to common questions about wallets, payments, tokens, deliveries and security.',
+  },
+  '/contact': {
+    title: 'Contact Us | The Nine Energy',
+    description:
+      'Talk to The Nine Energy support team by chat, phone, email or WhatsApp. We are here 24/7.',
+  },
+};
+
+const CMS_ROUTES = {
+  '/about': 'about',
+  '/terms': 'terms',
+  '/privacy': 'privacy',
+  '/refund-policy': 'refund-policy',
+};
+
+/** JSON safe to embed inside a <script type="application/json"> data block. */
+export function safeJson(value) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+/**
+ * Data the SPA needs for its first render of a public route, embedded in the HTML so the page
+ * paints without waiting for API round trips. Keys match the client's TanStack Query keys.
+ */
+export async function initialDataFor(db, path) {
+  if (/^\/(app|admin|dev|vendor)(\/|$)/.test(path)) return null;
+  const data = {
+    bootstrap: bootstrapPayload(await getPublicSettings(db)),
+    'blocks:landing': await getBlockGroup(db, 'landing'),
+    'blocks:footer': await getBlockGroup(db, 'footer'),
+    'service-pages': await getServicePages(db),
+  };
+  const cms = CMS_ROUTES[path];
+  if (cms) {
+    const page = await getPage(db, cms);
+    if (page) data[`page:${cms}`] = page;
+  }
+  if (path === '/faqs') data.faqs = await getFaqs(db);
+  return data;
+}
+
+/** Absolute public base URL (no trailing slash). */
+export function baseUrl(appUrl) {
+  return String(appUrl || '').replace(/\/+$/, '');
+}
+
+/** Resolve SEO meta for a client route from settings + CMS. */
+export async function resolveMeta(db, pathname) {
+  const settings = await getPublicSettings(db);
+  const seo = settings['site.seo'] || {};
+  const meta = {
+    title: seo.title || 'The Nine Energy',
+    description: seo.description || '',
+    image: seo.ogImage || '/brand/icon-512.png',
+    robots: 'index,follow',
+  };
+  const path = pathname.replace(/\/+$/, '') || '/';
+
+  if (path === '/') {
+    // Preload the active hero image (largest contentful paint on the landing page).
+    const hero = (await getBlockGroup(db, 'landing')).hero;
+    const img = hero?.images?.[hero?.style === 'B' ? 'B' : 'A'];
+    if (img?.src) meta.preloadImage = img.src;
+  }
+
+  if (
+    path.startsWith('/app') ||
+    path.startsWith('/admin') ||
+    path.startsWith('/dev') ||
+    path.startsWith('/vendor')
+  ) {
+    meta.robots = 'noindex,nofollow';
+    meta.title = 'The Nine Energy';
+  } else if (STATIC_PAGES[path]) {
+    Object.assign(meta, STATIC_PAGES[path]);
+  } else if (CMS_ROUTES[path]) {
+    const page = await getPage(db, CMS_ROUTES[path]);
+    if (page) {
+      meta.title = page.seoTitle || `${page.title} | The Nine Energy`;
+      meta.description = page.seoDescription || meta.description;
+      if (page.ogImage) meta.image = page.ogImage;
+    }
+  } else if (path.startsWith('/services/')) {
+    const slug = path.slice('/services/'.length);
+    const svc = (await getServicePages(db)).find((s) => s.slug === slug);
+    if (svc) {
+      meta.title = `${svc.title} | The Nine Energy`;
+      meta.description = svc.summary;
+    }
+  }
+  return { ...meta, path, initialData: await initialDataFor(db, path) };
+}
+
+/** Load index.html (re-read on change) and return a renderer that injects per-route meta. */
+export function createHtmlRenderer(indexHtmlPath, { appUrl }) {
+  const base = baseUrl(appUrl);
+  let template = '';
+  let mtime = 0;
+  // Re-read when the build changes (asset hashes) without a restart.
+  const load = () => {
+    const m = fs.statSync(indexHtmlPath).mtimeMs;
+    if (m !== mtime) {
+      template = fs.readFileSync(indexHtmlPath, 'utf8');
+      mtime = m;
+    }
+    return template;
+  };
+
+  return function render(meta) {
+    const template = load();
+    const url = `${base}${meta.path === '/' ? '/' : meta.path}`;
+    const image = /^https?:/.test(meta.image) ? meta.image : `${base}${meta.image}`;
+    const head = [
+      `<title>${esc(meta.title)}</title>`,
+      `<meta name="description" content="${esc(meta.description)}" />`,
+      `<meta name="robots" content="${esc(meta.robots)}" />`,
+      `<link rel="canonical" href="${esc(url)}" />`,
+      `<meta property="og:type" content="website" />`,
+      `<meta property="og:site_name" content="The Nine Energy" />`,
+      `<meta property="og:title" content="${esc(meta.title)}" />`,
+      `<meta property="og:description" content="${esc(meta.description)}" />`,
+      `<meta property="og:url" content="${esc(url)}" />`,
+      `<meta property="og:image" content="${esc(image)}" />`,
+      `<meta name="twitter:card" content="summary_large_image" />`,
+      meta.preloadImage
+        ? `<link rel="preload" as="image" href="${esc(meta.preloadImage)}" fetchpriority="high" />`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n    ');
+    const data = meta.initialData
+      ? `<script id="__NINE_DATA__" type="application/json">${safeJson(meta.initialData)}</script>`
+      : '';
+    return template
+      .replace(/<!--seo:start-->[\s\S]*?<!--seo:end-->/, head)
+      .replace('<!--data-->', data);
+  };
+}
+
+/** sitemap.xml for public, indexable routes. */
+export async function buildSitemap(db, appUrl) {
+  const base = baseUrl(appUrl);
+  const services = await getServicePages(db);
+  const paths = [
+    '/',
+    '/services',
+    ...services.map((s) => `/services/${s.slug}`),
+    '/about',
+    '/faqs',
+    '/contact',
+    '/terms',
+    '/privacy',
+    '/refund-policy',
+  ];
+  const urls = paths
+    .map(
+      (p) =>
+        `  <url><loc>${esc(base + p)}</loc><changefreq>weekly</changefreq><priority>${p === '/' ? '1.0' : '0.7'}</priority></url>`,
+    )
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+export function buildRobots(appUrl) {
+  const base = baseUrl(appUrl);
+  return [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /app',
+    'Disallow: /admin',
+    'Disallow: /api/',
+    'Disallow: /dev',
+    '',
+    `Sitemap: ${base}/sitemap.xml`,
+    '',
+  ].join('\n');
+}
