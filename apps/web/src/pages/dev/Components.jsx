@@ -24,7 +24,7 @@ import {
   Receipt,
   Hash,
 } from 'lucide-react';
-import { formatNaira } from '@nine/shared';
+import { formatNaira } from '@nine/shared/money';
 import {
   Button,
   Card,
@@ -49,7 +49,7 @@ import {
   Spinner,
 } from '../../components/ui/index.js';
 import BrandLogo from '../../components/BrandLogo.jsx';
-import { TOKENS } from '@nine/shared';
+import { TOKENS } from '@nine/shared/constants';
 
 const NETWORKS = [
   { name: 'MTN', color: '#FFCC00', textColor: '#000' },

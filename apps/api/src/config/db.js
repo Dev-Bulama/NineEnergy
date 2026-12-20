@@ -15,6 +15,7 @@ export function mysqlConnection({ database = env.dbName } = {}) {
     timezone: 'Z',
     supportBigNumbers: true,
     bigNumberStrings: true,
+    jsonStrings: true, // return JSON columns as text, like MariaDB; parse once in lib/json.js
     // MySQL 8 caching_sha2_password over non-TLS needs the server key. Only enable
     // for local/CI loopback databases; use DB_SSL for remote servers.
     ...(env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL ? { allowPublicKeyRetrieval: true } : {}),

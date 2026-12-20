@@ -1,4 +1,4 @@
-import { formatNaira } from '@nine/shared';
+import { formatNaira } from '@nine/shared/money';
 import { cn } from '../../lib/cn.js';
 import { SelectableTile, onRadioGroupKeyDown } from './SelectableTile.jsx';
 

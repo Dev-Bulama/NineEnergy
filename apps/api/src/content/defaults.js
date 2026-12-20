@@ -1,0 +1,373 @@
+/**
+ * Default public-site content. Seeded with INSERT … IGNORE so admin edits are never
+ * overwritten by a re-seed. This is real launch copy (not demo data), safe for production.
+ * Legal pages are clearly marked DRAFT until reviewed by the business's legal adviser.
+ */
+
+export const DEFAULT_SETTINGS = [
+  { key: 'site.name', value: 'The Nine Energy', is_public: true },
+  { key: 'site.tagline', value: 'Oil • Gas • Electricity', is_public: true },
+  { key: 'site.timezone', value: 'Africa/Lagos', is_public: true },
+  { key: 'site.currency', value: 'NGN', is_public: true },
+  { key: 'content.version', value: 1, is_public: true },
+  { key: 'maintenance.enabled', value: false, is_public: true },
+  {
+    key: 'site.contact',
+    is_public: true,
+    value: {
+      phone: '',
+      whatsapp: '',
+      email: 'support@thenineenergy.com',
+      address: 'Nigeria',
+      hours: 'Support available 24/7',
+    },
+  },
+  {
+    key: 'site.social',
+    is_public: true,
+    value: { facebook: '', instagram: '', x: '', linkedin: '', tiktok: '' },
+  },
+  {
+    key: 'site.seo',
+    is_public: true,
+    value: {
+      title: 'The Nine Energy | Buy Electricity, Data, Airtime, Gas & Oil',
+      description:
+        'Buy electricity tokens, data, airtime, gas, oil and more, quickly, securely and at the best rates with The Nine Energy.',
+      ogImage: '/brand/icon-512.png',
+    },
+  },
+];
+
+export const LANDING_SERVICES = [
+  { slug: 'electricity', title: 'Electricity Token', subtitle: 'Buy prepaid tokens', icon: 'zap' },
+  { slug: 'data', title: 'Data Bundles', subtitle: 'Stay connected', icon: 'globe' },
+  { slug: 'airtime', title: 'Airtime Top-Up', subtitle: 'Top up instantly', icon: 'phone' },
+  { slug: 'gas', title: 'Gas Payment', subtitle: 'Pay with ease', icon: 'flame' },
+  { slug: 'oil', title: 'Oil Payment', subtitle: 'Fuel your journey', icon: 'droplet' },
+  {
+    slug: '',
+    title: 'And More Utilities',
+    subtitle: 'More services',
+    icon: 'grid',
+    href: '/services',
+  },
+];
+
+export const SERVICE_PAGES = [
+  {
+    slug: 'electricity',
+    icon: 'zap',
+    title: 'Electricity Tokens',
+    headline: 'Buy prepaid electricity tokens in seconds',
+    summary:
+      'Recharge prepaid meters or pay postpaid bills for every major DisCo in Nigeria. Your token is delivered instantly on screen, by SMS and by email.',
+    features: [
+      'All DisCos: AEDC, IKEDC, EKEDC, IBEDC, KEDCO, PHED, JED, KAEDCO, EEDC, BEDC, YEDC, ABA',
+      'Prepaid and postpaid meters',
+      'Meter verification shows the customer name before you pay',
+      'Save meters as beneficiaries and repeat purchases in one tap',
+    ],
+  },
+  {
+    slug: 'data',
+    icon: 'globe',
+    title: 'Data Bundles',
+    headline: 'Affordable data for every network',
+    summary:
+      'Buy data plans for MTN, Airtel, Glo and 9mobile, plus Smile and Spectranet, at great rates.',
+    features: [
+      'Daily, weekly and monthly plans',
+      'SME and gifting plans where available',
+      'Instant delivery',
+    ],
+  },
+  {
+    slug: 'airtime',
+    icon: 'phone',
+    title: 'Airtime Top-Up',
+    headline: 'Top up any phone, instantly',
+    summary: 'Recharge MTN, Airtel, Glo and 9mobile lines from your wallet in a few taps.',
+    features: ['All Nigerian networks', 'International airtime', 'Bulk top-up for businesses'],
+  },
+  {
+    slug: 'gas',
+    icon: 'flame',
+    title: 'Cooking Gas (LPG)',
+    headline: 'Gas refill and cylinder delivery to your door',
+    summary:
+      'Order an LPG refill or a new cylinder, choose a delivery slot and track your order until it arrives.',
+    features: [
+      'Cylinder sizes from 3 kg to 50 kg',
+      'Refill or new cylinder',
+      'Live order tracking',
+      'Proof of delivery with OTP',
+    ],
+  },
+  {
+    slug: 'oil',
+    icon: 'droplet',
+    title: 'Fuel, Diesel & Engine Oil',
+    headline: 'Fuel and diesel delivered where you need it',
+    summary:
+      'Order PMS, diesel (AGO) or engine oil for homes, businesses, estates and generators, with scheduled delivery.',
+    features: [
+      'Order by litres or amount',
+      'Business and estate accounts',
+      'Same tracking as gas orders',
+    ],
+  },
+  {
+    slug: 'tv',
+    icon: 'tv',
+    title: 'TV Subscription',
+    headline: 'Renew DStv, GOtv, Startimes and Showmax',
+    summary: 'Renew your bouquet or change plans with smartcard verification before payment.',
+    features: ['Renew or change bouquet', 'Smartcard verification', 'Auto-renew reminders'],
+  },
+  {
+    slug: 'education',
+    icon: 'graduation-cap',
+    title: 'Education PINs',
+    headline: 'WAEC and JAMB PINs, instantly',
+    summary: 'Buy WAEC result checkers, WAEC registration PINs and JAMB e-PINs.',
+    features: ['WAEC result checker', 'WAEC registration', 'JAMB PIN vending'],
+  },
+  {
+    slug: 'insurance',
+    icon: 'shield',
+    title: 'Insurance',
+    headline: 'Third-party motor insurance and more',
+    summary: 'Buy third-party motor insurance and other covers in minutes.',
+    features: ['Third-party motor insurance', 'Certificates by email'],
+  },
+];
+
+export const DEFAULT_BLOCKS = {
+  'landing.hero': {
+    style: 'A', // 'A' = woman holding phone (01), 'B' = house + bulb + cylinder + nozzle (02)
+    badges: ['Fast', 'Secure', 'Reliable'],
+    titleTop: 'The Nine Energy',
+    titleHighlight: { A: 'Powering Your Life', B: 'Powering Your World' },
+    subtitle:
+      'Buy Electricity Token, Data, Airtime, Gas, Oil and more, quickly, securely and at the best rates!',
+    primaryCta: { label: 'Get Started Now', href: '/signup' },
+    secondaryCta: { label: 'Watch How It Works', href: '#how-it-works' },
+    slogan: 'Top Up. Pay Bills. Live Better.',
+    images: {
+      A: {
+        src: '/img/hero-a.webp',
+        fallback: '/img/hero-a.jpg',
+        alt: 'Smiling customer holding The Nine Energy app',
+      },
+      B: {
+        src: '/img/hero-b.webp',
+        fallback: '/img/hero-b.jpg',
+        alt: 'A lit home with a bulb, gas cylinder and fuel nozzle beside The Nine Energy app',
+      },
+    },
+  },
+  'landing.services': LANDING_SERVICES,
+  'landing.trust': {
+    items: [
+      { icon: 'shield-check', title: '100% Secure', subtitle: 'Transactions' },
+      { icon: 'zap', title: 'Instant', subtitle: 'Delivery' },
+      { icon: 'headphones', title: '24/7', subtitle: 'Customer Support' },
+      { icon: 'thumbs-up', title: 'Best Rates', subtitle: 'Always' },
+    ],
+    ribbon: { title: 'Trusted by Millions', subtitle: 'Across Nigeria and Beyond' },
+  },
+  'landing.steps': {
+    title: 'Simple. Fast. Reliable.',
+    subtitle: 'Top up your utilities in just a few clicks.',
+    cta: { label: 'Get Started Now', href: '/signup' },
+    steps: [
+      { icon: 'user', title: 'Create Account', subtitle: '(or Login)' },
+      { icon: 'credit-card', title: 'Select Service &', subtitle: 'Enter Details' },
+      { icon: 'check-circle', title: 'Make Payment &', subtitle: 'Get Confirmation' },
+    ],
+    image: { src: '/img/steps-art.webp', fallback: '/img/steps-art.jpg', alt: '' },
+  },
+  'landing.why': {
+    title: 'Why Choose',
+    highlight: 'The Nine Energy?',
+    subtitle: 'Enjoy a seamless and reliable utility purchase experience.',
+    items: [
+      {
+        icon: 'timer',
+        title: 'Fast & Easy Transactions',
+        body: 'Pay any bill in under a minute from one wallet.',
+      },
+      {
+        icon: 'lock',
+        title: 'Secure & Trusted Platform',
+        body: 'Transaction PIN, encrypted data and a double-entry wallet ledger.',
+      },
+      {
+        icon: 'handshake',
+        title: 'Excellent Customer Support',
+        body: 'Real people on chat, phone, email and WhatsApp.',
+      },
+    ],
+  },
+  // Empty by default: only real customer testimonials should be published (admin CMS).
+  'landing.testimonials': { title: 'What our customers say', items: [] },
+  'services.pages': SERVICE_PAGES,
+  'footer.links': {
+    columns: [
+      {
+        title: 'Services',
+        links: SERVICE_PAGES.slice(0, 6).map((s) => ({
+          label: s.title,
+          href: `/services/${s.slug}`,
+        })),
+      },
+      {
+        title: 'Company',
+        links: [
+          { label: 'About Us', href: '/about' },
+          { label: 'FAQs', href: '/faqs' },
+          { label: 'Contact', href: '/contact' },
+        ],
+      },
+      {
+        title: 'Legal',
+        links: [
+          { label: 'Terms of Service', href: '/terms' },
+          { label: 'Privacy Policy', href: '/privacy' },
+          { label: 'Refund Policy', href: '/refund-policy' },
+        ],
+      },
+    ],
+    note: 'Top Up. Pay Bills. Live Better.',
+  },
+};
+
+const DRAFT_NOTICE = {
+  type: 'notice',
+  text: 'DRAFT: This page is a placeholder and must be reviewed and replaced by the business’s legal adviser before launch. Edit it in Admin → CMS.',
+};
+
+export const DEFAULT_PAGES = [
+  {
+    slug: 'about',
+    title: 'About The Nine Energy',
+    seo_title: 'About Us | The Nine Energy',
+    seo_description:
+      'The Nine Energy makes paying for electricity, data, airtime, gas and fuel simple, fast and secure for every Nigerian home and business.',
+    body: [
+      {
+        type: 'p',
+        text: 'The Nine Energy is a Nigerian utilities and bills-payment platform for Oil, Gas and Electricity. We bring the everyday energy and connectivity needs of homes and businesses into one simple wallet.',
+      },
+      { type: 'h2', text: 'What we do' },
+      {
+        type: 'ul',
+        items: [
+          'Electricity tokens and postpaid bills for every DisCo',
+          'Airtime and data for all networks',
+          'TV subscriptions, education PINs and insurance',
+          'Cooking gas (LPG) refill and cylinder delivery',
+          'Fuel, diesel and engine oil delivery',
+        ],
+      },
+      { type: 'h2', text: 'Our promise' },
+      {
+        type: 'p',
+        text: 'Fast delivery, fair prices, secure payments and support that actually answers. Top Up. Pay Bills. Live Better.',
+      },
+    ],
+  },
+  {
+    slug: 'terms',
+    title: 'Terms of Service',
+    seo_title: 'Terms of Service | The Nine Energy',
+    seo_description: 'Terms governing the use of The Nine Energy website and apps.',
+    body: [
+      DRAFT_NOTICE,
+      { type: 'h2', text: 'Overview' },
+      {
+        type: 'p',
+        text: 'These terms will describe the rules for using The Nine Energy website and mobile apps, wallet funding, purchases, refunds and account security.',
+      },
+    ],
+  },
+  {
+    slug: 'privacy',
+    title: 'Privacy Policy',
+    seo_title: 'Privacy Policy | The Nine Energy',
+    seo_description:
+      'How The Nine Energy collects, uses and protects your personal data (NDPA 2023).',
+    body: [
+      DRAFT_NOTICE,
+      { type: 'h2', text: 'Overview' },
+      {
+        type: 'p',
+        text: 'This policy will describe what personal data we collect, why, how long we keep it, who we share it with and your rights under the Nigeria Data Protection Act 2023.',
+      },
+    ],
+  },
+  {
+    slug: 'refund-policy',
+    title: 'Refund Policy',
+    seo_title: 'Refund Policy | The Nine Energy',
+    seo_description: 'When and how purchases on The Nine Energy are refunded.',
+    body: [
+      DRAFT_NOTICE,
+      { type: 'h2', text: 'Overview' },
+      {
+        type: 'p',
+        text: 'Failed purchases are refunded to your wallet automatically. This page will set out the full refund rules and timelines.',
+      },
+    ],
+  },
+];
+
+export const DEFAULT_FAQS = [
+  {
+    category: 'General',
+    question: 'What can I pay for on The Nine Energy?',
+    answer:
+      'Electricity tokens and bills, airtime, data, TV subscriptions, education PINs, insurance, cooking gas delivery and fuel/diesel delivery.',
+  },
+  {
+    category: 'Wallet',
+    question: 'How do I fund my wallet?',
+    answer:
+      'Fund with your debit card, bank transfer or USSD. You also get a dedicated account number: any transfer to it credits your wallet automatically.',
+  },
+  {
+    category: 'Electricity',
+    question: 'How fast will I get my electricity token?',
+    answer:
+      'Usually instantly. The token shows on screen and is sent by SMS and email. If your DisCo is slow, we keep checking and notify you the moment it arrives.',
+  },
+  {
+    category: 'Payments',
+    question: 'What happens if a purchase fails?',
+    answer: 'Failed purchases are refunded to your wallet automatically and you are notified.',
+  },
+  {
+    category: 'Security',
+    question: 'Is my money safe?',
+    answer:
+      'Every purchase needs your transaction PIN (or biometrics on mobile). Payments go through licensed payment providers and your data is encrypted.',
+  },
+  {
+    category: 'Gas & Oil',
+    question: 'Which areas do you deliver gas and fuel to?',
+    answer:
+      'Delivery zones and fees are shown when you place an order. We are adding new areas regularly.',
+  },
+  {
+    category: 'Account',
+    question: 'Can I save my meter number or phone numbers?',
+    answer: 'Yes. Save them as beneficiaries with a nickname and repeat purchases in one tap.',
+  },
+  {
+    category: 'Business',
+    question: 'Do you offer reseller or agent pricing?',
+    answer:
+      'Yes. Request an agent or reseller upgrade from your profile. Approved accounts get tier pricing and API access.',
+  },
+];

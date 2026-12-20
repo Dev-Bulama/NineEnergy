@@ -5,7 +5,10 @@
   "type": "module",
   "main": "src/index.js",
   "exports": {
-    ".": "./src/index.js"
+    ".": "./src/index.js",
+    "./money": "./src/money.js",
+    "./constants": "./src/constants.js",
+    "./schemas/*": "./src/schemas/*.js"
   },
   "scripts": {
     "test:unit": "vitest run"
@@ -15,5 +18,8 @@
   },
   "devDependencies": {
     "vitest": "^4.0.0"
-  }
+  },
+  "sideEffects": [
+    "./src/schemas/z.js"
+  ]
 }
