@@ -87,7 +87,7 @@ It is a placeholder; the real landing page is Stage 2.
 
 ## Known limits
 
-- CI workflow is written but has not run on GitHub yet; it will run on this push.
+- CI ran green on GitHub Actions (run 50685674165): lint, format, unit, integration on MySQL 8.4, Playwright, audit.
 - No auth, wallet or VTpass yet (Stages 3–5). `jobs` table exists but the worker comes later.
 - `emblem.svg` is an automatic trace: fine for app icons/splash; a hand-cleaned vector from the
   original artwork would be sharper if you have it.
