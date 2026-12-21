@@ -38,6 +38,8 @@ export function serializeTransaction(t, { withSecrets = false, events } = {}) {
     amount: Number(t.amount),
     fee: Number(t.fee),
     discount: Number(t.discount),
+    promoDiscount: Number(t.promo_discount || 0),
+    cashback: Number(t.cashback || 0),
     total: Number(t.total),
     status: t.status,
     statusLabel: STATUS_LABEL[t.status] || t.status,

@@ -143,6 +143,7 @@ export function purchasesRouter({ db, limits }) {
   r.get('/beneficiaries', ...auth, async (req, res) => {
     const q = db('beneficiaries as b')
       .join('services as s', 's.id', 'b.service_id')
+      .join('service_categories as c', 'c.id', 's.category_id')
       .where('b.user_id', req.user.id)
       .orderBy('b.last_used_at', 'desc')
       .limit(100);
@@ -154,6 +155,7 @@ export function purchasesRouter({ db, limits }) {
       'b.meta',
       'b.last_used_at',
       's.code as service',
+      'c.slug as category',
       's.short_name',
       's.name',
     );
@@ -163,6 +165,7 @@ export function purchasesRouter({ db, limits }) {
         beneficiary: b.beneficiary,
         nickname: b.nickname,
         service: b.service,
+        category: b.category,
         serviceName: b.short_name || b.name,
         variation: JSON.parse(b.meta || '{}').variation || null,
         lastUsedAt: b.last_used_at,

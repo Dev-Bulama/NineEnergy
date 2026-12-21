@@ -112,7 +112,13 @@ export default function TransactionDetail() {
     t.quantity > 1 && ['Quantity', t.quantity],
     ['Amount', formatNaira(t.amount)],
     t.fee > 0 && ['Service fee', formatNaira(t.fee)],
-    t.discount > 0 && ['Discount', `−${formatNaira(t.discount)}`],
+    t.discount - (t.promoDiscount || 0) > 0 && [
+      'Discount',
+      `−${formatNaira(t.discount - (t.promoDiscount || 0))}`,
+    ],
+    t.promoDiscount > 0 && ['Promo code', `−${formatNaira(t.promoDiscount)}`],
+    ['Total paid', formatNaira(t.total)],
+    t.cashback > 0 && ['Cashback', `+${formatNaira(t.cashback)} to your wallet`],
     ['Reference', t.reference],
     ['Date', formatLagos(t.createdAt)],
   ].filter(Boolean);
@@ -237,6 +243,15 @@ export default function TransactionDetail() {
             Buy again
           </Button>
         </div>
+        <p className="text-center text-sm text-muted">
+          Something not right?{' '}
+          <Link
+            to={`/app/support/new?transaction=${encodeURIComponent(t.reference)}`}
+            className="font-medium text-primary hover:underline"
+          >
+            Report an issue
+          </Link>
+        </p>
       </Card>
     </div>
   );

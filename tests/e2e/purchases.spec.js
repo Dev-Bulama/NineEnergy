@@ -64,7 +64,7 @@ test.describe('purchases', () => {
 
     await expect(page.getByRole('heading', { name: 'Payment successful' })).toBeVisible();
     await expect(page.getByText('₦500.00').first()).toBeVisible();
-    await expect(page.getByText('Airtel')).toBeVisible();
+    await expect(page.getByText('Airtel', { exact: true })).toBeVisible();
     await noAxeViolations(page);
 
     await page.getByRole('link', { name: 'All transactions' }).click();
