@@ -48,7 +48,7 @@ async function recentFailures(db, { identifier, ip }) {
 // ── Signup ──────────────────────────────────────────────────────────────────
 
 export async function signup(db, input, ctx) {
-  if (captchaEnabled() && !(await verifyCaptcha(input.captchaToken, ctx.ip))) {
+  if ((await captchaEnabled(db)) && !(await verifyCaptcha(db, input.captchaToken, ctx.ip))) {
     throw new HttpError(400, 'CAPTCHA_REQUIRED', 'Please complete the security check.');
   }
   if (await db('users').where({ email: input.email }).first('id')) {
@@ -137,8 +137,11 @@ export async function confirmVerification(db, user, kind, code) {
 export async function login(db, input, ctx) {
   const identifier = input.identifier.trim().toLowerCase();
   const threshold = await getSetting(db, 'auth.captchaAfterFailures');
-  if (captchaEnabled() && (await recentFailures(db, { identifier, ip: ctx.ip })) >= threshold) {
-    if (!(await verifyCaptcha(input.captchaToken, ctx.ip))) {
+  if (
+    (await captchaEnabled(db)) &&
+    (await recentFailures(db, { identifier, ip: ctx.ip })) >= threshold
+  ) {
+    if (!(await verifyCaptcha(db, input.captchaToken, ctx.ip))) {
       throw new HttpError(400, 'CAPTCHA_REQUIRED', 'Please complete the security check.');
     }
   }

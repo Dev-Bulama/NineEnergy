@@ -18,8 +18,7 @@ import { rotateRefreshToken, revokeSession } from '../auth/sessions.js';
 import { serializeUser, getAccess } from '../auth/users.js';
 import { audit } from '../auth/audit.js';
 import { getSetting } from '../services/settings.js';
-import { captchaEnabled } from '../auth/captcha.js';
-import { env } from '../config/env.js';
+import { captchaConfig } from '../auth/captcha.js';
 import {
   clientPlatform,
   deviceId,
@@ -55,7 +54,7 @@ export function authRouter({ db, limits }) {
 
   r.get('/auth/config', async (_req, res) => {
     res.json({
-      captchaSiteKey: captchaEnabled() ? env.TURNSTILE_SITE_KEY : null,
+      captchaSiteKey: (await captchaConfig(db)).siteKey,
       requirePhoneVerification: await getSetting(db, 'auth.requirePhoneVerification'),
     });
   });

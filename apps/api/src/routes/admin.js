@@ -81,22 +81,5 @@ export function adminRouter({ db }) {
     res.set('Cache-Control', 'no-store').json(out);
   });
 
-  r.get('/admin/audit-logs', requirePermission('audit.read'), async (req, res) => {
-    const rows = await db('audit_logs as a')
-      .leftJoin('users as u', 'u.id', 'a.actor_id')
-      .orderBy('a.id', 'desc')
-      .limit(Math.min(Number(req.query.limit) || 50, 200))
-      .select(
-        'a.id',
-        'a.action',
-        'a.entity_type',
-        'a.entity_id',
-        'a.ip',
-        'a.created_at',
-        'u.email as actor_email',
-      );
-    res.json({ items: rows });
-  });
-
   return r;
 }

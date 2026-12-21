@@ -22,7 +22,10 @@ import { adminTransactionsRouter } from './routes/adminTransactions.js';
 import { adminPromotionsRouter } from './routes/adminPromotions.js';
 import { adminSupportRouter } from './routes/adminSupport.js';
 import { adminNotificationsRouter } from './routes/adminNotifications.js';
+import { adminReportsRouter } from './routes/adminReports.js';
+import { adminSystemRouter } from './routes/adminSystem.js';
 import { useMessageLog } from './messaging/index.js';
+import { platformGuards } from './middleware/platform.js';
 import { devRouter } from './routes/dev.js';
 import { walletRouter } from './routes/wallet.js';
 import { adminWalletRouter } from './routes/adminWallet.js';
@@ -36,7 +39,6 @@ import { MEDIA_DIR } from './catalogue/importer.js';
 import { handlePaystackWebhook } from './wallet/funding.js';
 import { authenticate } from './middleware/auth.js';
 import { csrfProtection } from './middleware/csrf.js';
-import { captchaEnabled } from './auth/captcha.js';
 import { resolveMeta, createHtmlRenderer, buildSitemap, buildRobots } from './services/seo.js';
 
 /**
@@ -45,7 +47,8 @@ import { resolveMeta, createHtmlRenderer, buildSitemap, buildRobots } from './se
  *   limits?: Record<string, {windowMs:number, limit:number}> }} deps
  */
 export function createApp({ db, logger = defaultLogger, webDistDir = env.webDistDir, limits }) {
-  const turnstile = captchaEnabled() ? ['https://challenges.cloudflare.com'] : [];
+  // Turnstile keys can be added in the admin panel at any time, so its origin is always allowed.
+  const turnstile = ['https://challenges.cloudflare.com'];
   const app = express();
   useMessageLog(db);
   app.disable('x-powered-by');
@@ -152,6 +155,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(healthRouter({ db }));
   api.use(authenticate({ db }));
   api.use(csrfProtection());
+  api.use(platformGuards({ db }));
   api.use(publicRouter({ db }));
   api.use(authRouter({ db, limits }));
   api.use(accountRouter({ db, limits }));
@@ -165,6 +169,8 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(adminWalletRouter({ db }));
   api.use(purchasesRouter({ db, limits }));
   api.use(adminVtpassRouter({ db }));
+  api.use(adminReportsRouter({ db }));
+  api.use(adminSystemRouter({ db }));
   api.use(meRouter({ db, limits }));
   api.use(userRouter({ db, limits }));
   if (!env.isProd) api.use(devRouter());

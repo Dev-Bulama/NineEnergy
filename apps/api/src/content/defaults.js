@@ -11,12 +11,33 @@ export const DEFAULT_SETTINGS = [
   { key: 'site.currency', value: 'NGN', is_public: true },
   { key: 'content.version', value: 1, is_public: true },
   { key: 'maintenance.enabled', value: false, is_public: true },
+  {
+    key: 'maintenance.message',
+    value:
+      'We’re doing some maintenance. Purchases and wallet funding are paused for a short while.',
+    is_public: true,
+  },
+  // Mobile apps older than this are asked to update (426 from the API). Stage 13 apps send
+  // X-App-Platform and X-App-Version.
+  { key: 'app.minVersion', value: { ios: '1.0.0', android: '1.0.0' }, is_public: true },
+  // Feature switches. gasOil and chatbot go live in later stages.
+  {
+    key: 'features',
+    value: { scheduledPurchases: true, promoCodes: true, gasOil: false, chatbot: false },
+    is_public: true,
+  },
   // Auth policy (admin-editable in Stage 7).
   { key: 'auth.lockout', value: { maxAttempts: 5, minutes: 15 }, is_public: false },
   { key: 'auth.pinLockout', value: { maxAttempts: 5, minutes: 30 }, is_public: false },
   { key: 'auth.requirePhoneVerification', value: true, is_public: true },
   { key: 'auth.staffRequire2fa', value: true, is_public: false },
   { key: 'auth.captchaAfterFailures', value: 3, is_public: false },
+  // Sessions: "remember me" length, browser-session length, and staff idle sign-out.
+  {
+    key: 'auth.sessions',
+    value: { rememberDays: 30, shortHours: 24, staffIdleMinutes: 30 },
+    is_public: false,
+  },
   // Wallet funding (admin-editable; see docs/stages/STAGE-04.md — confirm before go-live).
   // Fee rules mirror Paystack's published local pricing; bearer 'customer' grosses up so the
   // platform is neutral, 'platform' absorbs gateway fees.

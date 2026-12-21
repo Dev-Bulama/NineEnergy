@@ -3,6 +3,11 @@ export function bootstrapPayload(settings) {
   return {
     contentVersion: Number(settings['content.version'] ?? 1),
     maintenance: Boolean(settings['maintenance.enabled']),
+    maintenanceMessage: settings['maintenance.enabled']
+      ? settings['maintenance.message'] || ''
+      : '',
+    features: settings.features ?? {},
+    minAppVersion: settings['app.minVersion'] ?? {},
     site: {
       name: settings['site.name'],
       tagline: settings['site.tagline'],

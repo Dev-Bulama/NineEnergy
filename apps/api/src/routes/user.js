@@ -1,6 +1,7 @@
 import express from 'express';
 import { z } from 'zod';
 import { HttpError } from '../lib/errors.js';
+import { getSetting } from '../services/settings.js';
 import { verifySecret } from '../lib/passwords.js';
 import { requireAuth, requireVerified } from '../middleware/auth.js';
 import { makeLimiter } from './limits.js';
@@ -320,6 +321,8 @@ export function userRouter({ db, limits }) {
   });
 
   r.post('/scheduled-purchases', ...verified, sensitive, async (req, res) => {
+    if ((await getSetting(db, 'features'))?.scheduledPurchases === false)
+      throw new HttpError(403, 'FEATURE_OFF', 'Scheduled purchases are switched off right now.');
     const body = z
       .object({
         service: z.string().trim().max(80),

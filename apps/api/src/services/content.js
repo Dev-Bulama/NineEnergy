@@ -1,5 +1,6 @@
 import { parseJson } from '../lib/json.js';
 import { env } from '../config/env.js';
+import { DEFAULT_SETTINGS } from '../content/defaults.js';
 
 const TTL_MS = env.isTest ? 0 : 15_000;
 const cache = new Map();
@@ -21,7 +22,9 @@ export function invalidateContentCache() {
 export function getPublicSettings(db) {
   return cached('settings:public', async () => {
     const rows = await db('settings').where({ is_public: true }).select('key', 'value');
-    return Object.fromEntries(rows.map((r) => [r.key, parseJson(r.value)]));
+    // Shipped defaults fill keys a database hasn't been re-seeded with yet.
+    const defaults = DEFAULT_SETTINGS.filter((d) => d.is_public).map((d) => [d.key, d.value]);
+    return Object.fromEntries([...defaults, ...rows.map((r) => [r.key, parseJson(r.value)])]);
   });
 }
 
