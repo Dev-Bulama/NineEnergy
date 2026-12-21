@@ -64,8 +64,12 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
       autoLogging: { ignore: (req) => req.url === `${API_PREFIX}/health` },
     }),
   );
+  // Admin › Content previews banners in an iframe of the app's own /preview/banner page; that
+  // one page may be framed by this site, nothing else may be framed at all.
+  const framedBySelf = (req) => req.path === '/preview/banner';
   app.use(
     helmet({
+      xFrameOptions: false,
       contentSecurityPolicy: {
         useDefaults: true,
         directives: {
@@ -76,7 +80,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
           'frame-src': ["'self'", ...turnstile],
           'style-src': ["'self'", "'unsafe-inline'"],
           'connect-src': ["'self'"],
-          'frame-ancestors': ["'none'"],
+          'frame-ancestors': [(req) => (framedBySelf(req) ? "'self'" : "'none'")],
           'object-src': ["'none'"],
         },
       },
@@ -84,6 +88,10 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
       crossOriginEmbedderPolicy: false,
     }),
   );
+  app.use((req, res, next) => {
+    if (!framedBySelf(req)) res.setHeader('X-Frame-Options', 'DENY');
+    next();
+  });
   app.use(
     cors({
       origin: (origin, cb) => cb(null, !origin || env.corsOrigins.includes(origin)),

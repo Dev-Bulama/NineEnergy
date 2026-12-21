@@ -47,6 +47,7 @@ export default {
         'slide-in-left': { from: { transform: 'translateX(-100%)' }, to: { transform: 'none' } },
         'slide-in-right': { from: { transform: 'translateX(100%)' }, to: { transform: 'none' } },
         'slide-up': { from: { transform: 'translateY(100%)' }, to: { transform: 'none' } },
+        marquee: { from: { transform: 'translateX(0)' }, to: { transform: 'translateX(-50%)' } },
       },
       animation: {
         shimmer: 'shimmer 1.4s infinite',
@@ -55,6 +56,7 @@ export default {
         'slide-in-left': 'slide-in-left 220ms ease-out',
         'slide-in-right': 'slide-in-right 220ms ease-out',
         'slide-up': 'slide-up 220ms ease-out',
+        marquee: 'marquee 40s linear infinite',
       },
     },
   },

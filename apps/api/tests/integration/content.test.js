@@ -285,6 +285,16 @@ describe('content engine', () => {
       await editor.c.post(`${A}/admin/banners/${b.id}/status`, { status: 'archived' });
   });
 
+  it('lets only the preview page be framed, and only by this site', async () => {
+    const anon = browser(app);
+    const page = await anon.get('/admin/content');
+    expect(page.headers['x-frame-options']).toBe('DENY');
+    expect(page.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    const preview = await anon.get('/preview/banner');
+    expect(preview.headers['x-frame-options']).toBeUndefined();
+    expect(preview.headers['content-security-policy']).toContain("frame-ancestors 'self'");
+  });
+
   it('edits drafts, swaps images and deletes unused drafts', async () => {
     const d = (await editor.c.post(`${A}/admin/banners`, base({ name: 'Draft' }))).body;
     const second = (

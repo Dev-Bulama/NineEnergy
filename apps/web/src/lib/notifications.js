@@ -44,6 +44,8 @@ export function useNotificationStream(onNotification) {
     const open = () => {
       es = new EventSource(`${API_BASE}/notifications/stream`, { withCredentials: true });
       es.addEventListener('open', () => setLive(true));
+      // Banners changed: refetch the content feed (pop-ups, slides, bars).
+      es.addEventListener('content', () => qc.invalidateQueries({ queryKey: ['placements'] }));
       es.addEventListener('unread', (e) => qc.setQueryData(['unread'], JSON.parse(e.data).unread));
       es.addEventListener('notification', (e) => {
         const n = JSON.parse(e.data);

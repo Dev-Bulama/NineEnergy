@@ -27,6 +27,7 @@ import { formatLagos } from '../../lib/wallet.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
 import { cn } from '../../lib/cn.js';
+import { InlineSlot } from '../../components/content/Banners.jsx';
 
 const HEAD = {
   successful: { icon: CheckCircle2, tone: 'text-success', title: 'Payment successful' },
@@ -253,6 +254,9 @@ export default function TransactionDetail() {
           </Link>
         </p>
       </Card>
+      {t.status === 'successful' && (
+        <InlineSlot slot={location.state?.fresh ? 'purchase_success' : 'receipt'} />
+      )}
     </div>
   );
 }
