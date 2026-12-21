@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { normalizeNgPhone } from '@nine/shared';
 import { hashSecret } from '../lib/passwords.js';
 import { parseJson } from '../lib/json.js';
+import { ensureWallet } from '../wallet/ledger.js';
 
 const REF_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
 
@@ -53,6 +54,7 @@ export async function createUser(
     const roleRows = await trx('roles').whereIn('name', roles).select('id');
     if (roleRows.length !== roles.length) throw new Error(`Unknown role in ${roles.join(',')}`);
     await trx('user_roles').insert(roleRows.map((r) => ({ user_id: id, role_id: r.id })));
+    await ensureWallet(trx, Number(id));
     return Number(id);
   });
 }

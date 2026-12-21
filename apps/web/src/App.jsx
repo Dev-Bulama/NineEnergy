@@ -26,6 +26,8 @@ const ResetPassword = lazy(() => import('./pages/auth/ResetPassword.jsx'));
 const AppLayout = lazy(() => import('./components/app/AppLayout.jsx'));
 const AppHome = lazy(() => import('./pages/app/Home.jsx'));
 const Security = lazy(() => import('./pages/app/Security.jsx'));
+const Wallet = lazy(() => import('./pages/app/Wallet.jsx'));
+const WalletCallback = lazy(() => import('./pages/app/WalletCallback.jsx'));
 const AdminHome = lazy(() => import('./pages/admin/AdminHome.jsx'));
 
 // Dev-only pages. `import.meta.env` is replaced at build time, so production builds
@@ -67,6 +69,8 @@ export default function App() {
           <Route element={<RequireVerified />}>
             <Route path="app" element={<AppLayout />}>
               <Route index element={<AppHome />} />
+              <Route path="wallet" element={<Wallet />} />
+              <Route path="wallet/callback" element={<WalletCallback />} />
               <Route path="settings/security" element={<Security />} />
             </Route>
           </Route>

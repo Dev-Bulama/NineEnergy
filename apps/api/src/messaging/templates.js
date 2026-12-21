@@ -77,6 +77,17 @@ export const TEMPLATES = {
       appUrl,
     }),
   }),
+  wallet_funded: ({ name, amount, balance, reference, appUrl }) => ({
+    subject: `${amount} added to your ${APP_NAME} wallet`,
+    text: `Hi ${name}, ${amount} has been added to your wallet. New balance: ${balance}. Ref: ${reference}.`,
+    html: layout({
+      title: `${amount} added to your wallet`,
+      intro: `Hi ${name}, your wallet has been funded. New balance: ${balance}. Reference: ${reference}.`,
+      button: { url: `${appUrl}/app/wallet`, label: 'View wallet' },
+      outro: 'Thanks for choosing The Nine Energy.',
+      appUrl,
+    }),
+  }),
   new_device: ({ name, device, ip, appUrl }) => ({
     subject: `New sign-in to your ${APP_NAME} account`,
     text: `Hi ${name}, your account was signed in from a new device (${device}, IP ${ip}). If this wasn’t you, change your password now.`,

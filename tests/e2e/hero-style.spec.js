@@ -1,12 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { db, setHeroStyle } from './helpers/db.js';
+import { setHeroStyle } from './helpers/db.js';
 
 // Changes shared CMS state, so it runs once (desktop) and restores style A afterwards.
 test.describe.configure({ mode: 'serial' });
 
 test.afterAll(async () => {
-  await setHeroStyle('A');
-  await db.destroy();
+  await setHeroStyle('A'); // the shared pool stays open for other specs in this worker
 });
 
 test('admin-switchable hero: style B shows the house art and red nav pill', async ({

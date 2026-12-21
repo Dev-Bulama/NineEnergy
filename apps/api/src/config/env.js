@@ -55,6 +55,10 @@ const schema = z.object({
   SUPERADMIN_PASSWORD: z.string().default(''),
   SUPERADMIN_PHONE: z.string().default(''),
   PUSH_PROVIDER: z.enum(['none', 'apns']).default('none'),
+  // Payments: bootstrap values; keys saved in Admin → Integrations take precedence.
+  PAYSTACK_SECRET_KEY: z.string().default(''),
+  PAYSTACK_PUBLIC_KEY: z.string().default(''),
+  PAYSTACK_BASE_URL: z.string().default('https://api.paystack.co'),
 });
 
 const parsed = schema.safeParse(process.env);

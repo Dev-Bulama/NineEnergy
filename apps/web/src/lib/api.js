@@ -83,3 +83,25 @@ export async function api(path, opts = {}) {
   if (!res.ok) throw new ApiError(res.status, data);
   return data;
 }
+
+/**
+ * Download a file from the API (statements). Same refresh-once behaviour as `api`, then
+ * saves the response through a temporary object URL.
+ */
+export async function apiDownload(path, fallbackName) {
+  let res = await send(path, { headers: { Accept: '*/*' } });
+  if (res.status === 401) {
+    if (await refreshSession()) res = await send(path, { headers: { Accept: '*/*' } });
+    else onSessionEnded();
+  }
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null));
+  const name =
+    /filename="?([^";]+)"?/.exec(res.headers.get('content-disposition') || '')?.[1] || fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return name;
+}

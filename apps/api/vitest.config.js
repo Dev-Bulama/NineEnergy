@@ -15,6 +15,12 @@ export default defineConfig({
           name: 'integration',
           include: ['tests/integration/**/*.test.js'],
           globalSetup: ['tests/integration/globalSetup.js'],
+          // Payments go to the in-process mock Paystack (tests/mocks/paystack.js).
+          env: {
+            NODE_ENV: 'test',
+            PAYSTACK_BASE_URL: 'http://127.0.0.1:4198',
+            PAYSTACK_SECRET_KEY: 'sk_test_mock',
+          },
           fileParallelism: false,
           testTimeout: 20_000,
           hookTimeout: 60_000,

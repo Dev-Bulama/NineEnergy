@@ -86,15 +86,25 @@ export function DataTable({
             ))
           : rows.map((row) => (
               <li key={row[rowKey]} className="rounded-card border border-line bg-surface-2 p-4">
-                <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1.5 text-sm">
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
                   {columns
                     .filter((c) => !c.hideOnMobile)
-                    .map((c) => (
-                      <div key={c.key} className="contents">
-                        <dt className="text-muted">{c.header}</dt>
-                        <dd className="text-right font-medium">{cell(c, row)}</dd>
-                      </div>
-                    ))}
+                    .map((c) =>
+                      c.primary ? (
+                        // The row's main cell gets the full width, above the label/value pairs.
+                        <div key={c.key} className="col-span-2 mb-1 min-w-0">
+                          <dt className="sr-only">{c.header}</dt>
+                          <dd className="min-w-0 text-[15px]">{cell(c, row)}</dd>
+                        </div>
+                      ) : (
+                        <div key={c.key} className="contents">
+                          <dt className="text-muted">{c.header}</dt>
+                          <dd className="min-w-0 break-words text-right font-medium">
+                            {cell(c, row)}
+                          </dd>
+                        </div>
+                      ),
+                    )}
                 </dl>
               </li>
             ))}

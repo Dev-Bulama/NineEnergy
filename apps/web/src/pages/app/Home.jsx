@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ShieldCheck, KeyRound, Wallet } from 'lucide-react';
-import { Card, Callout, Button } from '../../components/ui/index.js';
+import { Card, Button } from '../../components/ui/index.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
 
@@ -55,10 +55,20 @@ export default function Home() {
           </div>
         </section>
       )}
-      <Callout icon={Wallet}>
-        Wallet funding and purchases are being switched on. You’ll see your balance and services
-        here.
-      </Callout>
+      <Card className="flex flex-wrap items-center gap-4 p-5">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary/15 text-primary">
+          <Wallet className="h-6 w-6" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-heading font-semibold">Your wallet</h2>
+          <p className="text-sm text-muted">
+            Fund it by card, bank, USSD or transfer. Purchases switch on next.
+          </p>
+        </div>
+        <Button as={Link} to="/app/wallet" size="sm">
+          Open wallet
+        </Button>
+      </Card>
     </div>
   );
 }
