@@ -6,6 +6,8 @@ import { env } from '../config/env.js';
 export const INTEGRATIONS = {
   paystack: { secrets: ['secretKey'], public: ['publicKey'] },
   vtpass: { secrets: ['apiKey', 'publicKey', 'secretKey'], public: ['preset', 'baseUrl'] },
+  // Identity verification (BVN/NIN). provider: dojah. appId is not secret.
+  kyc: { secrets: ['secretKey'], public: ['provider', 'appId', 'baseUrl'] },
 };
 
 /** Env fallbacks so local dev/tests work before an admin saves keys. */

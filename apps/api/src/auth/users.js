@@ -93,6 +93,7 @@ export async function getAccess(db, userId) {
 export async function serializeUser(db, user, { requirePhone = true } = {}) {
   const access = await getAccess(db, user.id);
   const pin = await db('transaction_pins').where({ user_id: user.id }).first('user_id');
+  const profile = await db('user_profiles').where({ user_id: user.id }).first('avatar_url');
   const emailVerified = Boolean(user.email_verified_at);
   const phoneVerified = Boolean(user.phone_verified_at);
   return {
@@ -108,6 +109,9 @@ export async function serializeUser(db, user, { requirePhone = true } = {}) {
     recoveryCodesLeft: (parseJson(user.recovery_codes) || []).length,
     hasPin: Boolean(pin),
     referralCode: user.referral_code,
+    kycTier: Number(user.kyc_tier || 1),
+    avatarUrl: profile?.avatar_url || null,
+    deletionRequestedAt: user.deletion_requested_at || null,
     status: user.status,
     createdAt: user.created_at,
     ...access,

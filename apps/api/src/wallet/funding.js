@@ -5,7 +5,8 @@ import { HttpError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { parseJson } from '../lib/json.js';
 import { getSetting } from '../services/settings.js';
-import { sendEmail } from '../messaging/index.js';
+import { notify } from '../notifications/index.js';
+import { onFunded } from '../promotions/referrals.js';
 import { paystack, validSignature } from '../integrations/paystack.js';
 import { getIntegration } from '../integrations/store.js';
 import { ensureWallet, postJournal, systemAccountId, newReference } from './ledger.js';
@@ -41,6 +42,28 @@ export async function quote(db, amount) {
  * Start a checkout funding. Idempotent per (user, Idempotency-Key): repeating the request
  * returns the same funding and payment link instead of charging twice.
  */
+/**
+ * KYC tier balance cap for card/bank checkout. Bank transfers to a virtual account can't be
+ * refused, so they're credited regardless (and reported in admin).
+ */
+async function checkMaxBalance(db, user, amount) {
+  const tiers = await getSetting(db, 'kyc.tiers');
+  const row = await db('users').where({ id: user.id }).first('kyc_tier');
+  const tier = tiers[row?.kyc_tier] || tiers[1];
+  if (tier?.maxBalance == null) return;
+  const w = await db('wallets').where({ user_id: user.id }).first('balance');
+  const balance = Number(w?.balance || 0);
+  if (balance + amount > tier.maxBalance) {
+    const room = Math.max(0, tier.maxBalance - balance);
+    throw new HttpError(
+      422,
+      'BALANCE_LIMIT',
+      `${tier.label} wallets can hold up to ${formatNaira(tier.maxBalance)}. You can add ${formatNaira(room)} more, or verify your identity for a higher limit.`,
+      { fields: { amount: `You can add up to ${formatNaira(room)}` } },
+    );
+  }
+}
+
 export async function initFunding(db, user, { amount }, idempotencyKey) {
   if (idempotencyKey) {
     const prior = await db('wallet_fundings')
@@ -57,6 +80,7 @@ export async function initFunding(db, user, { amount }, idempotencyKey) {
     }
   }
   const q = await quote(db, amount);
+  await checkMaxBalance(db, user, amount);
   const gateway = await paystack(db);
   const wallet = await ensureWallet(db, user.id);
   if (wallet.status === 'frozen')
@@ -185,14 +209,27 @@ export async function settleFunding(db, reference, tx) {
 }
 
 async function notifyFunded(db, funding) {
-  const user = await db('users').where({ id: funding.user_id }).first('email', 'first_name');
+  const user = await db('users').where({ id: funding.user_id }).first('first_name');
   const wallet = await db('wallets').where({ id: funding.wallet_id }).first('balance');
-  await sendEmail(user.email, 'wallet_funded', {
+  const vars = {
     name: user.first_name,
-    amount: formatNaira(funding.amount),
-    balance: formatNaira(wallet.balance),
+    amount: formatNaira(Number(funding.amount)),
+    balance: formatNaira(Number(wallet.balance)),
     reference: funding.reference,
-  });
+  };
+  await notify(
+    db,
+    funding.user_id,
+    {
+      category: 'wallet',
+      type: 'wallet_funded',
+      title: `${vars.amount} added to your wallet`,
+      body: `New balance ${vars.balance}. Reference ${funding.reference}.`,
+      link: '/app/wallet',
+    },
+    { email: { template: 'wallet_funded', vars } },
+  );
+  await onFunded(db, funding);
 }
 
 /** Ask the gateway for the final state of a funding (callback page + reconciliation). */
