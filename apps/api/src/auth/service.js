@@ -6,6 +6,7 @@ import { signMfaToken, verifyMfaToken } from '../lib/jwt.js';
 import { logger } from '../lib/logger.js';
 import { env } from '../config/env.js';
 import { sendEmail, sendSms } from '../messaging/index.js';
+import { notifyLater } from '../notifications/index.js';
 import { getSetting } from '../services/settings.js';
 import { createUser, findByIdentifier, getAccess } from './users.js';
 import { createSession, revokeAllSessions } from './sessions.js';
@@ -301,13 +302,18 @@ async function completeLogin(db, user, ctx) {
   await recordLogin(db, { userId: user.id, identifier: null, success: true, ctx });
   const { isNew } = await touchDevice(db, user, ctx);
   if (isNew && hadLoggedIn) {
-    deliver(
-      sendEmail(user.email, 'new_device', {
-        name: user.first_name,
-        device: deviceName(ctx.userAgent, ctx.platform),
-        ip: ctx.ip,
-      }),
-      'new_device',
+    const device = deviceName(ctx.userAgent, ctx.platform);
+    notifyLater(
+      db,
+      user.id,
+      {
+        category: 'security',
+        type: 'new_device',
+        title: 'New sign-in',
+        body: `Your account was signed in from ${device} (IP ${ctx.ip}). If this wasn’t you, change your password.`,
+        link: '/app/settings/security',
+      },
+      { always: true, email: { template: 'new_device', vars: { device, ip: ctx.ip } } },
     );
   }
   if (access.isStaff) {

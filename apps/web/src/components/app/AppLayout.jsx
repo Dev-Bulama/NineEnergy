@@ -1,129 +1,271 @@
-import { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
+  ShoppingCart,
+  ReceiptText,
   Wallet,
+  CalendarClock,
+  Gift,
+  Bell,
+  Headphones,
+  Settings,
   LogOut,
   ChevronDown,
   Shield,
-  Zap,
-  ReceiptText,
+  ShieldCheck,
+  Menu,
+  UserRound,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth.jsx';
 import { cn } from '../../lib/cn.js';
+import { Drawer, Badge, useToast } from '../ui/index.js';
+import { useNotificationStream, useUnread } from '../../lib/notifications.js';
 
 const NAV = [
   { to: '/app', end: true, label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/app/services', label: 'Pay bills', icon: Zap },
+  { to: '/app/services', label: 'Buy utilities', icon: ShoppingCart },
   { to: '/app/transactions', label: 'Transactions', icon: ReceiptText },
   { to: '/app/wallet', label: 'Wallet', icon: Wallet },
+  { to: '/app/scheduled', label: 'Scheduled', icon: CalendarClock },
+  { to: '/app/referrals', label: 'Refer & earn', icon: Gift },
+  { to: '/app/notifications', label: 'Notifications', icon: Bell, badge: true },
+  { to: '/app/support', label: 'Support', icon: Headphones },
+  { to: '/app/settings', label: 'Settings', icon: Settings },
 ];
 
-/**
- * Signed-in shell. Stage 6 replaces this with the full dashboard layout from mockup 04
- * (sidebar, wallet strip, notifications); the routes stay the same.
- */
+export function Avatar({ user, className }) {
+  const [broken, setBroken] = useState(false);
+  const initials = `${user.firstName[0] || ''}${user.lastName[0] || ''}`.toUpperCase();
+  if (user.avatarUrl && !broken)
+    return (
+      <img
+        src={user.avatarUrl}
+        alt=""
+        onError={() => setBroken(true)}
+        className={cn('h-10 w-10 rounded-full object-cover', className)}
+      />
+    );
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'grid h-10 w-10 place-items-center rounded-full bg-primary font-heading text-sm font-bold text-black',
+        className,
+      )}
+    >
+      {initials}
+    </span>
+  );
+}
+
+function NavItems({ unread, isStaff, onNavigate, onLogout }) {
+  const item = ({ isActive }) =>
+    cn(
+      'flex items-center gap-3.5 rounded-input px-4 py-3 font-heading text-[16px] font-medium transition-colors',
+      isActive ? 'bg-primary text-black' : 'text-white/90 hover:bg-white/5 hover:text-white',
+    );
+  return (
+    <nav aria-label="Account">
+      <ul className="space-y-1">
+        {NAV.map(({ to, end, label, icon: Icon, badge }) => (
+          <li key={to}>
+            <NavLink to={to} end={end} className={item} onClick={onNavigate}>
+              <Icon className="h-5 w-5 shrink-0" aria-hidden />
+              <span className="flex-1">{label}</span>
+              {badge && unread > 0 && (
+                <Badge tone="count" aria-label={`${unread} unread`}>
+                  {unread > 99 ? '99+' : unread}
+                </Badge>
+              )}
+            </NavLink>
+          </li>
+        ))}
+        {isStaff && (
+          <li>
+            <NavLink to="/admin" className={item} onClick={onNavigate}>
+              <Shield className="h-5 w-5 shrink-0" aria-hidden />
+              <span className="flex-1">Admin</span>
+            </NavLink>
+          </li>
+        )}
+        <li>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="flex w-full items-center gap-3.5 rounded-input px-4 py-3 text-left font-heading text-[16px] font-medium text-white/90 hover:bg-white/5"
+          >
+            <LogOut className="h-5 w-5 shrink-0" aria-hidden />
+            Log out
+          </button>
+        </li>
+      </ul>
+    </nav>
+  );
+}
+
+const Brand = () => (
+  <Link to="/" className="flex items-center gap-2.5" aria-label="The Nine Energy home">
+    <img src="/brand/emblem.svg" alt="" className="h-12 w-12" />
+    <span className="font-heading text-lg font-extrabold leading-5">
+      THE NINE
+      <br />
+      <span className="text-primary">ENERGY</span>
+    </span>
+  </Link>
+);
+
+/** Signed-in shell (mockup 04): sidebar on desktop, drawer below `lg`, live notification bell. */
 export default function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const initials = `${user.firstName[0]}${user.lastName[0]}`.toUpperCase();
+  const location = useLocation();
+  const toast = useToast();
+  const [menu, setMenu] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const menuRef = useRef(null);
+  const live = useNotificationStream((n) => toast.info(n.title));
+  const unread = useUnread(live).data ?? 0;
+
+  useEffect(() => setMenu(false), [location.pathname]);
+  useEffect(() => {
+    if (!menu) return undefined;
+    const close = (e) => {
+      if (e.type === 'keydown' ? e.key === 'Escape' : !menuRef.current?.contains(e.target))
+        setMenu(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [menu]);
+
+  const signOut = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
+  const tierLabel = user.isStaff ? 'Staff' : `Tier ${user.kycTier || 1} account`;
+
   return (
-    <div className="min-h-dvh bg-bg">
+    <div className="min-h-dvh bg-bg lg:flex">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-black"
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5" aria-label="The Nine Energy home">
-            <img src="/brand/emblem.svg" alt="" className="h-10 w-10" />
-            <span className="hidden font-heading text-base font-extrabold leading-4 sm:block">
-              THE NINE
-              <br />
-              <span className="text-primary">ENERGY</span>
-            </span>
-          </Link>
-          <nav aria-label="Account" className="flex items-center gap-1">
-            {NAV.map(({ to, end, label, icon: Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-2 rounded-full px-2.5 py-2 font-heading text-[15px] font-medium min-[420px]:px-3 lg:px-4',
-                    isActive ? 'bg-primary text-black' : 'text-white hover:bg-white/5',
-                  )
-                }
-              >
-                <Icon className="h-4 w-4" aria-hidden />
-                <span className="sr-only lg:not-sr-only">{label}</span>
-              </NavLink>
-            ))}
-            {user.isStaff && (
-              <NavLink
-                to="/admin"
-                className="flex items-center gap-2 rounded-full px-2.5 py-2 font-heading text-[15px] font-medium text-white hover:bg-white/5 min-[420px]:px-3 lg:px-4"
-              >
-                <Shield className="h-4 w-4" aria-hidden />
-                <span className="sr-only lg:not-sr-only">Admin</span>
-              </NavLink>
-            )}
-          </nav>
-          <div className="relative ml-auto">
+      <aside className="sticky top-0 hidden h-dvh w-[264px] shrink-0 flex-col gap-8 overflow-y-auto border-r border-line bg-surface-1/60 px-4 py-6 lg:flex">
+        <div className="px-3">
+          <Brand />
+        </div>
+        <NavItems unread={unread} isStaff={user.isStaff} onLogout={signOut} />
+        <div className="mt-auto rounded-card border border-line bg-surface-1 p-5 text-center">
+          <ShieldCheck className="mx-auto h-10 w-10 text-primary" aria-hidden />
+          <p className="mt-3 font-heading font-semibold leading-snug">
+            Your transactions are 100% secure
+          </p>
+          <span aria-hidden className="mx-auto mt-3 block h-1 w-16 rounded-full bg-primary" />
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
+          <div className="flex h-[72px] items-center gap-3 px-4 sm:px-6 lg:px-8">
             <button
               type="button"
-              aria-haspopup="menu"
-              aria-expanded={open}
-              onClick={() => setOpen((o) => !o)}
-              className="flex items-center gap-2 rounded-full border border-line py-1.5 pl-1.5 pr-3 hover:border-line-strong"
+              onClick={() => setDrawer(true)}
+              className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/5 lg:hidden"
+              aria-label="Open menu"
             >
-              <span
-                aria-hidden
-                className="grid h-8 w-8 place-items-center rounded-full bg-primary font-heading text-sm font-bold text-black"
-              >
-                {initials}
-              </span>
-              <span className="sr-only">Account menu for </span>
-              <span className="sr-only text-[15px] sm:not-sr-only">{user.firstName}</span>
-              <ChevronDown className="h-4 w-4 text-muted" aria-hidden />
+              <Menu className="h-6 w-6" aria-hidden />
             </button>
-            {open && (
-              <div
-                role="menu"
-                className="absolute right-0 mt-2 w-56 rounded-input border border-line bg-surface-2 p-1.5 shadow-card"
+            <Link to="/app" className="lg:hidden" aria-label="Dashboard">
+              <img src="/brand/emblem.svg" alt="" className="h-10 w-10" />
+            </Link>
+            <div className="ml-auto flex items-center gap-2 sm:gap-4">
+              <Link
+                to="/app/notifications"
+                className="relative grid h-11 w-11 place-items-center rounded-full hover:bg-white/5"
+                aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
               >
-                <p className="truncate px-3 py-2 text-sm text-muted">{user.email}</p>
-                <Link
-                  role="menuitem"
-                  to="/app/settings/security"
-                  onClick={() => setOpen(false)}
-                  className="block rounded-lg px-3 py-2 text-[15px] hover:bg-white/5"
-                >
-                  Security settings
-                </Link>
+                <Bell className="h-6 w-6" aria-hidden />
+                {unread > 0 && (
+                  <span
+                    aria-hidden
+                    className="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-flame px-1 text-[11px] font-bold text-white"
+                  >
+                    {unread > 99 ? '99+' : unread}
+                  </span>
+                )}
+              </Link>
+              <span aria-hidden className="hidden h-9 w-px bg-line sm:block" />
+              <div className="relative" ref={menuRef}>
                 <button
-                  role="menuitem"
                   type="button"
-                  onClick={async () => {
-                    await logout();
-                    navigate('/login', { replace: true });
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[15px] text-danger hover:bg-white/5"
+                  aria-haspopup="menu"
+                  aria-expanded={menu}
+                  onClick={() => setMenu((o) => !o)}
+                  className="flex items-center gap-3 rounded-full py-1 pl-1 pr-2 hover:bg-white/5"
                 >
-                  <LogOut className="h-4 w-4" aria-hidden /> Sign out
+                  <Avatar user={user} />
+                  <span className="sr-only">Account menu for </span>
+                  <span className="hidden text-left sm:block">
+                    <span className="block font-heading text-[15px] font-semibold leading-tight">
+                      {user.firstName} {user.lastName}
+                    </span>
+                    <span className="block text-xs text-muted">{tierLabel}</span>
+                  </span>
+                  <ChevronDown className="h-4 w-4 text-muted" aria-hidden />
                 </button>
+                {menu && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-60 rounded-input border border-line bg-surface-2 p-1.5 shadow-card"
+                  >
+                    <p className="truncate px-3 py-2 text-sm text-muted">{user.email}</p>
+                    {[
+                      ['/app/settings/profile', 'Profile', UserRound],
+                      ['/app/settings/security', 'Security', ShieldCheck],
+                      ['/app/settings/verification', 'Verification & limits', Shield],
+                    ].map(([to, label, Icon]) => (
+                      <Link
+                        key={to}
+                        role="menuitem"
+                        to={to}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-[15px] hover:bg-white/5"
+                      >
+                        <Icon className="h-4 w-4 text-muted" aria-hidden /> {label}
+                      </Link>
+                    ))}
+                    <button
+                      role="menuitem"
+                      type="button"
+                      onClick={signOut}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[15px] text-danger hover:bg-white/5"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden /> Sign out
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </div>
-        </div>
-      </header>
-      <main id="main" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-        <Outlet />
-      </main>
+        </header>
+        <main id="main" className="mx-auto max-w-[1240px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <Outlet />
+        </main>
+      </div>
+
+      <Drawer open={drawer} onClose={() => setDrawer(false)} title="Menu">
+        <NavItems
+          unread={unread}
+          isStaff={user.isStaff}
+          onNavigate={() => setDrawer(false)}
+          onLogout={signOut}
+        />
+      </Drawer>
     </div>
   );
 }

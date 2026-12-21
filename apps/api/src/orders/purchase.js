@@ -17,7 +17,10 @@ import {
   verifyInfo,
   failureMessage,
 } from '../vtpass/mapping.js';
-import { sendEmail, sendSms } from '../messaging/index.js';
+import { notify } from '../notifications/index.js';
+import { evaluatePromo } from '../promotions/promo.js';
+import { awardCashback, clawbackCashback } from '../promotions/cashback.js';
+import { maybeRewardReferral } from '../promotions/referrals.js';
 import { mirrorResponse } from '../vtpass/mirror.js';
 
 /** Requery schedule after a pending result (VTpass: always requery unclear outcomes). */
@@ -174,6 +177,17 @@ export async function buildOrder(db, user, input, { verify = true, quoteOnly = f
   const { maxPerTransaction } = await getSetting(db, 'purchases.limits');
   if (quote.total > maxPerTransaction)
     throw err('amount', `The maximum per purchase is ${formatNaira(maxPerTransaction)}`);
+  quote.promoDiscount = 0;
+  if (input.promoCode) {
+    const { promo, discount } = await evaluatePromo(db, user, input.promoCode, {
+      service,
+      total: quote.total,
+    });
+    quote.promo = { code: promo.code, description: promo.description, discount };
+    quote.promoDiscount = discount;
+    quote.discount += discount;
+    quote.total -= discount;
+  }
   return {
     service,
     category,
@@ -214,7 +228,7 @@ export async function createPurchase(
   db,
   user,
   input,
-  { idempotencyKey = null, channel = 'web' } = {},
+  { idempotencyKey = null, channel = 'web', scheduledId = null, skipPin = false } = {},
 ) {
   if (idempotencyKey) {
     const prior = await db('transactions')
@@ -224,12 +238,25 @@ export async function createPurchase(
   }
   const order = await buildOrder(db, user, input);
   const client = await vtpass(db); // fails with 503 before any money moves if VTpass isn't configured
-  await verifyPin(db, user.id, input.pin);
+  // Scheduled runs were authorised with the PIN when the schedule was created.
+  if (!skipPin) await verifyPin(db, user.id, input.pin);
   await ensureWallet(db, user.id);
 
   let txn;
   try {
     txn = await db.transaction(async (trx) => {
+      // Re-check the promo code under a row lock so usage limits hold under concurrency.
+      let promo = null;
+      if (order.quote.promo) {
+        ({ promo } = await evaluatePromo(
+          trx,
+          user,
+          order.quote.promo.code,
+          { service: order.service, total: order.quote.total + order.quote.promoDiscount },
+          { trx },
+        ));
+      }
+      await checkDailyLimit(trx, user, order.quote.total);
       const reference = newReference('TXN');
       const [id] = await trx('transactions').insert({
         reference,
@@ -244,6 +271,8 @@ export async function createPurchase(
         fee: order.quote.fee,
         discount: order.quote.discount,
         total: order.quote.total,
+        promo_discount: order.quote.promoDiscount,
+        scheduled_purchase_id: scheduledId,
         status: 'processing',
         customer_name: order.verification?.customerName || null,
         customer_address: order.verification?.address || null,
@@ -270,6 +299,13 @@ export async function createPurchase(
           { accountId: await systemAccountId(trx, 'salesPending'), amount: order.quote.total },
         ],
       });
+      if (promo)
+        await trx('promo_redemptions').insert({
+          promo_code_id: promo.id,
+          user_id: user.id,
+          transaction_id: id,
+          discount: order.quote.promoDiscount,
+        });
       await trx('transaction_events').insert({
         transaction_id: id,
         status: 'processing',
@@ -435,6 +471,7 @@ export async function applyOutcome(
           { accountId: ids.wallet, amount: total },
         ],
       });
+      await trx('promo_redemptions').where({ transaction_id: t.id }).update({ status: 'released' });
       const status = cls.outcome === 'reversed' ? 'reversed' : 'failed';
       await trx('transactions')
         .where({ id: t.id })
@@ -464,6 +501,8 @@ export async function applyOutcome(
           { accountId: ids.wallet, amount: total },
         ]),
       });
+      await clawbackCashback(trx, t, ids.wallet);
+      await trx('promo_redemptions').where({ transaction_id: t.id }).update({ status: 'released' });
       await trx('transactions')
         .where({ id: t.id })
         .update({ ...providerFields, status: 'reversed', profit: 0, completed_at: new Date() });
@@ -495,11 +534,60 @@ export async function applyOutcome(
       source: source === 'webhook' ? 'webhook' : 'requery',
       transactionId,
     }).catch(() => {});
+  if (notify.some((n) => n.kind === 'success')) await afterSuccess(db, transactionId);
   for (const n of notify)
     await sendOutcome(db, transactionId, n).catch((err) =>
       logger.warn({ err: err.message }, 'purchase notification failed'),
     );
   return result;
+}
+
+/** Rewards that follow a delivered order. Failures are logged, never surfaced to the buyer. */
+async function afterSuccess(db, transactionId) {
+  try {
+    await awardCashback(db, transactionId);
+    const t = await db('transactions').where({ id: transactionId }).first('user_id', 'total');
+    await maybeRewardReferral(db, t.user_id, 'first_purchase', Number(t.total));
+  } catch (err) {
+    logger.error({ err: err.message, transactionId }, 'post-purchase rewards failed');
+  }
+}
+
+/** Lagos-day spend so far (orders that took money and weren't refunded). */
+export async function spentToday(q, userId) {
+  const start = lagosDayStart();
+  const [{ sum }] = await q('transactions')
+    .where({ user_id: userId })
+    .whereIn('status', ['processing', 'pending', 'successful'])
+    .where('created_at', '>=', start)
+    .sum({ sum: 'total' });
+  return Number(sum || 0);
+}
+
+/** Midnight in Africa/Lagos (UTC+1, no DST) as a Date. */
+export function lagosDayStart(now = new Date()) {
+  const lagos = new Date(now.getTime() + 3_600_000);
+  return new Date(
+    Date.UTC(lagos.getUTCFullYear(), lagos.getUTCMonth(), lagos.getUTCDate()) - 3_600_000,
+  );
+}
+
+/** KYC tier daily limit. Runs inside the purchase transaction (row lock on the user). */
+async function checkDailyLimit(trx, user, total) {
+  const tiers = await getSetting(trx, 'kyc.tiers');
+  const row = await trx('users').where({ id: user.id }).forUpdate().first('kyc_tier');
+  const tier = tiers[row.kyc_tier] || tiers[1];
+  if (!tier?.dailyLimit) return;
+  const spent = await spentToday(trx, user.id);
+  if (spent + total > tier.dailyLimit) {
+    const left = Math.max(0, tier.dailyLimit - spent);
+    throw new HttpError(
+      422,
+      'DAILY_LIMIT',
+      `This would pass your ${tier.label} daily limit of ${formatNaira(tier.dailyLimit)}. You can spend ${formatNaira(left)} more today, or upgrade your verification for a higher limit.`,
+      { limit: tier.dailyLimit, spent, tier: row.kyc_tier },
+    );
+  }
 }
 
 async function sendOutcome(db, transactionId, n) {
@@ -522,17 +610,75 @@ async function sendOutcome(db, transactionId, n) {
     amount: formatNaira(Number(t.total)),
     reference: t.reference,
   };
+  const link = `/app/transactions/${t.reference}`;
   if (n.kind === 'success') {
-    await sendEmail(t.email, 'purchase_success', { ...vars, token: n.token, units: n.units });
-    if (n.token)
-      await sendSms(t.phone ? `+234${t.phone.slice(1)}` : t.user_phone, 'purchase_success', {
-        ...vars,
-        token: n.token,
-        units: n.units,
-      });
+    await notify(
+      db,
+      t.user_id,
+      {
+        category: 'transactions',
+        type: 'purchase_success',
+        title: `${vars.product} successful`,
+        body: `${vars.amount} for ${t.beneficiary}${n.units ? ` · ${n.units} units` : ''}.${n.token ? ' Your token is on the receipt.' : ''}`,
+        link,
+      },
+      {
+        email: { template: 'purchase_success', vars: { ...vars, token: n.token, units: n.units } },
+        sms: n.token
+          ? {
+              category: 'tokens',
+              to: t.phone ? `+234${t.phone.slice(1)}` : t.user_phone,
+              template: 'purchase_success',
+              vars: { ...vars, token: n.token, units: n.units },
+            }
+          : undefined,
+      },
+    );
+    await checkLowBalance(db, t.user_id);
   } else {
-    await sendEmail(t.email, 'purchase_refunded', { ...vars, reason: n.reason });
+    await notify(
+      db,
+      t.user_id,
+      {
+        category: 'transactions',
+        type: 'purchase_refunded',
+        title: `${vars.product} refunded`,
+        body: `Your ${vars.product} purchase for ${t.beneficiary} didn’t go through. ${vars.amount} is back in your wallet.`,
+        link,
+      },
+      { email: { template: 'purchase_refunded', vars: { ...vars, reason: n.reason } } },
+    );
   }
+}
+
+/** One "low balance" notice each time the wallet drops below the threshold. */
+export async function checkLowBalance(db, userId) {
+  const { lowBalance } = await getSetting(db, 'notifications.thresholds');
+  if (!lowBalance) return;
+  const w = await db('wallets').where({ user_id: userId }).first('balance');
+  if (!w || Number(w.balance) >= lowBalance) return;
+  const last = await db('notifications')
+    .where({ user_id: userId, type: 'low_balance' })
+    .orderBy('id', 'desc')
+    .first('created_at');
+  const funded = await db('wallet_fundings')
+    .where({ user_id: userId, status: 'successful' })
+    .orderBy('id', 'desc')
+    .first('updated_at');
+  // Already warned, and no funding since: stay quiet.
+  if (last && (!funded || new Date(funded.updated_at) < new Date(last.created_at))) return;
+  await notify(
+    db,
+    userId,
+    {
+      category: 'wallet',
+      type: 'low_balance',
+      title: 'Your wallet is running low',
+      body: `Your balance is ${formatNaira(Number(w.balance))}. Top up so your next purchase goes through.`,
+      link: '/app/wallet',
+    },
+    { email: true },
+  );
 }
 
 /** Ask VTpass for the latest status of one order and apply it. */

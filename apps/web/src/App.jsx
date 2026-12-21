@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import PublicLayout from './layouts/PublicLayout.jsx';
 import Landing from './pages/public/Landing.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -32,6 +32,21 @@ const AppServices = lazy(() => import('./pages/app/Services.jsx'));
 const Buy = lazy(() => import('./pages/app/Buy.jsx'));
 const Transactions = lazy(() => import('./pages/app/Transactions.jsx'));
 const TransactionDetail = lazy(() => import('./pages/app/TransactionDetail.jsx'));
+const Notifications = lazy(() => import('./pages/app/Notifications.jsx'));
+const Scheduled = lazy(() => import('./pages/app/Scheduled.jsx'));
+const Referrals = lazy(() => import('./pages/app/Referrals.jsx'));
+const Support = lazy(() => import('./pages/app/Support.jsx'));
+const NewTicket = lazy(() =>
+  import('./pages/app/Support.jsx').then((m) => ({ default: m.NewTicket })),
+);
+const TicketThread = lazy(() =>
+  import('./pages/app/Support.jsx').then((m) => ({ default: m.TicketThread })),
+);
+const SettingsLayout = lazy(() => import('./pages/app/settings/SettingsLayout.jsx'));
+const Profile = lazy(() => import('./pages/app/settings/Profile.jsx'));
+const Verification = lazy(() => import('./pages/app/settings/Verification.jsx'));
+const NotificationPrefs = lazy(() => import('./pages/app/settings/NotificationPrefs.jsx'));
+const Beneficiaries = lazy(() => import('./pages/app/settings/Beneficiaries.jsx'));
 const AdminHome = lazy(() => import('./pages/admin/AdminHome.jsx'));
 const VtpassLayout = lazy(() => import('./pages/admin/vtpass/VtpassLayout.jsx'));
 const VtpassOverview = lazy(() => import('./pages/admin/vtpass/Overview.jsx'));
@@ -85,7 +100,20 @@ export default function App() {
               <Route path="buy/:category" element={<Buy />} />
               <Route path="transactions" element={<Transactions />} />
               <Route path="transactions/:reference" element={<TransactionDetail />} />
-              <Route path="settings/security" element={<Security />} />
+              <Route path="notifications" element={<Notifications />} />
+              <Route path="scheduled" element={<Scheduled />} />
+              <Route path="referrals" element={<Referrals />} />
+              <Route path="support" element={<Support />} />
+              <Route path="support/new" element={<NewTicket />} />
+              <Route path="support/:reference" element={<TicketThread />} />
+              <Route path="settings" element={<SettingsLayout />}>
+                <Route index element={<Navigate to="profile" replace />} />
+                <Route path="profile" element={<Profile />} />
+                <Route path="security" element={<Security />} />
+                <Route path="verification" element={<Verification />} />
+                <Route path="notifications" element={<NotificationPrefs />} />
+                <Route path="beneficiaries" element={<Beneficiaries />} />
+              </Route>
             </Route>
           </Route>
         </Route>

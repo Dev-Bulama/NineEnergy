@@ -11,6 +11,14 @@ import {
   Wallet as WalletIcon,
   Package,
   Lock,
+  Lightbulb,
+  ShieldCheck,
+  Zap,
+  Headphones,
+  ArrowRight,
+  Tag,
+  CalendarClock,
+  X,
 } from 'lucide-react';
 import { formatNaira } from '@nine/shared/money';
 import {
@@ -33,19 +41,34 @@ import {
   useCatalogue,
   useBeneficiaries,
   BRAND_COLORS,
+  CATEGORY_ICONS,
   newIdempotencyKey,
 } from '../../lib/purchases.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useSubmit } from '../../lib/useSubmit.js';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
 import { cn } from '../../lib/cn.js';
+import { RepeatModal } from './Scheduled.jsx';
 
 // Amount presets in kobo, per category. Admin-editable presets come with the content engine.
 const PRESETS = {
-  airtime: [10_000, 20_000, 50_000, 100_000, 200_000],
+  airtime: [10_000, 20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000],
   'electricity-bill': [100_000, 200_000, 500_000, 1_000_000, 2_000_000],
 };
 const TILE_CATEGORIES = new Set(['airtime', 'data', 'tv-subscription']);
+// Page header copy, per category (mockups 05/06).
+const HEADER = {
+  airtime: 'Top up any phone instantly and stay connected.',
+  data: 'Buy a data plan for any network in seconds.',
+  'electricity-bill': 'Get your electricity token instantly and enjoy uninterrupted power.',
+  'tv-subscription': 'Renew or change your TV bouquet without the queue.',
+};
+const DELIVERY = {
+  airtime: 'Your airtime is delivered instantly after payment.',
+  data: 'Your data plan is activated instantly after payment.',
+  'electricity-bill': 'Your token shows on the receipt and is sent to you by SMS.',
+  'tv-subscription': 'Your subscription is updated right after payment.',
+};
 const VERIFY_LABEL = { meter: 'Verify meter', smartcard: 'Verify card', profile: 'Verify ID' };
 
 const nairaInput = (kobo) => (kobo ? String(kobo / 100) : '');
@@ -148,7 +171,12 @@ function BuyForm({ category, service, initial, onServiceChange }) {
     }));
   }, [service.code, service.variations, fields.variation]);
   const [pinOpen, setPinOpen] = useState(false);
+  const [repeatOpen, setRepeatOpen] = useState(false);
   const [save, setSave] = useState(false);
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [promoInput, setPromoInput] = useState('');
+  const [promoCode, setPromoCode] = useState('');
+  const [promoError, setPromoError] = useState(null);
   const set = (k, v) => {
     setValues((s) => ({ ...s, [k]: v }));
     submit.clearField(k);
@@ -183,6 +211,7 @@ function BuyForm({ category, service, initial, onServiceChange }) {
     quantity: values.quantity,
     subscriptionType: values.subscriptionType,
     beneficiary: renew ? values.beneficiary : undefined,
+    promoCode: promoCode || undefined,
   });
   const quotable =
     (renew ? Boolean(verification?.renewalAmount) : fixed || Boolean(values.amount)) &&
@@ -194,6 +223,16 @@ function BuyForm({ category, service, initial, onServiceChange }) {
     retry: false,
     staleTime: 15_000,
   });
+  // A rejected promo code shouldn't block the order: drop it and say why.
+  // Only for the code the quote was asked about: the debounced input can lag a new code.
+  const promoRejected =
+    quoteInput.promoCode === promoCode ? quote.error?.fields?.promoCode : undefined;
+  useEffect(() => {
+    if (promoRejected && promoCode) {
+      setPromoError(promoRejected);
+      setPromoCode('');
+    }
+  }, [promoRejected, promoCode]);
   const q = quotable ? quote.data?.quote : null;
   const balance = wallet.data?.balance ?? 0;
   const total = q?.total ?? null;
@@ -212,6 +251,7 @@ function BuyForm({ category, service, initial, onServiceChange }) {
         quantity: values.quantity,
         subscriptionType: values.subscriptionType,
         saveBeneficiary: save || undefined,
+        promoCode: q?.promo?.code || undefined,
         pin,
       },
     });
@@ -225,6 +265,8 @@ function BuyForm({ category, service, initial, onServiceChange }) {
   });
 
   const needsVerify = service.verify !== 'none' && !verification?.ok;
+  // Renewals and multi-quantity orders change price over time; keep repeats to simple orders.
+  const canRepeat = !renew && !fields.quantity;
   const canContinue =
     values.beneficiary &&
     (!fields.variation?.required || values.variation) &&
@@ -250,16 +292,7 @@ function BuyForm({ category, service, initial, onServiceChange }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Link
-          to="/app/services"
-          className="rounded-full p-2 text-muted hover:bg-white/10 hover:text-white"
-          aria-label="Back to services"
-        >
-          <ArrowLeft className="h-5 w-5" aria-hidden />
-        </Link>
-        <h1 className="font-heading text-3xl font-bold">Buy {category.name}</h1>
-      </div>
+      <PageHeader category={category} />
 
       <Stepper
         steps={
@@ -274,6 +307,9 @@ function BuyForm({ category, service, initial, onServiceChange }) {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
         <Card as="form" onSubmit={onContinue} noValidate aria-label={`${category.name} details`}>
           <div className="space-y-6">
+            <CardTitle n={1}>
+              {service.verify === 'meter' ? 'Enter meter details' : 'Enter details'}
+            </CardTitle>
             {formError && <Callout tone="danger">{formError}</Callout>}
             <ProviderPicker category={category} service={service} onChange={onServiceChange} />
 
@@ -319,11 +355,32 @@ function BuyForm({ category, service, initial, onServiceChange }) {
               />
               Save this {fields.beneficiary?.label.toLowerCase() || 'beneficiary'} for next time
             </label>
+            {service.verify === 'meter' && !verification?.ok && (
+              <Callout tone="warning" icon={Lightbulb}>
+                <strong>Tip:</strong>{' '}
+                {fields.beneficiary?.help ||
+                  'Enter your meter number exactly as it appears on the meter or your last receipt.'}
+              </Callout>
+            )}
+            {!insufficient && (
+              <Button
+                type="submit"
+                className="w-full"
+                loading={verify.pending}
+                disabled={!values.beneficiary || (!needsVerify && !canContinue)}
+                leftIcon={needsVerify ? undefined : Zap}
+                rightIcon={ArrowRight}
+              >
+                {needsVerify ? 'Check & continue' : 'Proceed to pay'}
+              </Button>
+            )}
           </div>
         </Card>
 
         <Card className="lg:sticky lg:top-24 lg:self-start" aria-label="Review and confirm">
-          <h2 className="mb-5 font-heading text-xl font-semibold">Review &amp; Confirm</h2>
+          <CardTitle n={2} className="mb-5">
+            Review &amp; Confirm
+          </CardTitle>
           <OrderSummary
             header={
               <div className="flex items-center gap-3">
@@ -354,8 +411,23 @@ function BuyForm({ category, service, initial, onServiceChange }) {
               ...(q?.fee
                 ? [{ icon: Receipt, label: 'Service fee', value: formatNaira(q.fee) }]
                 : []),
-              ...(q?.discount
-                ? [{ icon: Receipt, label: 'Discount', value: `−${formatNaira(q.discount)}` }]
+              ...(q && q.discount - (q.promoDiscount || 0) > 0
+                ? [
+                    {
+                      icon: Receipt,
+                      label: 'Discount',
+                      value: `−${formatNaira(q.discount - (q.promoDiscount || 0))}`,
+                    },
+                  ]
+                : []),
+              ...(q?.promoDiscount
+                ? [
+                    {
+                      icon: Tag,
+                      label: `Promo (${q.promo.code})`,
+                      value: `−${formatNaira(q.promoDiscount)}`,
+                    },
+                  ]
                 : []),
             ]}
             total={{ label: 'Total', value: total != null ? formatNaira(total) : '—' }}
@@ -365,7 +437,33 @@ function BuyForm({ category, service, initial, onServiceChange }) {
               insufficient,
             }}
           >
-            {quote.error && quotable && (
+            <PromoField
+              open={promoOpen}
+              setOpen={setPromoOpen}
+              input={promoInput}
+              setInput={(v) => {
+                setPromoInput(v);
+                setPromoError(null);
+              }}
+              applied={q?.promo?.code || (promoCode && quote.isFetching ? promoCode : '')}
+              checking={Boolean(promoCode) && quote.isFetching}
+              error={promoError}
+              onApply={() => {
+                const code = promoInput.trim().toUpperCase();
+                if (!code) return;
+                setPromoError(null);
+                if (!quotable) {
+                  setPromoError('Choose what you’re buying first.');
+                  return;
+                }
+                setPromoCode(code);
+              }}
+              onRemove={() => {
+                setPromoCode('');
+                setPromoInput('');
+              }}
+            />
+            {quote.error && quotable && !quote.error.fields?.promoCode && (
               <p className="text-sm text-danger" role="alert">
                 {quote.error.message}
               </p>
@@ -388,9 +486,47 @@ function BuyForm({ category, service, initial, onServiceChange }) {
             <p className="flex items-center justify-center gap-2 text-sm text-muted">
               <Lock className="h-4 w-4" aria-hidden /> Paid from your wallet. Confirm with your PIN.
             </p>
+            {DELIVERY[category.slug] && (
+              <p className="flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
+                <Zap className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+                {DELIVERY[category.slug]}
+              </p>
+            )}
+            {canRepeat && (
+              <button
+                type="button"
+                onClick={() => setRepeatOpen(true)}
+                disabled={!values.beneficiary || needsVerify || !(fixed || values.amount)}
+                className="flex w-full items-center justify-center gap-2 text-sm font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline"
+              >
+                <CalendarClock className="h-4 w-4" aria-hidden /> Repeat this automatically
+              </button>
+            )}
           </OrderSummary>
         </Card>
       </div>
+
+      <TrustStrip />
+
+      {canRepeat && (
+        <RepeatModal
+          open={repeatOpen}
+          onClose={() => setRepeatOpen(false)}
+          hasPin={user.hasPin}
+          service={service}
+          order={{
+            service: service.code,
+            variation: values.variation || undefined,
+            beneficiary: values.beneficiary,
+            amount: fixed ? undefined : values.amount || undefined,
+            phone: values.phone || undefined,
+            quantity: values.quantity,
+          }}
+          summary={`${variation?.name || service.shortName} · ${values.beneficiary}${
+            total != null ? ` · ${formatNaira(total)}` : ''
+          }`}
+        />
+      )}
 
       <PinModal
         open={pinOpen}
@@ -720,5 +856,153 @@ function PinModal({ open, onClose, total, service, beneficiary, hasPin, submit, 
         </form>
       )}
     </Modal>
+  );
+}
+
+function PromoField({
+  open,
+  setOpen,
+  input,
+  setInput,
+  applied,
+  checking,
+  error,
+  onApply,
+  onRemove,
+}) {
+  if (applied && !checking)
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm">
+        <span className="flex items-center gap-2">
+          <Tag className="h-4 w-4 text-success" aria-hidden />
+          Code <strong className="font-heading">{applied}</strong> applied
+        </span>
+        <button
+          type="button"
+          onClick={onRemove}
+          className="rounded-full p-1 text-muted hover:bg-white/10 hover:text-white"
+          aria-label="Remove promo code"
+        >
+          <X className="h-4 w-4" aria-hidden />
+        </button>
+      </div>
+    );
+  if (!open)
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="text-sm font-medium text-primary hover:underline"
+      >
+        Have a promo code?
+      </button>
+    );
+  return (
+    <div className="flex items-start gap-2">
+      <Input
+        label="Promo code"
+        className="flex-1"
+        value={input}
+        autoCapitalize="characters"
+        autoComplete="off"
+        onChange={(e) => setInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            onApply();
+          }
+        }}
+        error={error}
+      />
+      <Button
+        type="button"
+        variant="secondary"
+        className="mt-7"
+        loading={checking}
+        onClick={onApply}
+        disabled={!input.trim()}
+      >
+        Apply
+      </Button>
+    </div>
+  );
+}
+
+function PageHeader({ category }) {
+  const Icon = CATEGORY_ICONS[category.icon] || CATEGORY_ICONS.grid;
+  const banner = category.slug === 'electricity-bill' ? '/img/banner-electricity' : null;
+  return (
+    <div className="relative overflow-hidden rounded-card border border-line bg-surface-1">
+      {banner ? (
+        <picture aria-hidden>
+          <source srcSet={`${banner}.webp`} type="image/webp" />
+          <img
+            src={`${banner}.jpg`}
+            alt=""
+            className="absolute inset-y-0 right-0 hidden h-full w-1/2 object-cover opacity-90 [mask-image:linear-gradient(to_right,transparent,black_40%)] md:block"
+          />
+        </picture>
+      ) : (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-16 -top-24 h-64 w-[28rem] rotate-[-12deg] rounded-full bg-gradient-to-r from-transparent via-primary/25 to-flame/30 blur-2xl"
+        />
+      )}
+      <div className="relative flex items-center gap-4 px-5 py-6 md:px-8 md:py-8">
+        <Link
+          to="/app/services"
+          className="rounded-full p-2 text-muted hover:bg-white/10 hover:text-white"
+          aria-label="Back to services"
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden />
+        </Link>
+        <Icon className="hidden h-12 w-12 shrink-0 text-primary sm:block" aria-hidden />
+        <div className="min-w-0">
+          <h1 className="font-heading text-3xl font-bold md:text-[40px] md:leading-tight">
+            Buy {category.name}
+          </h1>
+          {HEADER[category.slug] && (
+            <p className="mt-1 text-[15px] text-white/85 md:text-[17px]">{HEADER[category.slug]}</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CardTitle({ n, children, className }) {
+  return (
+    <h2 className={cn('flex items-center gap-3 font-heading text-xl font-semibold', className)}>
+      <span
+        aria-hidden
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-base font-bold text-black"
+      >
+        {n}
+      </span>
+      {children}
+    </h2>
+  );
+}
+
+function TrustStrip() {
+  return (
+    <ul
+      aria-label="Why pay with us"
+      className="grid gap-4 rounded-card border border-line bg-surface-1 px-5 py-5 sm:grid-cols-3 sm:divide-x sm:divide-line md:px-8"
+    >
+      {[
+        [ShieldCheck, 'Secure & reliable', 'Protected by your PIN'],
+        [Zap, 'Instant delivery', 'Most orders complete in seconds'],
+        [Headphones, 'Help when you need it', 'Raise a ticket from any receipt'],
+      ].map(([Icon, title, text]) => (
+        <li key={title} className="flex items-center gap-4 sm:px-5 first:sm:pl-0">
+          <Icon className="h-9 w-9 shrink-0 text-primary" aria-hidden />
+          <div>
+            <p className="font-heading font-semibold">{title}</p>
+            <p className="text-sm text-muted">{text}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

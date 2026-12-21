@@ -27,7 +27,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import { useSubmit } from '../../lib/useSubmit.js';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
 
-function Section({ id, icon: Icon, title, description, action, children }) {
+export function Section({ id, icon: Icon, title, description, action, children }) {
   return (
     <Card as="section" id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24">
       <div className="flex flex-wrap items-start gap-4">

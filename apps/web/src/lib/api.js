@@ -1,4 +1,5 @@
 const BASE = import.meta.env.VITE_API_BASE || '/api/v1';
+export const API_BASE = BASE;
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export class ApiError extends Error {

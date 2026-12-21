@@ -6,6 +6,7 @@ import { reconcilePendingFundings } from '../wallet/funding.js';
 import { requeryDue } from '../orders/purchase.js';
 import { snapshotBalance } from '../vtpass/reconcile.js';
 import { syncCatalogue } from '../catalogue/importer.js';
+import { runDueSchedules, sendScheduleReminders } from '../orders/scheduled.js';
 import { runJob, lastRun, logJobError } from './runner.js';
 
 /** Jobs runnable by the in-process scheduler, hPanel Cron Jobs (/internal/cron/:job) or admins. */
@@ -27,6 +28,8 @@ export const JOBS = {
   'requery-transactions': (db) => requeryDue(db),
   'vtpass-balance': async (db) => ({ balance: await snapshotBalance(db, 'job') }),
   'catalogue-sync': (db) => syncCatalogue(db),
+  'scheduled-purchases': (db) => runDueSchedules(db),
+  'schedule-reminders': (db) => sendScheduleReminders(db),
 };
 
 const MIN = 60_000;
@@ -48,6 +51,8 @@ export function startScheduler(db) {
       const sync = await getSetting(db, 'vtpass.sync');
       const plan = [
         ['requery-transactions', sync.requery ? 0 : Infinity],
+        ['scheduled-purchases', MIN],
+        ['schedule-reminders', 30 * MIN],
         ['reconcile-fundings', 10 * MIN],
         ['vtpass-balance', (sync.balanceEveryMinutes || 15) * MIN],
         [

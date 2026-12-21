@@ -17,3 +17,4 @@ export { EmptyState } from './EmptyState.jsx';
 export { Modal } from './Modal.jsx';
 export { Drawer } from './Drawer.jsx';
 export { ToastProvider, useToast } from './Toast.jsx';
+export { Toggle } from './Toggle.jsx';

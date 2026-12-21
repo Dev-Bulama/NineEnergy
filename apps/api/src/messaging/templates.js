@@ -124,4 +124,16 @@ export const TEMPLATES = {
       appUrl,
     }),
   }),
+  /** Generic notice for in-app notifications that are also emailed (or texted). */
+  notice: ({ title, body, link, cta, appUrl }) => ({
+    subject: title,
+    text: `${APP_NAME}: ${body}`,
+    html: layout({
+      title,
+      intro: body,
+      button: link ? { url: `${appUrl}${link}`, label: cta || 'Open The Nine Energy' } : undefined,
+      outro: 'You can change which emails you get in Settings → Notifications.',
+      appUrl,
+    }),
+  }),
 };

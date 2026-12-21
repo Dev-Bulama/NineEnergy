@@ -23,6 +23,8 @@ import { adminWalletRouter } from './routes/adminWallet.js';
 import { internalRouter } from './routes/internal.js';
 import { purchasesRouter } from './routes/purchases.js';
 import { adminVtpassRouter } from './routes/adminVtpass.js';
+import { meRouter } from './routes/me.js';
+import { userRouter } from './routes/user.js';
 import { receiveVtpassWebhook, processVtpassWebhook } from './vtpass/webhook.js';
 import { MEDIA_DIR } from './catalogue/importer.js';
 import { handlePaystackWebhook } from './wallet/funding.js';
@@ -112,14 +114,20 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   // Service logos cached from VTpass.
   app.use('/media', express.static(MEDIA_DIR, { maxAge: '7d', fallthrough: false, index: false }));
 
-  // Transaction-export uploads (base64 JSON) get a larger body limit than everything else.
+  // File uploads arrive as base64 JSON and get larger body limits than everything else.
   const bigJson = express.json({ limit: '15mb' });
+  const uploadJson = express.json({ limit: '8mb' }); // KYC documents, avatars, ticket files
   const json = express.json({ limit: '1mb' });
-  app.use((req, res, next) =>
-    req.path === `${API_PREFIX}/admin/vtpass/imports/file`
-      ? bigJson(req, res, next)
-      : json(req, res, next),
-  );
+  const UPLOAD_PATHS = [
+    `${API_PREFIX}/account/avatar`,
+    `${API_PREFIX}/kyc/tier3`,
+    `${API_PREFIX}/support/tickets`,
+  ];
+  app.use((req, res, next) => {
+    if (req.path === `${API_PREFIX}/admin/vtpass/imports/file`) return bigJson(req, res, next);
+    if (UPLOAD_PATHS.some((p) => req.path.startsWith(p))) return uploadJson(req, res, next);
+    return json(req, res, next);
+  });
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
   app.use(cookieParser());
 
@@ -144,6 +152,8 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(adminWalletRouter({ db }));
   api.use(purchasesRouter({ db, limits }));
   api.use(adminVtpassRouter({ db }));
+  api.use(meRouter({ db, limits }));
+  api.use(userRouter({ db, limits }));
   if (!env.isProd) api.use(devRouter());
   api.use(notFound);
   app.use(API_PREFIX, api);

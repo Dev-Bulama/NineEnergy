@@ -53,7 +53,10 @@ export default function Wallet() {
   useDocumentMeta('Wallet | The Nine Energy');
   const wallet = useWallet();
   const [hidden, setHidden] = useState(readHidden);
-  const [fundOpen, setFundOpen] = useState(false);
+  // ?fund=1 (dashboard “Fund wallet”) opens the funding dialog straight away.
+  const [fundOpen, setFundOpen] = useState(
+    () => new URLSearchParams(window.location.search).get('fund') === '1',
+  );
   const [filters, setFilters] = useState({ type: '', page: 1 });
   const history = useWalletHistory({ ...filters, pageSize: PAGE_SIZE });
   const [range, setRange] = useState({ from: lagosToday(-30), to: lagosToday() });

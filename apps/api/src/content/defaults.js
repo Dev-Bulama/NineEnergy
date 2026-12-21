@@ -32,6 +32,45 @@ export const DEFAULT_SETTINGS = [
   { key: 'wallet.limits', value: { minFunding: 10000, maxFunding: 50000000 }, is_public: true },
   // Purchases (Stage 5). Placeholder values: confirm before go-live.
   { key: 'purchases.limits', value: { maxPerTransaction: 50000000 }, is_public: true },
+  // Stage 6 user features. Placeholder values: confirm before go-live.
+  { key: 'notifications.thresholds', value: { lowBalance: 50000 }, is_public: false },
+  {
+    // CBN-style tiers. dailyLimit: purchases per Lagos calendar day; maxBalance: card/bank
+    // funding is refused above it (null = no cap). Kobo.
+    key: 'kyc.tiers',
+    is_public: true,
+    value: {
+      1: {
+        label: 'Tier 1',
+        requirement: 'Verified email and phone',
+        dailyLimit: 5000000,
+        maxBalance: 30000000,
+      },
+      2: { label: 'Tier 2', requirement: 'BVN or NIN', dailyLimit: 20000000, maxBalance: 50000000 },
+      3: {
+        label: 'Tier 3',
+        requirement: 'Address and a photo ID',
+        dailyLimit: 500000000,
+        maxBalance: null,
+      },
+    },
+  },
+  {
+    key: 'referrals',
+    is_public: true,
+    value: {
+      enabled: true,
+      trigger: 'first_funding', // or first_purchase
+      minAmount: 100000,
+      referrerBonus: 10000,
+      refereeBonus: 0,
+    },
+  },
+  {
+    key: 'scheduled.purchases',
+    value: { reminderHoursBefore: 24, maxActivePerUser: 20 },
+    is_public: true,
+  },
   { key: 'vtpass.float', value: { floatWarningRatio: 1.2 }, is_public: false },
   {
     key: 'vtpass.sync',

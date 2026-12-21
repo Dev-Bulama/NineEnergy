@@ -12,6 +12,12 @@ export const purchaseSchema = z.object({
   pin: z.string().regex(/^\d{4}$/, 'Enter your 4-digit PIN'),
   saveBeneficiary: z.boolean().optional(),
   nickname: z.string().trim().max(60).optional(),
+  promoCode: z
+    .string()
+    .trim()
+    .max(30)
+    .optional()
+    .transform((v) => v || undefined),
 });
 
 export const quoteSchema = purchaseSchema
