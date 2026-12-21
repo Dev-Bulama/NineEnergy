@@ -18,6 +18,7 @@ import { useSubmit } from '../../../lib/useSubmit.js';
 import { useDocumentMeta } from '../../../lib/useDocumentTitle.js';
 import { cn } from '../../../lib/cn.js';
 import { AdminError } from './VtpassLayout.jsx';
+import RefundApprovals, { usePendingRefunds, refundQueueKey } from './RefundApprovals.jsx';
 
 const TABS = [
   ['mismatch', 'Status mismatch', 'VTpass and our record disagree.'],
@@ -28,12 +29,13 @@ const TABS = [
   ],
   ['vtpass_only', 'VTpass only', 'VTpass records with no matching order here.'],
   ['matched', 'Matched', 'Both sides agree.'],
+  ['refunds', 'Refund approvals', 'Refunds waiting for a second staff member to approve.'],
 ];
 const ACTIONS = {
   refund: {
-    title: 'Refund customer',
-    body: 'Returns the full amount to the customer’s wallet and marks the order reversed. A note is required.',
-    cta: 'Refund',
+    title: 'Request a refund',
+    body: 'Sends a refund of the full amount for approval. Another staff member with refund approval rights must approve it before the customer’s wallet is credited.',
+    cta: 'Request refund',
   },
   resolve: {
     title: 'Mark resolved',
@@ -56,9 +58,12 @@ export default function Reconciliation() {
   const [action, setAction] = useState(null); // { kind, row }
   const [note, setNote] = useState('');
   const [userId, setUserId] = useState('');
+  const pendingRefunds = usePendingRefunds();
+  // The refunds tab still needs the other tabs' counts, so it loads the mismatch tab.
+  const listTab = tab === 'refunds' ? 'mismatch' : tab;
   const q = useQuery({
-    queryKey: ['admin', 'reconciliation', tab, page],
-    queryFn: () => api(`/admin/vtpass/reconciliation?tab=${tab}&page=${page}`),
+    queryKey: ['admin', 'reconciliation', listTab, page],
+    queryFn: () => api(`/admin/vtpass/reconciliation?tab=${listTab}&page=${page}`),
     placeholderData: (p) => p,
     retry: false,
   });
@@ -70,12 +75,13 @@ export default function Reconciliation() {
       body: { kind, ...target(row), ...extra },
     });
     qc.invalidateQueries({ queryKey: ['admin', 'reconciliation'] });
+    if (kind === 'refund') qc.invalidateQueries({ queryKey: refundQueueKey });
     setAction(null);
     setNote('');
     setUserId('');
     toast.success(
       kind === 'refund'
-        ? 'Refunded to the customer’s wallet.'
+        ? 'Refund requested. It needs another staff member’s approval.'
         : kind === 'requery'
           ? 'Status refreshed from VTpass.'
           : 'Done.',
@@ -83,7 +89,7 @@ export default function Reconciliation() {
     return r;
   });
 
-  const counts = q.data?.counts || {};
+  const counts = { ...(q.data?.counts || {}), refunds: pendingRefunds.data?.total };
   const info = TABS.find((t) => t[0] === tab);
   const canRefund = (r) =>
     r.transaction_id &&
@@ -176,7 +182,7 @@ export default function Reconciliation() {
               variant="danger"
               onClick={() => setAction({ kind: 'refund', row: r })}
             >
-              Refund
+              Request refund
             </Button>
           )}
           {tab === 'vtpass_only' && (
@@ -230,46 +236,52 @@ export default function Reconciliation() {
           </button>
         ))}
       </div>
-      <p className="text-[15px] text-muted">{info[2]}</p>
-      {q.isError && <AdminError error={q.error} />}
-      {run.error && action?.inline && <Callout tone="danger">{run.error.message}</Callout>}
-      <Card padded={false} className="p-4" role="tabpanel" aria-label={info[1]}>
-        <DataTable
-          caption={info[1]}
-          wide
-          columns={columns}
-          rows={q.data?.items || []}
-          rowKey={tab === 'platform_only' ? 'transaction_id' : 'id'}
-          loading={q.isPending}
-          empty={{
-            title: 'All clear',
-            description:
-              tab === 'matched'
-                ? 'Import a VTpass export or run a requery import to compare records.'
-                : 'Nothing needs attention here.',
-          }}
-        />
-        {q.data && q.data.counts[tab] > q.data.pageSize && (
-          <nav aria-label="Pagination" className="mt-4 flex justify-between gap-3">
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              Previous
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={page * q.data.pageSize >= q.data.counts[tab]}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </Button>
-          </nav>
-        )}
-      </Card>
+      {tab === 'refunds' ? (
+        <RefundApprovals />
+      ) : (
+        <>
+          <p className="text-[15px] text-muted">{info[2]}</p>
+          {q.isError && <AdminError error={q.error} />}
+          {run.error && action?.inline && <Callout tone="danger">{run.error.message}</Callout>}
+          <Card padded={false} className="p-4" role="tabpanel" aria-label={info[1]}>
+            <DataTable
+              caption={info[1]}
+              wide
+              columns={columns}
+              rows={q.data?.items || []}
+              rowKey={tab === 'platform_only' ? 'transaction_id' : 'id'}
+              loading={q.isPending}
+              empty={{
+                title: 'All clear',
+                description:
+                  tab === 'matched'
+                    ? 'Import a VTpass export or run a requery import to compare records.'
+                    : 'Nothing needs attention here.',
+              }}
+            />
+            {q.data && q.data.counts[tab] > q.data.pageSize && (
+              <nav aria-label="Pagination" className="mt-4 flex justify-between gap-3">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={page <= 1}
+                  onClick={() => setPage(page - 1)}
+                >
+                  Previous
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={page * q.data.pageSize >= q.data.counts[tab]}
+                  onClick={() => setPage(page + 1)}
+                >
+                  Next
+                </Button>
+              </nav>
+            )}
+          </Card>
+        </>
+      )}
 
       <Modal
         open={Boolean(meta)}

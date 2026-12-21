@@ -16,6 +16,8 @@ import {
   snapshotBalance,
   reconciliation,
   reconcileAction,
+  decideRefund,
+  listRefundRequests,
   overview,
   IMPORT_FIELDS,
 } from '../vtpass/reconcile.js';
@@ -415,20 +417,77 @@ export function adminVtpassRouter({ db }) {
         })
         .refine((b) => b.vtpassId || b.transactionId, 'Choose a row')
         .parse(req.body);
-      if (body.kind === 'refund' && !body.note)
-        throw new HttpError(422, 'VALIDATION_ERROR', 'Add a note explaining the refund.', {
-          fields: { note: 'Required for refunds' },
-        });
       const out = await reconcileAction(db, body, req.user);
-      await audit(db, req, {
-        action: `reconciliation.${body.kind}`,
-        entityType: body.vtpassId ? 'vtpass_transaction' : 'transaction',
-        entityId: body.vtpassId || body.transactionId,
-        after: { note: body.note, userId: body.userId },
-      });
-      res.json(out);
+      if (out.refundRequest)
+        await audit(db, req, {
+          action: 'reconciliation.refund_request',
+          entityType: 'refund_request',
+          entityId: out.refundRequest.id,
+          after: {
+            transactionId: out.refundRequest.transaction_id,
+            amount: Number(out.refundRequest.amount),
+            note: body.note,
+          },
+        });
+      else
+        await audit(db, req, {
+          action: `reconciliation.${body.kind}`,
+          entityType: body.vtpassId ? 'vtpass_transaction' : 'transaction',
+          entityId: body.vtpassId || body.transactionId,
+          after: { note: body.note, userId: body.userId },
+        });
+      res.status(out.refundRequest ? 201 : 200).json(out);
     },
   );
+
+  // Maker-checker: anyone with transactions.manage can see the queue (and requests
+  // refunds above); only refunds.approve can decide, and never on their own request.
+  r.get(
+    '/admin/vtpass/refund-requests',
+    [staff, requirePermission('transactions.manage')],
+    async (req, res) => {
+      const q = z
+        .object({
+          status: z.enum(['pending', 'approved', 'rejected', 'all']).default('pending'),
+          page: z.coerce.number().int().min(1).default(1),
+          perPage: z.coerce.number().int().min(1).max(100).default(25),
+        })
+        .parse(req.query);
+      res.set('Cache-Control', 'no-store').json(await listRefundRequests(db, q));
+    },
+  );
+  for (const [verb, approve] of [
+    ['approve', true],
+    ['reject', false],
+  ]) {
+    r.post(
+      `/admin/vtpass/refund-requests/:id/${verb}`,
+      [staff, requirePermission('refunds.approve')],
+      async (req, res) => {
+        const { id } = z.object({ id: z.coerce.number().int().positive() }).parse(req.params);
+        const { note } = z
+          .object({ note: z.string().trim().max(255).optional() })
+          .parse(req.body || {});
+        if (!approve && !note)
+          throw new HttpError(422, 'VALIDATION_ERROR', 'Say why you are rejecting this refund.', {
+            fields: { note: 'Required when rejecting' },
+          });
+        const out = await decideRefund(db, id, { approve, note }, req.user);
+        await audit(db, req, {
+          action: `reconciliation.refund_${verb}`,
+          entityType: 'refund_request',
+          entityId: id,
+          after: {
+            transactionId: out.refundRequest.transaction_id,
+            amount: Number(out.refundRequest.amount),
+            transactionStatus: out.transaction.status,
+            note,
+          },
+        });
+        res.json(out);
+      },
+    );
+  }
 
   return r;
 }

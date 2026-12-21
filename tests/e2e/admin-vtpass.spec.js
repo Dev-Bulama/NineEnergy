@@ -123,4 +123,77 @@ test.describe('admin: VTpass', () => {
     await expect(page.getByText(ext)).toHaveCount(0);
     await noSerious(page);
   });
+
+  test('refunds need a second approver (maker-checker)', async ({ page, browser }) => {
+    // A customer buys airtime; we then make VTpass's copy disagree so it shows as a mismatch.
+    const c = await createCustomer({ balance: 500_000 });
+    const shopper = await browser.newPage();
+    await shopper.goto('/login');
+    await shopper.getByLabel('Email or phone number').fill(c.email);
+    await shopper.getByRole('textbox', { name: 'Password', exact: true }).fill(c.password);
+    await shopper.getByRole('button', { name: 'Sign in' }).click();
+    await expect(shopper).toHaveURL(/\/app/);
+    const reference = await shopper.evaluate(async () => {
+      await fetch('/api/v1/auth/csrf', { credentials: 'include' });
+      const csrf = document.cookie.match(/nine_csrf=([^;]+)/)[1];
+      const r = await fetch('/api/v1/purchases', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': decodeURIComponent(csrf) },
+        body: JSON.stringify({
+          service: 'mtn',
+          beneficiary: '08011111111',
+          amount: 25_000,
+          pin: '2580',
+        }),
+      });
+      return (await r.json()).transaction.reference;
+    });
+    await shopper.close();
+    const t = await db('transactions').where({ reference }).first();
+    expect(t.status).toBe('successful');
+    await db('vtpass_transactions')
+      .where({ matched_transaction_id: t.id })
+      .update({ status: 'failed' });
+    const balance = async () =>
+      Number((await db('wallets').where({ user_id: t.user_id }).first('balance')).balance);
+    const paid = await balance();
+
+    // Maker: finance staff A requests the refund. No money moves yet.
+    const maker = await createStaff(['finance']);
+    await adminSignIn(page, maker, '/admin/vtpass/reconciliation');
+    const row = page.locator('tr, li', { hasText: reference }).locator('visible=true').first();
+    await row.getByRole('button', { name: 'Request refund' }).click();
+    const ask = page.getByRole('dialog', { name: 'Request a refund' });
+    await ask.getByLabel('Note (required)').fill('VTpass shows failed');
+    await ask.getByRole('button', { name: 'Request refund' }).click();
+    await expect(page.getByText(/Refund requested/)).toBeVisible();
+    expect(await balance()).toBe(paid);
+    await page.getByRole('tab', { name: /Refund approvals/ }).click();
+    const own = page.locator('tr, li', { hasText: reference }).locator('visible=true').first();
+    await expect(own.getByText('Your request: another approver must decide')).toBeVisible();
+    await expect(own.getByRole('button', { name: 'Approve refund' })).toHaveCount(0);
+    await noSerious(page);
+
+    // Checker: finance staff B approves. The customer is credited once.
+    await page.context().clearCookies();
+    const checker = await createStaff(['finance']);
+    await adminSignIn(page, checker, '/admin/vtpass/reconciliation');
+    await page.getByRole('tab', { name: /Refund approvals/ }).click();
+    await page
+      .locator('tr, li', { hasText: reference })
+      .locator('visible=true')
+      .first()
+      .getByRole('button', { name: 'Approve refund' })
+      .click();
+    const approve = page.getByRole('dialog', { name: 'Approve refund' });
+    await approve.getByLabel('Note').fill('Confirmed on VTpass');
+    await approve.getByRole('button', { name: 'Approve refund' }).click();
+    await expect(page.getByText(/Approved\. Refunded/)).toBeVisible();
+    await expect(
+      page.locator('tr, li', { hasText: reference }).locator('visible=true'),
+    ).toHaveCount(0);
+    expect(await balance()).toBe(paid + Number(t.total));
+    expect((await db('transactions').where({ id: t.id }).first()).status).toBe('reversed');
+  });
 });

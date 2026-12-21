@@ -1,5 +1,5 @@
 /**
- * Stage 5 screenshots (VTpass purchases and admin), run against the e2e server
+ * Stage 5 screenshots (VTpass purchases, admin and refund approvals), run against the e2e server
  * (mock VTpass on :4196, sandbox rules):
  *   node scripts/e2e-server.mjs &  node scripts/shots-stage-05.mjs
  */
@@ -157,6 +157,62 @@ for (const [w, h] of VP) {
   await a.getByRole('tab', { name: /VTpass only/ }).click();
   await a.getByText(`SHOT-${w}-1`).locator('visible=true').first().waitFor();
   await shot(a, 'admin-reconciliation', w);
+
+  // Start each viewport with an empty approval queue.
+  await db('refund_requests')
+    .where({ status: 'pending' })
+    .update({ status: 'rejected', pending_key: null, decision_note: 'Screenshot reset' });
+  // Maker-checker refunds: make two of the customer's orders disagree with VTpass.
+  const custId = (await db('users').where({ email: u.email }).first('id')).id;
+  const orders = await db('transactions')
+    .where({ user_id: custId, status: 'successful' })
+    .orderBy('id')
+    .limit(2);
+  await db('vtpass_transactions')
+    .whereIn(
+      'matched_transaction_id',
+      orders.map((o) => o.id),
+    )
+    .update({ status: 'failed' });
+  await a.getByRole('tab', { name: /Status mismatch/ }).click();
+  await a
+    .locator('tr, li', { hasText: orders[0].reference })
+    .locator('visible=true')
+    .first()
+    .getByRole('button', { name: 'Request refund' })
+    .click();
+  const ask = a.getByRole('dialog', { name: 'Request a refund' });
+  await ask.getByLabel('Note (required)').fill('VTpass shows failed');
+  await shot(a, 'admin-refund-request', w, false);
+  await ask.getByRole('button', { name: 'Request refund' }).click();
+  await ask.waitFor({ state: 'hidden' });
+  // A request raised by a colleague, which this approver can decide.
+  const colleague = await createStaff(['finance']);
+  const colleagueId = (await db('users').where({ email: colleague.email }).first('id')).id;
+  await db('refund_requests').insert({
+    transaction_id: orders[1].id,
+    amount: orders[1].total,
+    note: 'Customer reports no token; VTpass shows failed',
+    status: 'pending',
+    pending_key: orders[1].id,
+    requested_by: colleagueId,
+  });
+  await a.getByText(/Refund requested/).waitFor({ state: 'hidden', timeout: 15_000 });
+  await a.getByRole('tab', { name: /Refund approvals/ }).click();
+  await a
+    .getByText('Your request: another approver must decide')
+    .locator('visible=true')
+    .first()
+    .waitFor();
+  await shot(a, 'admin-refund-approvals', w);
+  await a
+    .locator('tr, li', { hasText: orders[1].reference })
+    .locator('visible=true')
+    .first()
+    .getByRole('button', { name: 'Approve refund' })
+    .click();
+  await a.getByRole('dialog', { name: 'Approve refund' }).waitFor();
+  await shot(a, 'admin-refund-approve', w, false);
   await actx.close();
 }
 await browser.close();
