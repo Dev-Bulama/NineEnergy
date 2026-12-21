@@ -42,7 +42,10 @@ export function DataTable({
               <th
                 key={c.key}
                 scope="col"
-                className={cn('px-4 py-3 font-medium text-white/90', align(c.align))}
+                className={cn(
+                  'whitespace-nowrap px-4 py-3 font-medium text-white/90',
+                  align(c.align),
+                )}
               >
                 {c.header}
               </th>

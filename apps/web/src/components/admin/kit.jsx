@@ -255,3 +255,16 @@ export function useDebounced(value, ms = 300) {
   }, [value, ms]);
   return v;
 }
+
+/** ISO time → value for <input type="datetime-local"> in Lagos time (UTC+1, no DST). */
+export function toLagosInput(iso) {
+  if (!iso) return '';
+  return new Date(new Date(iso).getTime() + 3_600_000).toISOString().slice(0, 16);
+}
+
+/** <input type="datetime-local"> value read as Lagos time → ISO with offset, or null. */
+export const fromLagosInput = (v) => (v ? `${v}:00+01:00` : null);
+
+/** Naira text field value ↔ kobo. */
+export const toKobo = (v) => (v === '' || v == null ? null : Math.round(Number(v) * 100));
+export const fromKobo = (k) => (k == null ? '' : String(k / 100));

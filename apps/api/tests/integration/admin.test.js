@@ -510,3 +510,254 @@ describe('admin wallets', () => {
     expect((await content.c.get(`${A}/admin/wallet/overview`)).status).toBe(403);
   });
 });
+
+describe('admin promotions', () => {
+  it('promo codes: create, validate, redeem, lock value once used, pause, delete unused', async () => {
+    const mk = await staff(['content_manager']);
+    const code = `TEST${Date.now().toString(36).toUpperCase()}`;
+    const created = await mk.c.post(`${A}/admin/promo-codes`, {
+      code: code.toLowerCase(),
+      valueType: 'percent',
+      value: 1000,
+      maxDiscount: 20_000,
+      description: 'Ten percent off airtime',
+    });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ code, state: 'active', scope: { type: 'all' } });
+    expect((await lastAudit('promo.create', created.body.id)).actor_id).toBe(String(mk.id));
+
+    expect(
+      (await mk.c.post(`${A}/admin/promo-codes`, { code, valueType: 'flat', value: 100 })).status,
+    ).toBe(409);
+    const tooMuch = await mk.c.post(`${A}/admin/promo-codes`, {
+      code: `${code}X`,
+      valueType: 'percent',
+      value: 10_001,
+    });
+    expect(tooMuch.status).toBe(422);
+    const backwards = await mk.c.post(`${A}/admin/promo-codes`, {
+      code: `${code}Y`,
+      valueType: 'flat',
+      value: 100,
+      startsAt: '2027-02-01T00:00:00Z',
+      endsAt: '2027-01-01T00:00:00Z',
+    });
+    expect(backwards.body.error.details.fields.endsAt).toBeTruthy();
+
+    const u = await customer();
+    expect((await buy(u.c, { promoCode: code })).status).toBe(201);
+    const list = (await mk.c.get(`${A}/admin/promo-codes?q=${code}`)).body;
+    expect(list.items[0]).toMatchObject({ code, redemptions: 1, discountTotal: 10_000 });
+    const red = (await mk.c.get(`${A}/admin/promo-codes/${created.body.id}/redemptions`)).body;
+    expect(red.items[0]).toMatchObject({ user: { id: u.publicId }, discount: 10_000 });
+
+    const id = created.body.id;
+    expect((await mk.c.patch(`${A}/admin/promo-codes/${id}`, { value: 2000 })).status).toBe(409);
+    const paused = await mk.c.patch(`${A}/admin/promo-codes/${id}`, { isActive: false });
+    expect(paused.body.state).toBe('paused');
+    expect((await mk.c.del(`${A}/admin/promo-codes/${id}`)).status).toBe(409);
+    const bad = await buy(u.c, { promoCode: code, beneficiary: '08022222222' });
+    expect(bad.status).toBe(422);
+
+    const unused = await mk.c.post(`${A}/admin/promo-codes`, {
+      code: `${code}Z`,
+      valueType: 'flat',
+      value: 5000,
+    });
+    expect((await mk.c.del(`${A}/admin/promo-codes/${unused.body.id}`)).status).toBe(204);
+    expect(await lastAudit('promo.delete', unused.body.id)).toBeTruthy();
+
+    const sup = await staff(['support']);
+    expect((await sup.c.get(`${A}/admin/promo-codes`)).status).toBe(403);
+  });
+
+  it('cashback rules and referral settings', async () => {
+    const mk = await staff(['content_manager']);
+    const cat = await db('service_categories').where({ slug: 'airtime' }).first('id');
+    const rule = await mk.c.post(`${A}/admin/cashback-rules`, {
+      name: 'Airtime 1%',
+      percentBp: 100,
+      cap: 5000,
+      scope: { type: 'category', id: cat.id },
+    });
+    expect(rule.status).toBe(201);
+    expect(rule.body.scope).toMatchObject({ type: 'category', name: expect.any(String) });
+    expect(
+      (await mk.c.post(`${A}/admin/cashback-rules`, { name: 'Huge', percentBp: 6000 })).status,
+    ).toBe(422);
+    const off = await mk.c.patch(`${A}/admin/cashback-rules/${rule.body.id}`, { isActive: false });
+    expect(off.body.state).toBe('paused');
+    expect((await mk.c.del(`${A}/admin/cashback-rules/${rule.body.id}`)).status).toBe(204);
+    expect(await lastAudit('cashback.delete', rule.body.id)).toBeTruthy();
+
+    const before = (await mk.c.get(`${A}/admin/referrals`)).body;
+    expect(before.settings).toMatchObject({ trigger: 'first_funding', referrerBonus: 10_000 });
+    expect(before.stats).toHaveProperty('paid');
+    const put = await mk.c.put(`${A}/admin/referrals`, { referrerBonus: 20_000 });
+    expect(put.body.settings.referrerBonus).toBe(20_000);
+    expect((await mk.c.put(`${A}/admin/referrals`, { referrerBonus: 5_000_000 })).status).toBe(422);
+    const a = await lastAudit('settings.update', 'referrals');
+    expect(JSON.parse(a.after).referrerBonus).toBe(20_000);
+    await mk.c.put(`${A}/admin/referrals`, { referrerBonus: 10_000 });
+  });
+});
+
+describe('admin support inbox', () => {
+  it('lists with SLA, assigns, replies with a canned reply and resolves', async () => {
+    const u = await customer({ name: ['Kemi', 'Support'] });
+    const t = await u.c.post(`${A}/support/tickets`, {
+      subject: 'Token not received',
+      category: 'transaction',
+      message: 'I paid for electricity but no token came through.',
+    });
+    expect(t.status).toBe(201);
+    const ref = t.body.ticket.reference;
+    // Make it overdue: the customer wrote 10 hours ago (normal priority SLA is 8h).
+    await db('support_tickets')
+      .where({ reference: ref })
+      .update({ last_message_at: new Date(Date.now() - 10 * 3_600_000) });
+
+    const agent = await staff(['support']);
+    const inbox = (await agent.c.get(`${A}/admin/tickets?status=open&q=${ref}`)).body;
+    expect(inbox.items[0]).toMatchObject({
+      reference: ref,
+      status: 'awaiting_support',
+      assignee: null,
+      user: { id: u.publicId },
+      sla: { breached: true },
+    });
+    expect(inbox.summary.breached).toBeGreaterThan(0);
+
+    const agents = (await agent.c.get(`${A}/admin/support/agents`)).body;
+    expect(agents.agents.map((a) => a.id)).toContain(agent.publicId);
+    expect(agents.sla).toMatchObject({ high: 2, normal: 8, low: 24 });
+
+    const assigned = await agent.c.patch(`${A}/admin/tickets/${ref}`, {
+      assignedTo: agent.publicId,
+      priority: 'high',
+    });
+    expect(assigned.body).toMatchObject({ assignee: { id: agent.publicId }, priority: 'high' });
+    const a = await lastAudit('tickets.update', ref);
+    expect(JSON.parse(a.after)).toMatchObject({ priority: 'high', assignedTo: agent.id });
+    const notAgent = await customer();
+    expect(
+      (await agent.c.patch(`${A}/admin/tickets/${ref}`, { assignedTo: notAgent.publicId })).status,
+    ).toBe(422);
+    const mine = (await agent.c.get(`${A}/admin/tickets?assignee=me`)).body;
+    expect(mine.items.map((k) => k.reference)).toContain(ref);
+
+    const canned = await agent.c.post(`${A}/admin/canned-replies`, {
+      title: 'Token resent',
+      body: 'We have resent your token by SMS.',
+    });
+    expect(canned.status).toBe(201);
+    expect((await agent.c.get(`${A}/admin/canned-replies`)).body.items.map((c) => c.id)).toContain(
+      canned.body.id,
+    );
+
+    const reply = await agent.c.post(`${A}/admin/tickets/${ref}/reply`, {
+      message: canned.body.body,
+      status: 'resolved',
+    });
+    expect(reply.status).toBe(200);
+    expect(reply.body.status).toBe('resolved');
+    expect(reply.body.sla).toBeNull();
+    expect(reply.body.messages.at(-1)).toMatchObject({ fromStaff: true });
+    expect(reply.body.customer).toMatchObject({ id: u.publicId, email: u.email });
+    expect(await lastAudit('tickets.reply', ref)).toBeTruthy();
+
+    // The customer sees the reply from "Support team".
+    const mineView = (await u.c.get(`${A}/support/tickets/${ref}`)).body.ticket;
+    expect(mineView.messages.at(-1).author).toBe('Support team');
+    expect(mineView.status).toBe('resolved');
+
+    expect((await agent.c.del(`${A}/admin/canned-replies/${canned.body.id}`)).status).toBe(204);
+    expect(await lastAudit('canned_reply.delete', canned.body.id)).toBeTruthy();
+
+    const mk = await staff(['content_manager']);
+    expect((await mk.c.get(`${A}/admin/tickets`)).status).toBe(403);
+  });
+});
+
+describe('admin notifications', () => {
+  it('previews a segment, sends a broadcast, logs delivery; schedules and cancels', async () => {
+    const u = await customer({ balance: 987_654_321 });
+    const mk = await staff(['content_manager']);
+    const segment = { audience: 'all', minBalance: 987_654_321 };
+    const preview = await mk.c.post(`${A}/admin/broadcasts/preview`, { segment });
+    expect(preview.body.recipients).toBe(1);
+
+    const b = await mk.c.post(`${A}/admin/broadcasts`, {
+      title: 'Service notice',
+      body: 'Electricity purchases may be slow tonight.',
+      kind: 'service',
+      segment,
+      channels: { email: true, sms: true },
+    });
+    expect(b.status).toBe(201);
+    expect(b.body).toMatchObject({ status: 'draft', recipients: 1 });
+    expect(await lastAudit('broadcast.create', b.body.id)).toBeTruthy();
+
+    const sent = await mk.c.post(`${A}/admin/broadcasts/${b.body.id}/send`);
+    expect(sent.status).toBe(202);
+    let final;
+    for (let i = 0; i < 50; i++) {
+      final = (await mk.c.get(`${A}/admin/broadcasts/${b.body.id}`)).body;
+      if (final.status === 'sent') break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    expect(final).toMatchObject({ status: 'sent', recipients: 1 });
+    await new Promise((r) => setTimeout(r, 200)); // message log writes are fire-and-forget
+    final = (await mk.c.get(`${A}/admin/broadcasts/${b.body.id}`)).body;
+    expect(final.delivery.email.captured).toBe(1);
+    expect(final.delivery.sms.captured).toBe(1);
+    const inbox = (await u.c.get(`${A}/notifications`)).body;
+    expect(inbox.items[0]).toMatchObject({ type: 'broadcast', title: 'Service notice' });
+    expect((await mk.c.post(`${A}/admin/broadcasts/${b.body.id}/send`)).status).toBe(409);
+
+    const log = (await mk.c.get(`${A}/admin/message-log?broadcastId=${b.body.id}`)).body;
+    expect(log.items).toHaveLength(2);
+    expect(log.items.find((m) => m.channel === 'email').recipient).toMatch(/^.{2}\*\*\*@/);
+    expect(log.items.find((m) => m.channel === 'sms').recipient).not.toContain(u.phone.slice(4, 8));
+
+    const later = await mk.c.post(`${A}/admin/broadcasts`, {
+      title: 'Weekend offer',
+      body: '5% cashback on data this weekend.',
+      segment,
+      scheduledAt: new Date(Date.now() + 3_600_000).toISOString(),
+    });
+    expect(later.body.status).toBe('scheduled');
+    expect(
+      (
+        await mk.c.post(`${A}/admin/broadcasts`, {
+          ...later.body,
+          id: undefined,
+          scheduledAt: new Date().toISOString(),
+        })
+      ).status,
+    ).toBe(422);
+    // The job sends it once due.
+    await db('broadcasts')
+      .where({ id: later.body.id })
+      .update({ scheduled_at: new Date(Date.now() - 1000) });
+    const { JOBS } = await import('../../src/jobs/index.js');
+    expect((await JOBS.broadcasts(db)).started).toBe(1);
+    expect((await mk.c.get(`${A}/admin/broadcasts/${later.body.id}`)).body.status).toBe('sent');
+    expect((await mk.c.post(`${A}/admin/broadcasts/${later.body.id}/cancel`)).status).toBe(409);
+
+    const draft = await mk.c.post(`${A}/admin/broadcasts`, {
+      title: 'Draft',
+      body: 'Not yet',
+      segment,
+    });
+    const cancelled = await mk.c.post(`${A}/admin/broadcasts/${draft.body.id}/cancel`);
+    expect(cancelled.body.status).toBe('cancelled');
+
+    const templates = (await mk.c.get(`${A}/admin/message-templates`)).body.items;
+    expect(templates.map((t) => t.key)).toContain('notice');
+    expect(templates.find((t) => t.key === 'verify_email').subject).toContain('482913');
+
+    const sup = await staff(['support']);
+    expect((await sup.c.get(`${A}/admin/broadcasts`)).status).toBe(403);
+  });
+});

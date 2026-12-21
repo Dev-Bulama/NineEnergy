@@ -60,6 +60,10 @@ const AdminTransactionDetail = lazy(
 );
 const RefundQueue = lazy(() => import('./pages/admin/transactions/RefundQueue.jsx'));
 const Wallets = lazy(() => import('./pages/admin/wallet/Wallets.jsx'));
+const Promotions = lazy(() => import('./pages/admin/promotions/Promotions.jsx'));
+const SupportInbox = lazy(() => import('./pages/admin/support/Inbox.jsx'));
+const SupportTicket = lazy(() => import('./pages/admin/support/Ticket.jsx'));
+const AdminNotifications = lazy(() => import('./pages/admin/notifications/Notifications.jsx'));
 const VtpassLayout = lazy(() => import('./pages/admin/vtpass/VtpassLayout.jsx'));
 const VtpassOverview = lazy(() => import('./pages/admin/vtpass/Overview.jsx'));
 const VtpassCatalogue = lazy(() => import('./pages/admin/vtpass/Catalogue.jsx'));
@@ -137,6 +141,10 @@ export default function App() {
               <Route path="transactions/refunds" element={<RefundQueue />} />
               <Route path="transactions/:reference" element={<AdminTransactionDetail />} />
               <Route path="wallet" element={<Wallets />} />
+              <Route path="promotions" element={<Promotions />} />
+              <Route path="support" element={<SupportInbox />} />
+              <Route path="support/:reference" element={<SupportTicket />} />
+              <Route path="notifications" element={<AdminNotifications />} />
               <Route path="users" element={<UsersList />} />
               <Route path="users/kyc" element={<KycReview />} />
               <Route path="users/deletions" element={<DeletionRequests />} />

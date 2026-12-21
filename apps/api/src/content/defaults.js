@@ -33,6 +33,8 @@ export const DEFAULT_SETTINGS = [
   // Purchases (Stage 5). Placeholder values: confirm before go-live.
   { key: 'purchases.limits', value: { maxPerTransaction: 50000000 }, is_public: true },
   // Stage 6 user features. Placeholder values: confirm before go-live.
+  // Support SLA (Stage 7): hours to reply after a customer's message, by priority.
+  { key: 'support.sla', value: { high: 2, normal: 8, low: 24 }, is_public: false },
   { key: 'notifications.thresholds', value: { lowBalance: 50000 }, is_public: false },
   {
     // CBN-style tiers. dailyLimit: purchases per Lagos calendar day; maxBalance: card/bank

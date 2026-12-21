@@ -19,6 +19,10 @@ import { accountRouter } from './routes/account.js';
 import { adminRouter } from './routes/admin.js';
 import { adminUsersRouter } from './routes/adminUsers.js';
 import { adminTransactionsRouter } from './routes/adminTransactions.js';
+import { adminPromotionsRouter } from './routes/adminPromotions.js';
+import { adminSupportRouter } from './routes/adminSupport.js';
+import { adminNotificationsRouter } from './routes/adminNotifications.js';
+import { useMessageLog } from './messaging/index.js';
 import { devRouter } from './routes/dev.js';
 import { walletRouter } from './routes/wallet.js';
 import { adminWalletRouter } from './routes/adminWallet.js';
@@ -43,6 +47,7 @@ import { resolveMeta, createHtmlRenderer, buildSitemap, buildRobots } from './se
 export function createApp({ db, logger = defaultLogger, webDistDir = env.webDistDir, limits }) {
   const turnstile = captchaEnabled() ? ['https://challenges.cloudflare.com'] : [];
   const app = express();
+  useMessageLog(db);
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // hPanel / reverse proxy in front
 
@@ -124,6 +129,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
     `${API_PREFIX}/account/avatar`,
     `${API_PREFIX}/kyc/tier3`,
     `${API_PREFIX}/support/tickets`,
+    `${API_PREFIX}/admin/tickets`,
   ];
   app.use((req, res, next) => {
     if (req.path === `${API_PREFIX}/admin/vtpass/imports/file`) return bigJson(req, res, next);
@@ -152,6 +158,9 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(adminRouter({ db }));
   api.use(adminUsersRouter({ db }));
   api.use(adminTransactionsRouter({ db }));
+  api.use(adminPromotionsRouter({ db }));
+  api.use(adminSupportRouter({ db }));
+  api.use(adminNotificationsRouter({ db }));
   api.use(walletRouter({ db, limits }));
   api.use(adminWalletRouter({ db }));
   api.use(purchasesRouter({ db, limits }));
