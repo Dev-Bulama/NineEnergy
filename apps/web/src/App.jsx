@@ -47,7 +47,29 @@ const Profile = lazy(() => import('./pages/app/settings/Profile.jsx'));
 const Verification = lazy(() => import('./pages/app/settings/Verification.jsx'));
 const NotificationPrefs = lazy(() => import('./pages/app/settings/NotificationPrefs.jsx'));
 const Beneficiaries = lazy(() => import('./pages/app/settings/Beneficiaries.jsx'));
+const AdminGate = lazy(() => import('./components/admin/AdminGate.jsx'));
 const AdminHome = lazy(() => import('./pages/admin/AdminHome.jsx'));
+const UsersList = lazy(() => import('./pages/admin/users/UsersList.jsx'));
+const UserDetail = lazy(() => import('./pages/admin/users/UserDetail.jsx'));
+const KycReview = lazy(() => import('./pages/admin/users/KycReview.jsx'));
+const DeletionRequests = lazy(() => import('./pages/admin/users/DeletionRequests.jsx'));
+const ViewAsUser = lazy(() => import('./pages/admin/users/ViewAsUser.jsx'));
+const TransactionsList = lazy(() => import('./pages/admin/transactions/TransactionsList.jsx'));
+const AdminTransactionDetail = lazy(
+  () => import('./pages/admin/transactions/TransactionDetail.jsx'),
+);
+const RefundQueue = lazy(() => import('./pages/admin/transactions/RefundQueue.jsx'));
+const Wallets = lazy(() => import('./pages/admin/wallet/Wallets.jsx'));
+const Promotions = lazy(() => import('./pages/admin/promotions/Promotions.jsx'));
+const SupportInbox = lazy(() => import('./pages/admin/support/Inbox.jsx'));
+const SupportTicket = lazy(() => import('./pages/admin/support/Ticket.jsx'));
+const AdminNotifications = lazy(() => import('./pages/admin/notifications/Notifications.jsx'));
+const Reports = lazy(() => import('./pages/admin/reports/Reports.jsx'));
+const AdminSettingsLayout = lazy(() => import('./pages/admin/settings/SettingsLayout.jsx'));
+const GeneralSettings = lazy(() => import('./pages/admin/settings/General.jsx'));
+const IntegrationsSettings = lazy(() => import('./pages/admin/settings/Integrations.jsx'));
+const RolesSettings = lazy(() => import('./pages/admin/settings/Roles.jsx'));
+const AdminSystem = lazy(() => import('./pages/admin/system/System.jsx'));
 const VtpassLayout = lazy(() => import('./pages/admin/vtpass/VtpassLayout.jsx'));
 const VtpassOverview = lazy(() => import('./pages/admin/vtpass/Overview.jsx'));
 const VtpassCatalogue = lazy(() => import('./pages/admin/vtpass/Catalogue.jsx'));
@@ -118,14 +140,37 @@ export default function App() {
           </Route>
         </Route>
         <Route element={<RequireAuth loginPath="/admin/login" />}>
-          <Route path="admin" element={<AppLayout />}>
-            <Route index element={<AdminHome />} />
-            <Route path="vtpass" element={<VtpassLayout />}>
-              <Route index element={<VtpassOverview />} />
-              <Route path="catalogue" element={<VtpassCatalogue />} />
-              <Route path="imports" element={<VtpassImports />} />
-              <Route path="reconciliation" element={<VtpassReconciliation />} />
-              <Route path="settings" element={<VtpassConnection />} />
+          <Route path="admin" element={<AppLayout variant="admin" />}>
+            <Route element={<AdminGate />}>
+              <Route index element={<AdminHome />} />
+              <Route path="transactions" element={<TransactionsList />} />
+              <Route path="transactions/refunds" element={<RefundQueue />} />
+              <Route path="transactions/:reference" element={<AdminTransactionDetail />} />
+              <Route path="wallet" element={<Wallets />} />
+              <Route path="promotions" element={<Promotions />} />
+              <Route path="support" element={<SupportInbox />} />
+              <Route path="support/:reference" element={<SupportTicket />} />
+              <Route path="notifications" element={<AdminNotifications />} />
+              <Route path="reports" element={<Reports />} />
+              <Route path="settings" element={<AdminSettingsLayout />}>
+                <Route index element={<GeneralSettings />} />
+                <Route path="integrations" element={<IntegrationsSettings />} />
+                <Route path="roles" element={<RolesSettings />} />
+              </Route>
+              <Route path="system" element={<AdminSystem />} />
+              <Route path="users" element={<UsersList />} />
+              <Route path="users/kyc" element={<KycReview />} />
+              <Route path="users/deletions" element={<DeletionRequests />} />
+              <Route path="users/:id" element={<UserDetail />} />
+              <Route path="users/:id/view-as" element={<ViewAsUser />} />
+              <Route path="vtpass" element={<VtpassLayout />}>
+                <Route index element={<VtpassOverview />} />
+                <Route path="catalogue" element={<VtpassCatalogue />} />
+                <Route path="imports" element={<VtpassImports />} />
+                <Route path="reconciliation" element={<VtpassReconciliation />} />
+                <Route path="settings" element={<VtpassConnection />} />
+              </Route>
+              <Route path="*" element={<NotFound />} />
             </Route>
           </Route>
         </Route>

@@ -16,7 +16,16 @@ import {
   ShieldCheck,
   Menu,
   UserRound,
+  Users,
+  ArrowLeftRight,
+  Boxes,
+  BarChart3,
+  Megaphone,
+  SlidersHorizontal,
+  ScrollText,
+  Home,
 } from 'lucide-react';
+import AdminSearch from '../admin/AdminSearch.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { cn } from '../../lib/cn.js';
 import { Drawer, Badge, useToast } from '../ui/index.js';
@@ -33,6 +42,46 @@ const NAV = [
   { to: '/app/support', label: 'Support', icon: Headphones },
   { to: '/app/settings', label: 'Settings', icon: Settings },
 ];
+
+/** Admin console nav; each item shows only with one of its permissions. */
+const ADMIN_NAV = [
+  { to: '/admin', end: true, label: 'Dashboard', icon: LayoutDashboard, any: ['dashboard.view'] },
+  {
+    to: '/admin/transactions',
+    label: 'Transactions',
+    icon: ArrowLeftRight,
+    any: ['transactions.read'],
+  },
+  { to: '/admin/users', label: 'Users', icon: Users, any: ['users.read'] },
+  { to: '/admin/wallet', label: 'Wallets', icon: Wallet, any: ['wallet.read'] },
+  {
+    to: '/admin/vtpass',
+    label: 'Services & pricing',
+    icon: Boxes,
+    any: ['vtpass.manage', 'catalogue.manage', 'pricing.manage'],
+  },
+  { to: '/admin/reports', label: 'Reports', icon: BarChart3, any: ['reports.view'] },
+  { to: '/admin/promotions', label: 'Promotions', icon: Gift, any: ['promotions.manage'] },
+  { to: '/admin/support', label: 'Support', icon: Headphones, any: ['support.manage'] },
+  {
+    to: '/admin/notifications',
+    label: 'Notifications',
+    icon: Megaphone,
+    any: ['notifications.broadcast'],
+  },
+  {
+    to: '/admin/settings',
+    label: 'Settings',
+    icon: SlidersHorizontal,
+    any: ['settings.manage', 'integrations.manage', 'roles.manage'],
+  },
+  { to: '/admin/system', label: 'Audit & system', icon: ScrollText, any: ['audit.read'] },
+];
+
+export const adminNavFor = (permissions = []) => {
+  const have = new Set(permissions);
+  return ADMIN_NAV.filter((n) => n.any.some((p) => have.has(p)));
+};
 
 export function Avatar({ user, className }) {
   const [broken, setBroken] = useState(false);
@@ -59,16 +108,16 @@ export function Avatar({ user, className }) {
   );
 }
 
-function NavItems({ unread, isStaff, onNavigate, onLogout }) {
+function NavItems({ items, admin, unread, isStaff, onNavigate, onLogout }) {
   const item = ({ isActive }) =>
     cn(
       'flex items-center gap-3.5 rounded-input px-4 py-3 font-heading text-[16px] font-medium transition-colors',
       isActive ? 'bg-primary text-black' : 'text-white/90 hover:bg-white/5 hover:text-white',
     );
   return (
-    <nav aria-label="Account">
+    <nav aria-label={admin ? 'Admin' : 'Account'}>
       <ul className="space-y-1">
-        {NAV.map(({ to, end, label, icon: Icon, badge }) => (
+        {items.map(({ to, end, label, icon: Icon, badge }) => (
           <li key={to}>
             <NavLink to={to} end={end} className={item} onClick={onNavigate}>
               <Icon className="h-5 w-5 shrink-0" aria-hidden />
@@ -81,13 +130,22 @@ function NavItems({ unread, isStaff, onNavigate, onLogout }) {
             </NavLink>
           </li>
         ))}
-        {isStaff && (
+        {admin ? (
           <li>
-            <NavLink to="/admin" className={item} onClick={onNavigate}>
-              <Shield className="h-5 w-5 shrink-0" aria-hidden />
-              <span className="flex-1">Admin</span>
+            <NavLink to="/app" end className={item} onClick={onNavigate}>
+              <Home className="h-5 w-5 shrink-0" aria-hidden />
+              <span className="flex-1">My account</span>
             </NavLink>
           </li>
+        ) : (
+          isStaff && (
+            <li>
+              <NavLink to="/admin" className={item} onClick={onNavigate}>
+                <Shield className="h-5 w-5 shrink-0" aria-hidden />
+                <span className="flex-1">Admin</span>
+              </NavLink>
+            </li>
+          )
         )}
         <li>
           <button
@@ -116,7 +174,8 @@ const Brand = () => (
 );
 
 /** Signed-in shell (mockup 04): sidebar on desktop, drawer below `lg`, live notification bell. */
-export default function AppLayout() {
+export default function AppLayout({ variant = 'app' }) {
+  const admin = variant === 'admin';
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -146,7 +205,13 @@ export default function AppLayout() {
     await logout();
     navigate('/login', { replace: true });
   };
-  const tierLabel = user.isStaff ? 'Staff' : `Tier ${user.kycTier || 1} account`;
+  const tierLabel = user.isStaff
+    ? (user.roles || [])
+        .filter((r) => r !== 'customer')
+        .map((r) => r.replace('_', ' '))
+        .join(', ') || 'Staff'
+    : `Tier ${user.kycTier || 1} account`;
+  const items = admin ? adminNavFor(user.permissions) : NAV;
 
   return (
     <div className="min-h-dvh bg-bg lg:flex">
@@ -160,14 +225,22 @@ export default function AppLayout() {
         <div className="px-3">
           <Brand />
         </div>
-        <NavItems unread={unread} isStaff={user.isStaff} onLogout={signOut} />
-        <div className="mt-auto rounded-card border border-line bg-surface-1 p-5 text-center">
-          <ShieldCheck className="mx-auto h-10 w-10 text-primary" aria-hidden />
-          <p className="mt-3 font-heading font-semibold leading-snug">
-            Your transactions are 100% secure
-          </p>
-          <span aria-hidden className="mx-auto mt-3 block h-1 w-16 rounded-full bg-primary" />
-        </div>
+        <NavItems
+          items={items}
+          admin={admin}
+          unread={unread}
+          isStaff={user.isStaff}
+          onLogout={signOut}
+        />
+        {!admin && (
+          <div className="mt-auto rounded-card border border-line bg-surface-1 p-5 text-center">
+            <ShieldCheck className="mx-auto h-10 w-10 text-primary" aria-hidden />
+            <p className="mt-3 font-heading font-semibold leading-snug">
+              Your transactions are 100% secure
+            </p>
+            <span aria-hidden className="mx-auto mt-3 block h-1 w-16 rounded-full bg-primary" />
+          </div>
+        )}
       </aside>
 
       <div className="min-w-0 flex-1">
@@ -181,9 +254,10 @@ export default function AppLayout() {
             >
               <Menu className="h-6 w-6" aria-hidden />
             </button>
-            <Link to="/app" className="lg:hidden" aria-label="Dashboard">
+            <Link to={admin ? '/admin' : '/app'} className="lg:hidden" aria-label="Dashboard">
               <img src="/brand/emblem.svg" alt="" className="h-10 w-10" />
             </Link>
+            {admin && <AdminSearch permissions={user.permissions} />}
             <div className="ml-auto flex items-center gap-2 sm:gap-4">
               <Link
                 to="/app/notifications"
@@ -253,13 +327,21 @@ export default function AppLayout() {
             </div>
           </div>
         </header>
-        <main id="main" className="mx-auto max-w-[1240px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main
+          id="main"
+          className={cn(
+            'mx-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8',
+            admin ? 'max-w-[1480px]' : 'max-w-[1240px]',
+          )}
+        >
           <Outlet />
         </main>
       </div>
 
       <Drawer open={drawer} onClose={() => setDrawer(false)} title="Menu">
         <NavItems
+          items={items}
+          admin={admin}
           unread={unread}
           isStaff={user.isStaff}
           onNavigate={() => setDrawer(false)}

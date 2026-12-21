@@ -12,9 +12,11 @@ export function StatCard({
   label,
   value,
   delta,
+  deltaUnit = '%',
   trend,
   sparkColor = 'primary',
   bare = false,
+  hint,
   className,
 }) {
   const up = delta != null && delta >= 0;
@@ -27,6 +29,7 @@ export function StatCard({
           <p className="mt-1 break-words font-heading text-2xl font-semibold leading-tight tabular-nums lg:text-[26px]">
             {value}
           </p>
+          {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
         </div>
       </div>
       {(delta != null || trend) && (
@@ -45,7 +48,8 @@ export function StatCard({
               )}
               <span>
                 <span className="sr-only">{up ? 'Up' : 'Down'} </span>
-                {Math.abs(delta)}%
+                {Math.abs(delta)}
+                {deltaUnit}
               </span>
             </p>
           ) : (

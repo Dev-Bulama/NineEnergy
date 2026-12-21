@@ -1,5 +1,6 @@
 import { formatNaira } from '@nine/shared';
 import { HttpError } from '../lib/errors.js';
+import { getSetting } from '../services/settings.js';
 
 const invalid = (message) =>
   new HttpError(422, 'VALIDATION_ERROR', message, { fields: { promoCode: message } });
@@ -25,6 +26,8 @@ export function promoDiscount(promo, total) {
  */
 export async function evaluatePromo(db, user, rawCode, { service, total }, { trx } = {}) {
   const q = trx || db;
+  if ((await getSetting(db, 'features'))?.promoCodes === false)
+    throw invalid('Promo codes aren’t available right now.');
   const code = normalizeCode(rawCode);
   let query = q('promo_codes').where({ code });
   if (trx) query = query.forUpdate();

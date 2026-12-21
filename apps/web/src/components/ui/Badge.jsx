@@ -22,13 +22,18 @@ export const STATUS_TONE = {
   reversed: 'neutral',
   approved: 'success',
   rejected: 'danger',
+  verified: 'success',
+  completed: 'success',
+  cancelled: 'neutral',
+  active: 'success',
+  paused: 'warning',
 };
 
 export function Badge({ tone = 'neutral', dot = false, className, children, ...rest }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold leading-5',
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold leading-5',
         TONES[tone],
         className,
       )}

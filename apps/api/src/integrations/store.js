@@ -8,6 +8,15 @@ export const INTEGRATIONS = {
   vtpass: { secrets: ['apiKey', 'publicKey', 'secretKey'], public: ['preset', 'baseUrl'] },
   // Identity verification (BVN/NIN). provider: dojah. appId is not secret.
   kyc: { secrets: ['secretKey'], public: ['provider', 'appId', 'baseUrl'] },
+  // Alternative gateways: keys stored and tested now; checkout support comes later.
+  flutterwave: { secrets: ['secretKey'], public: ['publicKey'] },
+  monnify: { secrets: ['apiKey', 'secretKey'], public: ['contractCode', 'baseUrl'] },
+  termii: { secrets: ['apiKey'], public: ['senderId', 'baseUrl'] },
+  smtp: { secrets: ['password'], public: ['host', 'port', 'user', 'from'] },
+  // iOS push straight to APNs (token auth, .p8 key).
+  apns: { secrets: ['privateKey'], public: ['keyId', 'teamId', 'bundleId'] },
+  captcha: { secrets: ['secretKey'], public: ['provider', 'siteKey'] },
+  chatbot: { secrets: ['apiKey'], public: ['provider', 'widgetId'] },
 };
 
 /** Env fallbacks so local dev/tests work before an admin saves keys. */
@@ -32,6 +41,35 @@ function envConfig(provider) {
       public: env.VTPASS_BASE_URL
         ? { preset: 'custom', baseUrl: env.VTPASS_BASE_URL }
         : { preset: env.VTPASS_ENV },
+    };
+  }
+  if (provider === 'termii' && env.TERMII_API_KEY) {
+    return {
+      enabled: true,
+      mode: 'live',
+      secrets: { apiKey: env.TERMII_API_KEY },
+      public: { senderId: env.TERMII_SENDER_ID, baseUrl: env.TERMII_BASE_URL },
+    };
+  }
+  if (provider === 'smtp' && env.SMTP_HOST) {
+    return {
+      enabled: true,
+      mode: 'live',
+      secrets: { password: env.SMTP_PASSWORD || '' },
+      public: {
+        host: env.SMTP_HOST,
+        port: env.SMTP_PORT,
+        user: env.SMTP_USER || '',
+        from: env.SMTP_FROM,
+      },
+    };
+  }
+  if (provider === 'captcha' && env.TURNSTILE_SECRET_KEY && env.TURNSTILE_SITE_KEY) {
+    return {
+      enabled: true,
+      mode: 'live',
+      secrets: { secretKey: env.TURNSTILE_SECRET_KEY },
+      public: { provider: 'turnstile', siteKey: env.TURNSTILE_SITE_KEY },
     };
   }
   return null;
@@ -89,4 +127,15 @@ export async function saveIntegration(
     })
     .onConflict('provider')
     .merge(['is_enabled', 'mode', 'secret_config', 'public_config', 'updated_by']);
+  integrationCache.clear();
+}
+
+// Short cache for hot paths (every email, SMS and sign-in reads its provider's config).
+const integrationCache = new Map();
+export async function getIntegrationCached(db, provider, ttlMs = env.isTest ? 0 : 30_000) {
+  const hit = integrationCache.get(provider);
+  if (hit && hit.exp > Date.now()) return hit.value;
+  const value = await getIntegration(db, provider);
+  if (ttlMs) integrationCache.set(provider, { value, exp: Date.now() + ttlMs });
+  return value;
 }

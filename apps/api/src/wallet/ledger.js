@@ -69,6 +69,8 @@ export async function postJournal(trx, journal) {
     createdBy = null,
     lines,
     allowNegativeWallets = false,
+    // Posting time for imported history (demo data). Live postings always use now.
+    at = null,
   } = journal;
   if (!trx.isTransaction) throw new Error('postJournal requires a transaction');
   if (!Array.isArray(lines) || lines.length < 2)
@@ -104,6 +106,7 @@ export async function postJournal(trx, journal) {
     source_type: sourceType,
     source_id: sourceId,
     created_by: createdBy,
+    ...(at ? { created_at: at } : {}),
   });
 
   const running = {};
@@ -123,6 +126,7 @@ export async function postJournal(trx, journal) {
       account_id: l.accountId,
       amount: l.amount,
       balance_after: running[l.accountId],
+      ...(at ? { created_at: at } : {}),
     };
   });
 

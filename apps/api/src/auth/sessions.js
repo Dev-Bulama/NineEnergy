@@ -1,13 +1,19 @@
 import crypto from 'node:crypto';
 import { randomToken, sha256 } from '../lib/crypto.js';
 import { signAccessToken, ACCESS_TTL_SECONDS } from '../lib/jwt.js';
+import { getSetting } from '../services/settings.js';
+import { getAccess } from './users.js';
 
-export const REFRESH_TTL_DAYS = 30;
-export const SHORT_SESSION_HOURS = 24; // "remember me" off
+export const REFRESH_TTL_DAYS = 30; // ceiling; the cookie lives this long at most
 const ROTATION_GRACE_MS = 30_000; // concurrent refreshes from several tabs
 
-const expiry = (persistent) =>
-  new Date(Date.now() + (persistent ? REFRESH_TTL_DAYS * 864e5 : SHORT_SESSION_HOURS * 36e5));
+/** Session lengths from the `auth.sessions` setting (admin-editable). */
+async function expiry(db, persistent) {
+  const s = (await getSetting(db, 'auth.sessions')) || {};
+  const days = Math.min(Number(s.rememberDays) || REFRESH_TTL_DAYS, REFRESH_TTL_DAYS);
+  const hours = Number(s.shortHours) || 24;
+  return new Date(Date.now() + (persistent ? days * 864e5 : hours * 36e5));
+}
 
 /**
  * Start a session (token family) for a user and return both tokens.
@@ -29,7 +35,7 @@ export async function createSession(
     user_agent: userAgent?.slice(0, 255) ?? null,
     ip,
     persistent,
-    expires_at: expiry(persistent),
+    expires_at: await expiry(db, persistent),
   });
   const accessToken = await signAccessToken({
     userId: user.id,
@@ -75,6 +81,20 @@ export async function rotateRefreshToken(db, presented, { ip, userAgent }) {
     if (new Date(row.expires_at).getTime() <= Date.now()) return { ok: false, reason: 'expired' };
     const user = await trx('users').where({ id: row.user_id }).first();
     if (!user || user.status !== 'active') return { ok: false, reason: 'user_inactive' };
+    // Staff are signed out after a quiet spell. Every refresh writes a new row, so the
+    // current row's created_at is the last time the session was active.
+    const idle = Number((await getSetting(trx, 'auth.sessions'))?.staffIdleMinutes) || 0;
+    if (
+      idle &&
+      Date.now() - new Date(row.created_at).getTime() > idle * 60_000 &&
+      (await getAccess(trx, user.id)).isStaff
+    ) {
+      await trx('refresh_tokens')
+        .where({ session_id: row.session_id })
+        .whereNull('revoked_at')
+        .update({ revoked_at: trx.fn.now(), revoked_reason: 'idle' });
+      return { ok: false, reason: 'idle' };
+    }
 
     const refreshToken = randomToken(32);
     const [newId] = await trx('refresh_tokens').insert({
@@ -86,7 +106,7 @@ export async function rotateRefreshToken(db, presented, { ip, userAgent }) {
       user_agent: userAgent?.slice(0, 255) ?? row.user_agent,
       ip,
       persistent: row.persistent,
-      expires_at: expiry(Boolean(row.persistent)),
+      expires_at: await expiry(trx, Boolean(row.persistent)),
       last_used_at: trx.fn.now(),
     });
     await trx('refresh_tokens')

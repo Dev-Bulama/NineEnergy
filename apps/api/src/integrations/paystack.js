@@ -58,6 +58,8 @@ export async function paystack(db) {
     verify: (reference) => call('GET', `/transaction/verify/${encodeURIComponent(reference)}`),
     createCustomer: (p) => call('POST', '/customer', p),
     createDedicatedAccount: (p) => call('POST', '/dedicated_account', p),
+    /** [{ currency, balance }] in kobo: the merchant's settlement balance. */
+    balance: () => call('GET', '/balance'),
   };
 }
 

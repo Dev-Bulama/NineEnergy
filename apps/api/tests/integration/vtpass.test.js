@@ -367,7 +367,26 @@ describe('purchases', () => {
       nickname: 'My line',
       variation: 'mtn-1gb-1000',
     });
+    const renamed = await admin.put(`${A}/admin/pricing-rules/${rule.body.rule.id}`, {
+      name: 'Data margin (2%)',
+      kind: 'markup',
+      scope: 'global',
+      valueType: 'percent',
+      value: 200,
+    });
+    expect(renamed.body.rule.name).toBe('Data margin (2%)');
+    expect(
+      await db('audit_logs')
+        .where({ action: 'pricing.rule_update', entity_id: String(rule.body.rule.id) })
+        .first(),
+    ).toBeTruthy();
     await db('pricing_rules').where({ id: rule.body.rule.id }).update({ is_active: false });
+
+    const snap = await admin.post(`${A}/admin/vtpass/balance/snapshot`);
+    expect(snap.status).toBe(200);
+    expect(
+      await db('audit_logs').where({ action: 'vtpass.balance.snapshot' }).first(),
+    ).toBeTruthy();
   });
 
   it('renews or changes a TV bouquet', async () => {

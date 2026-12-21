@@ -97,8 +97,9 @@ export { serialize as serializeNotification };
 /**
  * Store an in-app notification and send email/SMS per preferences.
  * @param {{ category, type, title, body, link? }} n
- * @param {{ email?: true|{template, vars}, sms?: {to, template, vars}, always?: boolean }} delivery
- *   `always` skips preference checks (security messages).
+ * @param {{ email?: true|{template, vars}, sms?: {to, template, vars}, always?: boolean,
+ *   meta?: {broadcastId} }} delivery
+ *   `always` skips preference checks (security messages); `meta` tags the delivery log.
  */
 export async function notify(db, userId, n, delivery = {}) {
   const [id] = await db('notifications').insert({
@@ -121,10 +122,10 @@ export async function notify(db, userId, n, delivery = {}) {
       delivery.email === true
         ? { template: 'notice', vars: { title: n.title, body: n.body, link: n.link } }
         : delivery.email;
-    jobs.push(sendEmail(user.email, template, { name: user.first_name, ...vars }));
+    jobs.push(sendEmail(user.email, template, { name: user.first_name, ...vars }, delivery.meta));
   }
   if (delivery.sms && allowed(delivery.sms.category || n.category, 'sms'))
-    jobs.push(sendSms(delivery.sms.to, delivery.sms.template, delivery.sms.vars));
+    jobs.push(sendSms(delivery.sms.to, delivery.sms.template, delivery.sms.vars, delivery.meta));
   for (const r of await Promise.allSettled(jobs))
     if (r.status === 'rejected')
       logger.warn({ type: n.type, err: r.reason?.message }, 'notification delivery failed');

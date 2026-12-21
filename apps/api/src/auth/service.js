@@ -48,7 +48,7 @@ async function recentFailures(db, { identifier, ip }) {
 // ── Signup ──────────────────────────────────────────────────────────────────
 
 export async function signup(db, input, ctx) {
-  if (captchaEnabled() && !(await verifyCaptcha(input.captchaToken, ctx.ip))) {
+  if ((await captchaEnabled(db)) && !(await verifyCaptcha(db, input.captchaToken, ctx.ip))) {
     throw new HttpError(400, 'CAPTCHA_REQUIRED', 'Please complete the security check.');
   }
   if (await db('users').where({ email: input.email }).first('id')) {
@@ -137,8 +137,11 @@ export async function confirmVerification(db, user, kind, code) {
 export async function login(db, input, ctx) {
   const identifier = input.identifier.trim().toLowerCase();
   const threshold = await getSetting(db, 'auth.captchaAfterFailures');
-  if (captchaEnabled() && (await recentFailures(db, { identifier, ip: ctx.ip })) >= threshold) {
-    if (!(await verifyCaptcha(input.captchaToken, ctx.ip))) {
+  if (
+    (await captchaEnabled(db)) &&
+    (await recentFailures(db, { identifier, ip: ctx.ip })) >= threshold
+  ) {
+    if (!(await verifyCaptcha(db, input.captchaToken, ctx.ip))) {
       throw new HttpError(400, 'CAPTCHA_REQUIRED', 'Please complete the security check.');
     }
   }
@@ -169,18 +172,20 @@ export async function login(db, input, ctx) {
     throw INVALID();
   }
 
-  if (user.status === 'suspended') {
+  if (user.status === 'suspended' || user.status === 'banned') {
     await recordLogin(db, {
       userId: user.id,
       identifier,
       success: false,
-      reason: 'suspended',
+      reason: user.status,
       ctx,
     });
     throw new HttpError(
       403,
-      'ACCOUNT_SUSPENDED',
-      'This account is suspended. Please contact support.',
+      user.status === 'banned' ? 'ACCOUNT_BANNED' : 'ACCOUNT_SUSPENDED',
+      user.status === 'banned'
+        ? 'This account has been closed. Please contact support.'
+        : 'This account is suspended. Please contact support.',
     );
   }
 

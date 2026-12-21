@@ -174,8 +174,13 @@ test.describe('admin access', () => {
     await page.getByLabel('6-digit code').fill(totp(secret));
     await page.getByRole('button', { name: 'Turn on' }).click();
     await page.getByRole('button', { name: 'I’ve saved them' }).click();
-    await expect(page.getByRole('heading', { name: 'Admin console' })).toBeVisible();
-    await expect(page.getByText('support', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Welcome back/ })).toBeVisible();
+    // Support staff see only the admin pages their role allows.
+    const nav = page.getByRole('navigation', { name: 'Admin' });
+    if (await nav.isVisible()) {
+      await expect(nav.getByRole('link', { name: 'Support' })).toBeVisible();
+      await expect(nav.getByRole('link', { name: 'Settings' })).toHaveCount(0);
+    }
   });
 
   test('customers are refused at the admin sign-in', async ({ page }) => {

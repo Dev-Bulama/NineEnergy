@@ -1,8 +1,10 @@
 import { parseJson } from '../lib/json.js';
 import { DEFAULT_SETTINGS } from '../content/defaults.js';
 import { env } from '../config/env.js';
+import { invalidateContentCache } from './content.js';
 
 const DEFAULTS = Object.fromEntries(DEFAULT_SETTINGS.map((s) => [s.key, s.value]));
+const PUBLIC = new Set(DEFAULT_SETTINGS.filter((s) => s.is_public).map((s) => s.key));
 const TTL = env.isTest ? 0 : 15_000;
 const cache = new Map();
 
@@ -18,8 +20,9 @@ export async function getSetting(db, key) {
 
 export async function setSetting(db, key, value) {
   await db('settings')
-    .insert({ key, value: JSON.stringify(value) })
+    .insert({ key, value: JSON.stringify(value), is_public: PUBLIC.has(key) })
     .onConflict('key')
     .merge(['value']);
   cache.delete(key);
+  invalidateContentCache();
 }

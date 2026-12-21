@@ -1,21 +1,9 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { TOTP, Secret } from 'otpauth';
 import { createStaff, createCustomer, db } from './helpers/db.js';
+import { adminSignIn as signInAt } from './helpers/admin.js';
 
-async function adminSignIn(page, staff, next = '/admin/vtpass') {
-  await page.goto('/admin/login');
-  await page.getByLabel('Email or phone number').fill(staff.email);
-  await page.getByRole('textbox', { name: 'Password', exact: true }).fill(staff.password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Two-step verification' })).toBeVisible();
-  await page
-    .getByLabel('Code')
-    .fill(new TOTP({ secret: Secret.fromBase32(staff.secret) }).generate());
-  await page.getByRole('button', { name: 'Verify and sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Admin console' })).toBeVisible();
-  await page.goto(next);
-}
+const adminSignIn = (page, staff, next = '/admin/vtpass') => signInAt(page, staff, next);
 
 const noSerious = async (page) =>
   expect(
