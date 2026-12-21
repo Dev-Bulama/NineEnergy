@@ -9,7 +9,8 @@ export const PERMISSIONS = [
   ['users.impersonate', 'View as user (read-only)', 'users'],
   ['kyc.review', 'Review KYC submissions', 'users'],
   ['transactions.read', 'View transactions', 'transactions'],
-  ['transactions.manage', 'Requery, refund and resolve transactions', 'transactions'],
+  ['transactions.manage', 'Requery, resolve and request refunds', 'transactions'],
+  ['refunds.approve', 'Approve reconciliation refunds (checker)', 'transactions'],
   ['wallet.read', 'View wallets and ledger', 'wallet'],
   ['wallet.credit.request', 'Request manual credit/debit (maker)', 'wallet'],
   ['wallet.credit.approve', 'Approve manual credit/debit (checker)', 'wallet'],
@@ -39,7 +40,13 @@ export const ROLES = [
     'Day-to-day operations (no role or integration-key management)',
     true,
     ALL.filter(
-      (p) => !['roles.manage', 'integrations.manage', 'wallet.credit.approve'].includes(p),
+      (p) =>
+        ![
+          'roles.manage',
+          'integrations.manage',
+          'wallet.credit.approve',
+          'refunds.approve',
+        ].includes(p),
     ),
   ],
   [
@@ -55,6 +62,7 @@ export const ROLES = [
       'wallet.read',
       'wallet.credit.request',
       'wallet.credit.approve',
+      'refunds.approve',
       'vtpass.manage',
       'reports.view',
       'audit.read',

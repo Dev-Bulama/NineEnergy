@@ -737,12 +737,47 @@ describe('admin: connection, overview, import and reconciliation', () => {
         })
       ).body.error.code,
     ).toBe('VALIDATION_ERROR');
-    const refund = await finance.post(`${A}/admin/vtpass/reconciliation/action`, {
+    // Maker step: a request moves no money.
+    const req1 = await finance.post(`${A}/admin/vtpass/reconciliation/action`, {
       kind: 'refund',
       vtpassId: row.id,
       note: 'VTpass shows failed',
     });
-    expect(refund.body.transaction?.status, JSON.stringify(refund.body)).toBe('reversed');
+    expect(req1.status, JSON.stringify(req1.body)).toBe(201);
+    const rr = req1.body.refundRequest;
+    expect(nums(rr)).toMatchObject({ status: 'pending', amount: 20_000 });
+    expect(await balanceOf(id)).toBe(before);
+    expect((await txn(disputed.reference)).status).not.toBe('reversed');
+    const dup = await finance.post(`${A}/admin/vtpass/reconciliation/action`, {
+      kind: 'refund',
+      vtpassId: row.id,
+      note: 'again',
+    });
+    expect(dup.body.error.code).toBe('REFUND_PENDING');
+
+    // The requester can't approve their own request; admin lacks refunds.approve.
+    const own = await finance.post(`${A}/admin/vtpass/refund-requests/${rr.id}/approve`, {});
+    expect(own.status).toBe(403);
+    expect(own.body.error.code).toBe('MAKER_CHECKER');
+    const admin = await staff(['admin']);
+    expect(
+      (await admin.post(`${A}/admin/vtpass/refund-requests/${rr.id}/approve`, {})).status,
+    ).toBe(403);
+    expect(await balanceOf(id)).toBe(before);
+
+    // Checker step: a second finance member approves → refunded exactly once.
+    const checker = await staff(['finance']);
+    const queue = await checker.get(`${A}/admin/vtpass/refund-requests`);
+    expect(queue.body.data.map((r) => r.id)).toContain(rr.id);
+    expect(queue.body.data.find((r) => r.id === rr.id).reference).toBe(disputed.reference);
+    const approved = await checker.post(`${A}/admin/vtpass/refund-requests/${rr.id}/approve`, {
+      note: 'Confirmed on VTpass',
+    });
+    expect(approved.body.transaction?.status, JSON.stringify(approved.body)).toBe('reversed');
+    expect(approved.body.refundRequest.status).toBe('approved');
+    expect(await balanceOf(id)).toBe(before + 20_000);
+    const again2 = await checker.post(`${A}/admin/vtpass/refund-requests/${rr.id}/approve`, {});
+    expect(again2.body.error.code).toBe('ALREADY_DECIDED');
     expect(await balanceOf(id)).toBe(before + 20_000);
     const twice = await finance.post(`${A}/admin/vtpass/reconciliation/action`, {
       kind: 'refund',
@@ -750,6 +785,35 @@ describe('admin: connection, overview, import and reconciliation', () => {
       note: 'again',
     });
     expect(twice.body.error.code).toBe('ALREADY_FINAL');
+
+    // Rejection moves no money and needs a reason.
+    const req2 = await finance.post(`${A}/admin/vtpass/reconciliation/action`, {
+      kind: 'refund',
+      transactionId: good.id,
+      note: 'Customer says not received',
+    });
+    const rr2 = req2.body.refundRequest;
+    const balance2 = await balanceOf(id);
+    expect(
+      (await checker.post(`${A}/admin/vtpass/refund-requests/${rr2.id}/reject`, {})).body.error
+        .code,
+    ).toBe('VALIDATION_ERROR');
+    const rejected = await checker.post(`${A}/admin/vtpass/refund-requests/${rr2.id}/reject`, {
+      note: 'VTpass shows delivered',
+    });
+    expect(rejected.body.refundRequest.status).toBe('rejected');
+    expect(rejected.body.transaction.status).toBe('successful');
+    expect(await balanceOf(id)).toBe(balance2);
+    // Once decided, a fresh request for the same order is allowed again.
+    expect(
+      (
+        await finance.post(`${A}/admin/vtpass/reconciliation/action`, {
+          kind: 'refund',
+          transactionId: good.id,
+          note: 'Second look',
+        })
+      ).status,
+    ).toBe(201);
 
     const user = await db('users').where({ id }).first('public_id');
     const attach = await finance.post(`${A}/admin/vtpass/reconciliation/action`, {
@@ -777,7 +841,9 @@ describe('admin: connection, overview, import and reconciliation', () => {
       .pluck('action');
     expect(actions).toEqual(
       expect.arrayContaining([
-        'reconciliation.refund',
+        'reconciliation.refund_request',
+        'reconciliation.refund_approve',
+        'reconciliation.refund_reject',
         'reconciliation.attach',
         'reconciliation.resolve',
       ]),

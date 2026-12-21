@@ -122,7 +122,12 @@ VTpass documents no "list transactions" API, so history comes from two places:
 - Actions:
   - **requery**;
   - **resolve** (with a note);
-  - **refund** (note required; goes through the same exactly-once outcome path);
+  - **request refund** (note required). This is **maker-checker** (v0.5.1): the request
+    moves no money. It waits in the **Refund approvals** tab until a _different_ staff
+    member with `refunds.approve` approves it (then it goes through the same exactly-once
+    outcome path) or rejects it with a reason. One pending request per order;
+    approving your own request is refused (`MAKER_CHECKER`), and a second decision gets
+    `ALREADY_DECIDED`;
   - **attach** to a customer (by email or account ID; reporting only, **never moves money**).
 - Every action is in the audit log. **Imported history never changes wallets.**
 
@@ -239,6 +244,7 @@ Fixes found along the way:
   - `admin-overview`, `admin-connection`
   - `admin-catalogue`, `admin-catalogue-import-diff`
   - `admin-import-preview`, `admin-reconciliation`
+  - `admin-refund-request`, `admin-refund-approvals`, `admin-refund-approve` (v0.5.1)
 
 ## ⚠️ Money rules: please confirm
 
@@ -251,15 +257,36 @@ These are **placeholders**. All of them are admin settings or rules:
 3. **Auto-refund:** a definite VTpass failure refunds the wallet **immediately**. An
    unclear result (timeout, pending, an error page) is **never** refunded automatically; it
    is requeried for 24 h, then flagged for review.
-4. **Reconciliation refunds have no second approver.** They need the
-   `transactions.manage` permission and a written note, and are audit-logged. Stage 4's
-   manual adjustments use maker-checker. Should reconciliation refunds too?
+4. **Reconciliation refunds need a second approver** (confirmed; done in v0.5.1). Staff with
+   `transactions.manage` request; a different staff member with the new
+   `refunds.approve` permission approves. By default `refunds.approve` is held by
+   **Super Admin and Finance only**, not Admin (same as `wallet.credit.approve`).
+   Requests, approvals and rejections are each audit-logged
+   (`reconciliation.refund_request` / `_approve` / `_reject`).
 5. **Float warning** below 1.2× customer wallet balances (`vtpass.float`).
 6. **Catalogue sync is daily and automatic.** VTpass price changes on fixed-price plans pass
    straight through to customers unless a plan has an override. New VTpass services are
    added **switched off** during sync, and switched on by an admin.
 7. **TV renewals** charge VTpass's `Renewal_Amount` for the card. A bouquet change charges
    the selected bouquet's price.
+
+## v0.5.1: refund approval (maker-checker)
+
+- Migration `20261223000001_refund_requests`: `refund_requests` table. A unique
+  `pending_key` (the order ID while pending, cleared on decision) makes "one pending
+  request per order" hold in the database, not only in code.
+- API: `POST /admin/vtpass/reconciliation/action` with `kind: refund` now returns
+  `201 { refundRequest }`. New `GET /admin/vtpass/refund-requests?status=`,
+  `POST …/:id/approve` and `POST …/:id/reject` (a reason is required to reject).
+  The decision locks the request row `FOR UPDATE`, so two approvers can't both act.
+- If the order settled on its own while the request waited (e.g. VTpass later reported a
+  failure and it auto-refunded), approving records the decision but moves no money again.
+- Tests: the integration test now covers request → no money moved → duplicate request
+  refused → own approval refused → Admin role refused → second Finance approves →
+  reversed and credited once → double approve refused → reject needs a reason and moves no
+  money → a new request allowed after a decision. A new e2e test runs the two-person flow
+  in the browser at all three viewports. Integration 88 ✅, unit 24/43/31 ✅,
+  e2e 151 ✅.
 
 ## Notes
 

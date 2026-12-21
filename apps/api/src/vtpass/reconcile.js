@@ -557,44 +557,7 @@ export async function reconcileAction(
     return { ok: true };
   }
 
-  if (kind === 'refund') {
-    if (!t)
-      throw new HttpError(422, 'NOT_OURS', 'Only orders placed on our platform can be refunded.');
-    if (!['pending', 'processing', 'successful'].includes(t.status))
-      throw new HttpError(409, 'ALREADY_FINAL', `This order is already ${t.status}.`);
-    const synthetic =
-      t.status === 'successful'
-        ? {
-            code: '040',
-            response_description: `Refunded by staff: ${note || 'reconciliation'}`.slice(0, 200),
-          }
-        : {
-            code: '016',
-            response_description: `Refunded by staff: ${note || 'reconciliation'}`.slice(0, 200),
-          };
-    await applyOutcome(db, t.id, synthetic, { source: 'admin', actorId: actor.id });
-    if (v)
-      await db('vtpass_transactions')
-        .where({ id: v.id })
-        .update({
-          resolution: 'refunded',
-          resolution_note: note?.slice(0, 255) || null,
-          resolved_by: actor.id,
-          resolved_at: new Date(),
-        });
-    else
-      await db('reconciliation_items')
-        .insert({
-          transaction_id: t.id,
-          resolution: 'refunded',
-          note: note?.slice(0, 255) || null,
-          resolved_by: actor.id,
-          resolved_at: new Date(),
-        })
-        .onConflict('transaction_id')
-        .merge(['resolution', 'note', 'resolved_by', 'resolved_at']);
-    return { transaction: await db('transactions').where({ id: t.id }).first() };
-  }
+  if (kind === 'refund') return requestRefund(db, { t, v, note }, actor);
 
   if (kind === 'attach') {
     if (!v || v.matched_transaction_id)
@@ -621,6 +584,144 @@ export async function reconcileAction(
     return { ok: true };
   }
   throw new HttpError(422, 'BAD_ACTION', 'Unknown action.');
+}
+
+const REFUNDABLE = ['pending', 'processing', 'successful'];
+
+/**
+ * Maker step: record a pending refund request. No money moves until a
+ * different staff member with refunds.approve approves it.
+ */
+async function requestRefund(db, { t, v, note }, actor) {
+  if (!t)
+    throw new HttpError(422, 'NOT_OURS', 'Only orders placed on our platform can be refunded.');
+  if (!REFUNDABLE.includes(t.status))
+    throw new HttpError(409, 'ALREADY_FINAL', `This order is already ${t.status}.`);
+  if (!note)
+    throw new HttpError(422, 'VALIDATION_ERROR', 'Add a note explaining the refund.', {
+      fields: { note: 'Required for refunds' },
+    });
+  const existing = await db('refund_requests')
+    .where({ transaction_id: t.id, status: 'pending' })
+    .first('id');
+  if (existing)
+    throw new HttpError(
+      409,
+      'REFUND_PENDING',
+      'A refund for this order is already awaiting approval.',
+    );
+  let id;
+  try {
+    [id] = await db('refund_requests').insert({
+      transaction_id: t.id,
+      vtpass_transaction_id: v?.id || null,
+      amount: t.total,
+      note: note.slice(0, 255),
+      status: 'pending',
+      pending_key: t.id,
+      requested_by: actor.id,
+    });
+  } catch (err) {
+    if (err?.code === 'ER_DUP_ENTRY')
+      throw new HttpError(
+        409,
+        'REFUND_PENDING',
+        'A refund for this order is already awaiting approval.',
+      );
+    throw err;
+  }
+  return { refundRequest: await db('refund_requests').where({ id }).first() };
+}
+
+/** Moves the money: the synthetic outcome reuses the exactly-once settlement path. */
+async function executeRefund(db, { t, v, note }, actor) {
+  const description = `Refunded by staff: ${note || 'reconciliation'}`.slice(0, 200);
+  const synthetic = {
+    code: t.status === 'successful' ? '040' : '016',
+    response_description: description,
+  };
+  await applyOutcome(db, t.id, synthetic, { source: 'admin', actorId: actor.id });
+  const mark = { resolved_by: actor.id, resolved_at: new Date() };
+  if (v)
+    await db('vtpass_transactions')
+      .where({ id: v.id })
+      .update({ resolution: 'refunded', resolution_note: note?.slice(0, 255) || null, ...mark });
+  else
+    await db('reconciliation_items')
+      .insert({
+        transaction_id: t.id,
+        resolution: 'refunded',
+        note: note?.slice(0, 255) || null,
+        ...mark,
+      })
+      .onConflict('transaction_id')
+      .merge(['resolution', 'note', 'resolved_by', 'resolved_at']);
+}
+
+/**
+ * Checker step. Locks the request row so two approvers can't both act, refuses the
+ * requester's own request, and moves money only on approve.
+ */
+export async function decideRefund(db, id, { approve, note }, actor) {
+  const claimed = await db.transaction(async (trx) => {
+    const r = await trx('refund_requests').where({ id }).forUpdate().first();
+    if (!r) throw new HttpError(404, 'NOT_FOUND', 'Refund request not found.');
+    if (r.status !== 'pending')
+      throw new HttpError(409, 'ALREADY_DECIDED', `This request was already ${r.status}.`);
+    if (Number(r.requested_by) === Number(actor.id))
+      throw new HttpError(
+        403,
+        'MAKER_CHECKER',
+        'A different staff member must approve your own request.',
+      );
+    await trx('refund_requests')
+      .where({ id })
+      .update({
+        status: approve ? 'approved' : 'rejected',
+        pending_key: null,
+        decided_by: actor.id,
+        decided_at: new Date(),
+        decision_note: note?.slice(0, 255) || null,
+      });
+    return r;
+  });
+  if (approve) {
+    const t = await db('transactions').where({ id: claimed.transaction_id }).first();
+    const v = claimed.vtpass_transaction_id
+      ? await db('vtpass_transactions').where({ id: claimed.vtpass_transaction_id }).first()
+      : null;
+    // The order may have settled as failed (and been refunded) while waiting.
+    if (REFUNDABLE.includes(t.status)) await executeRefund(db, { t, v, note: claimed.note }, actor);
+  }
+  return {
+    refundRequest: await db('refund_requests').where({ id }).first(),
+    transaction: await db('transactions').where({ id: claimed.transaction_id }).first(),
+  };
+}
+
+export async function listRefundRequests(db, { status = 'pending', page = 1, perPage = 25 } = {}) {
+  const base = db('refund_requests as r').join('transactions as t', 't.id', 'r.transaction_id');
+  if (status !== 'all') base.where('r.status', status);
+  const [{ total }] = await base.clone().count({ total: '*' });
+  const rows = await base
+    .clone()
+    .leftJoin('services as s', 's.id', 't.service_id')
+    .leftJoin('users as m', 'm.id', 'r.requested_by')
+    .leftJoin('users as c', 'c.id', 'r.decided_by')
+    .select(
+      'r.*',
+      't.reference',
+      't.status as transaction_status',
+      't.beneficiary',
+      's.name as service_name',
+      'm.email as requested_by_email',
+      'c.email as decided_by_email',
+    )
+    .orderBy('r.created_at', 'desc')
+    .orderBy('r.id', 'desc')
+    .limit(perPage)
+    .offset((page - 1) * perPage);
+  return { data: rows, total: Number(total), page, perPage };
 }
 
 export async function overview(db, { refresh = false } = {}) {
