@@ -36,3 +36,45 @@ export function randomUser() {
     phone: `090${n}`,
   };
 }
+
+/** A verified customer with a transaction PIN and (optionally) wallet money, in kobo. */
+export async function createCustomer({ balance = 0, pin = '2580' } = {}) {
+  const u = await createVerifiedUser();
+  const row = await db('users').where({ email: u.email }).first('id');
+  const { setPin } = await import('../../../apps/api/src/auth/pin.js');
+  await setPin(db, row.id, pin);
+  if (balance) await fundWallet(row.id, balance);
+  return { ...u, id: row.id, pin };
+}
+
+/** Credit a wallet through a balanced bonus journal (the only way money enters a wallet). */
+export async function fundWallet(userId, amount) {
+  const { postJournal, systemAccountId, ensureWallet } =
+    await import('../../../apps/api/src/wallet/ledger.js');
+  await ensureWallet(db, userId);
+  await db.transaction(async (trx) => {
+    const w = await trx('wallets').where({ user_id: userId }).first('account_id');
+    await postJournal(trx, {
+      type: 'bonus',
+      description: 'E2E funds',
+      sourceType: 'e2e_fund',
+      sourceId: Date.now() * 1000 + Math.floor(Math.random() * 1000),
+      lines: [
+        { accountId: w.account_id, amount },
+        { accountId: await systemAccountId(trx, 'promotions'), amount: -amount },
+      ],
+    });
+  });
+}
+
+/** A staff account with authenticator 2FA already on. Returns the base32 secret. */
+export async function createStaff(roles = ['admin']) {
+  const u = await createVerifiedUser({ roles });
+  const { Secret } = await import('otpauth');
+  const { encrypt } = await import('../../../apps/api/src/lib/crypto.js');
+  const secret = new Secret({ size: 20 }).base32;
+  await db('users')
+    .where({ email: u.email })
+    .update({ two_factor_method: 'totp', totp_secret_enc: encrypt(secret) });
+  return { ...u, secret };
+}

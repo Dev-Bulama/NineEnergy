@@ -28,7 +28,17 @@ const AppHome = lazy(() => import('./pages/app/Home.jsx'));
 const Security = lazy(() => import('./pages/app/Security.jsx'));
 const Wallet = lazy(() => import('./pages/app/Wallet.jsx'));
 const WalletCallback = lazy(() => import('./pages/app/WalletCallback.jsx'));
+const AppServices = lazy(() => import('./pages/app/Services.jsx'));
+const Buy = lazy(() => import('./pages/app/Buy.jsx'));
+const Transactions = lazy(() => import('./pages/app/Transactions.jsx'));
+const TransactionDetail = lazy(() => import('./pages/app/TransactionDetail.jsx'));
 const AdminHome = lazy(() => import('./pages/admin/AdminHome.jsx'));
+const VtpassLayout = lazy(() => import('./pages/admin/vtpass/VtpassLayout.jsx'));
+const VtpassOverview = lazy(() => import('./pages/admin/vtpass/Overview.jsx'));
+const VtpassCatalogue = lazy(() => import('./pages/admin/vtpass/Catalogue.jsx'));
+const VtpassImports = lazy(() => import('./pages/admin/vtpass/Imports.jsx'));
+const VtpassReconciliation = lazy(() => import('./pages/admin/vtpass/Reconciliation.jsx'));
+const VtpassConnection = lazy(() => import('./pages/admin/vtpass/Connection.jsx'));
 
 // Dev-only pages. `import.meta.env` is replaced at build time, so production builds
 // drop this branch (and the chunk) entirely unless VITE_SHOW_DEV_PAGES=true.
@@ -71,6 +81,10 @@ export default function App() {
               <Route index element={<AppHome />} />
               <Route path="wallet" element={<Wallet />} />
               <Route path="wallet/callback" element={<WalletCallback />} />
+              <Route path="services" element={<AppServices />} />
+              <Route path="buy/:category" element={<Buy />} />
+              <Route path="transactions" element={<Transactions />} />
+              <Route path="transactions/:reference" element={<TransactionDetail />} />
               <Route path="settings/security" element={<Security />} />
             </Route>
           </Route>
@@ -78,6 +92,13 @@ export default function App() {
         <Route element={<RequireAuth loginPath="/admin/login" />}>
           <Route path="admin" element={<AppLayout />}>
             <Route index element={<AdminHome />} />
+            <Route path="vtpass" element={<VtpassLayout />}>
+              <Route index element={<VtpassOverview />} />
+              <Route path="catalogue" element={<VtpassCatalogue />} />
+              <Route path="imports" element={<VtpassImports />} />
+              <Route path="reconciliation" element={<VtpassReconciliation />} />
+              <Route path="settings" element={<VtpassConnection />} />
+            </Route>
           </Route>
         </Route>
 

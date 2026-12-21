@@ -410,7 +410,8 @@ export function adminVtpassRouter({ db }) {
           vtpassId: z.coerce.number().int().positive().optional(),
           transactionId: z.coerce.number().int().positive().optional(),
           note: z.string().trim().max(255).optional(),
-          userId: z.string().uuid().optional(),
+          // The customer's account ID or email address.
+          userId: z.string().trim().max(190).optional(),
         })
         .refine((b) => b.vtpassId || b.transactionId, 'Choose a row')
         .parse(req.body);

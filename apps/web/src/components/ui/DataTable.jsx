@@ -18,6 +18,8 @@ export function DataTable({
   empty = { title: 'Nothing here yet', description: 'Records will appear here.' },
   onRowClick,
   className,
+  // Wide tables (many columns or row actions) switch to cards below `lg` instead of `md`.
+  wide = false,
 }) {
   const cell = (col, row) => (col.render ? col.render(row) : row[col.key]);
   const align = (a) =>
@@ -30,7 +32,9 @@ export function DataTable({
   return (
     <div className={className} aria-busy={loading || undefined}>
       {/* Desktop / tablet */}
-      <table className="hidden w-full border-collapse text-[15px] md:table">
+      <table
+        className={cn('hidden w-full border-collapse text-[15px]', wide ? 'lg:table' : 'md:table')}
+      >
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
           <tr className="border-b border-line">
@@ -76,7 +80,7 @@ export function DataTable({
       </table>
 
       {/* Mobile: stacked cards */}
-      <ul className="flex flex-col gap-3 md:hidden">
+      <ul className={cn('flex flex-col gap-3', wide ? 'lg:hidden' : 'md:hidden')}>
         {loading
           ? Array.from({ length: Math.min(skeletonRows, 3) }, (_, i) => (
               <li key={i} className="rounded-card border border-line bg-surface-2 p-4">

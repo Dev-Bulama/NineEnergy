@@ -65,6 +65,8 @@ test.describe('navigation', () => {
 
   test('skip link and footer legal links work', async ({ page }) => {
     await page.goto('/');
+    // Wait for the app to render before tabbing, or the first Tab lands on the bare document.
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
     await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy Policy' }).click();

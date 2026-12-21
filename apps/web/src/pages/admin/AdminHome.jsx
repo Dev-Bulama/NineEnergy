@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldAlert, ShieldCheck, LayoutDashboard } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, LayoutDashboard, Zap } from 'lucide-react';
 import { Card, Callout, Button, Badge, Skeleton } from '../../components/ui/index.js';
 import { TotpSetup } from '../app/Security.jsx';
 import { api } from '../../lib/api.js';
@@ -77,6 +77,16 @@ export default function AdminHome() {
         Signed in as {u.email} with {u.permissions.length} permissions. The operations dashboard,
         users, transactions and settings arrive in the next stages.
       </Callout>
+      {u.permissions.includes('vtpass.manage') && (
+        <Card as={Link} to="/admin/vtpass" interactive className="block max-w-md">
+          <h2 className="flex items-center gap-2 font-heading text-xl font-semibold">
+            <Zap className="h-5 w-5 text-primary" aria-hidden /> VTpass
+          </h2>
+          <p className="mt-1 text-[15px] text-muted">
+            Balance, catalogue and pricing, imports and reconciliation.
+          </p>
+        </Card>
+      )}
     </div>
   );
 }

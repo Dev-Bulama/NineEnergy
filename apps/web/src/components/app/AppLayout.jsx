@@ -1,13 +1,22 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Wallet, ShieldCheck, LogOut, ChevronDown, Shield } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Wallet,
+  LogOut,
+  ChevronDown,
+  Shield,
+  Zap,
+  ReceiptText,
+} from 'lucide-react';
 import { useAuth } from '../../lib/auth.jsx';
 import { cn } from '../../lib/cn.js';
 
 const NAV = [
   { to: '/app', end: true, label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/app/services', label: 'Pay bills', icon: Zap },
+  { to: '/app/transactions', label: 'Transactions', icon: ReceiptText },
   { to: '/app/wallet', label: 'Wallet', icon: Wallet },
-  { to: '/app/settings/security', label: 'Security', icon: ShieldCheck },
 ];
 
 /**
@@ -28,7 +37,7 @@ export default function AppLayout() {
         Skip to content
       </a>
       <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center gap-6 px-4 sm:px-6">
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5" aria-label="The Nine Energy home">
             <img src="/brand/emblem.svg" alt="" className="h-10 w-10" />
             <span className="hidden font-heading text-base font-extrabold leading-4 sm:block">
@@ -45,22 +54,22 @@ export default function AppLayout() {
                 end={end}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-2 rounded-full px-4 py-2 font-heading text-[15px] font-medium',
+                    'flex items-center gap-2 rounded-full px-2.5 py-2 font-heading text-[15px] font-medium min-[420px]:px-3 lg:px-4',
                     isActive ? 'bg-primary text-black' : 'text-white hover:bg-white/5',
                   )
                 }
               >
                 <Icon className="h-4 w-4" aria-hidden />
-                <span className="sr-only sm:not-sr-only">{label}</span>
+                <span className="sr-only lg:not-sr-only">{label}</span>
               </NavLink>
             ))}
             {user.isStaff && (
               <NavLink
                 to="/admin"
-                className="flex items-center gap-2 rounded-full px-4 py-2 font-heading text-[15px] font-medium text-white hover:bg-white/5"
+                className="flex items-center gap-2 rounded-full px-2.5 py-2 font-heading text-[15px] font-medium text-white hover:bg-white/5 min-[420px]:px-3 lg:px-4"
               >
                 <Shield className="h-4 w-4" aria-hidden />
-                <span className="sr-only sm:not-sr-only">Admin</span>
+                <span className="sr-only lg:not-sr-only">Admin</span>
               </NavLink>
             )}
           </nav>

@@ -603,8 +603,9 @@ export async function reconcileAction(
         'NOT_ATTACHABLE',
         'Only VTpass-only rows can be attached to a user.',
       );
+    const who = String(attachUserId || '').trim();
     const u = await db('users')
-      .where({ public_id: String(attachUserId || '') })
+      .where(who.includes('@') ? { email: who.toLowerCase() } : { public_id: who })
       .first('id');
     if (!u) throw new HttpError(404, 'USER_NOT_FOUND', 'User not found.');
     // Attaching links the record for reporting only. It never moves wallet money.
