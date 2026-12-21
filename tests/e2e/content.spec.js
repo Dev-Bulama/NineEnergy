@@ -267,4 +267,44 @@ test.describe('content engine', () => {
     await expect(ad).toContainText(`Refer a friend ${tag}`);
     await gates(page);
   });
+
+  test('site text, pages and FAQs are editable, and a new FAQ shows on /faqs', async ({
+    browser,
+  }, info) => {
+    const tag = `${info.project.name}-${Date.now() % 1e6}`;
+    const staff = await createStaff(['content_manager']);
+    const admin = await (await browser.newContext()).newPage();
+    await adminSignIn(admin, staff, '/admin/content/site');
+    await expect(admin.getByRole('heading', { name: 'Hero (top of the page)' })).toBeVisible();
+    await admin.getByLabel('Subtitle').fill('Edited, not saved');
+    await expect(admin.getByText('Unsaved changes')).toBeVisible();
+    await gates(admin);
+    await admin.getByRole('button', { name: 'Discard' }).click();
+    await expect(admin.getByText('Unsaved changes')).toHaveCount(0);
+
+    await admin.getByRole('link', { name: 'Pages' }).click();
+    await admin.getByRole('button', { name: /Terms of Service/ }).click();
+    await expect(admin.getByText('Legal text')).toBeVisible();
+    await expect(admin.getByRole('switch', { name: 'Published' })).toBeDisabled();
+    await gates(admin);
+
+    await admin.getByRole('link', { name: 'FAQs' }).click();
+    await admin.getByRole('button', { name: 'Add a question' }).click();
+    const form = admin.getByRole('dialog', { name: 'Add a question' });
+    await form.getByLabel('Category').fill('Wallet');
+    await form.getByLabel('Question').fill(`Can I pay with USSD? ${tag}`);
+    await form.getByLabel('Answer').fill('Yes, from the wallet funding screen.');
+    await gates(admin);
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(admin.getByText(`Can I pay with USSD? ${tag}`)).toBeVisible();
+    await gates(admin);
+
+    const visitor = await (await browser.newContext()).newPage();
+    await visitor.goto('/faqs');
+    await expect(visitor.getByText(`Can I pay with USSD? ${tag}`)).toBeVisible();
+
+    await admin.getByRole('button', { name: `Delete “Can I pay with USSD? ${tag}”` }).click();
+    await admin.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(admin.getByText(`Can I pay with USSD? ${tag}`)).toHaveCount(0);
+  });
 });

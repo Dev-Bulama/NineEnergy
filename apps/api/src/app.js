@@ -28,6 +28,7 @@ import { useMessageLog } from './messaging/index.js';
 import { platformGuards } from './middleware/platform.js';
 import { auditCoverage } from './middleware/auditCoverage.js';
 import { contentRouter } from './routes/content.js';
+import { adminCmsRouter } from './routes/adminCms.js';
 import { devRouter } from './routes/dev.js';
 import { walletRouter } from './routes/wallet.js';
 import { adminWalletRouter } from './routes/adminWallet.js';
@@ -173,6 +174,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(auditCoverage({ logger }));
   api.use(publicRouter({ db }));
   api.use(contentRouter({ db }));
+  api.use(adminCmsRouter({ db }));
   api.use(authRouter({ db, limits }));
   api.use(accountRouter({ db, limits }));
   api.use(adminRouter({ db }));

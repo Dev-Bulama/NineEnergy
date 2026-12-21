@@ -71,6 +71,10 @@ const IntegrationsSettings = lazy(() => import('./pages/admin/settings/Integrati
 const RolesSettings = lazy(() => import('./pages/admin/settings/Roles.jsx'));
 const AdminSystem = lazy(() => import('./pages/admin/system/System.jsx'));
 const AdminContent = lazy(() => import('./pages/admin/content/Content.jsx'));
+const ContentLayout = lazy(() => import('./pages/admin/content/ContentLayout.jsx'));
+const SiteText = lazy(() => import('./pages/admin/content/SiteText.jsx'));
+const CmsPages = lazy(() => import('./pages/admin/content/CmsPages.jsx'));
+const AdminFaqs = lazy(() => import('./pages/admin/content/Faqs.jsx'));
 const BannerEditor = lazy(() => import('./pages/admin/content/BannerEditor.jsx'));
 const BannerPreview = lazy(() => import('./pages/admin/content/BannerPreview.jsx'));
 const VtpassLayout = lazy(() => import('./pages/admin/vtpass/VtpassLayout.jsx'));
@@ -161,7 +165,12 @@ export default function App() {
                 <Route path="roles" element={<RolesSettings />} />
               </Route>
               <Route path="system" element={<AdminSystem />} />
-              <Route path="content" element={<AdminContent />} />
+              <Route path="content" element={<ContentLayout />}>
+                <Route index element={<AdminContent />} />
+                <Route path="site" element={<SiteText />} />
+                <Route path="pages" element={<CmsPages />} />
+                <Route path="faqs" element={<AdminFaqs />} />
+              </Route>
               <Route path="content/new" element={<BannerEditor />} />
               <Route path="content/:id" element={<BannerEditor />} />
               <Route path="users" element={<UsersList />} />

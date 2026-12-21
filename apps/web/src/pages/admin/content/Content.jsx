@@ -10,7 +10,7 @@ import {
   Select,
   useToast,
 } from '../../../components/ui/index.js';
-import { AdminPage, Tabs } from '../../../components/admin/kit.jsx';
+import { Tabs } from '../../../components/admin/kit.jsx';
 import { useCan, NoPermission } from '../../../components/admin/AdminGate.jsx';
 import { presetRange } from '../../../components/admin/DateRange.jsx';
 import { api, apiDownload } from '../../../lib/api.js';
@@ -64,7 +64,7 @@ function Thumb({ b }) {
 
 /** Admin › Content: every banner with its state, reach and click-through. */
 export default function Content() {
-  useDocumentMeta('Content | Admin');
+  useDocumentMeta('Banners | Admin');
   const can = useCan();
   const navigate = useNavigate();
   const toast = useToast();
@@ -139,11 +139,12 @@ export default function Content() {
   ];
 
   return (
-    <AdminPage
-      title="Content"
-      description="Pop-ups, slides, ads, the marquee and announcements on web and in the apps."
-      actions={
-        <>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[15px] text-muted">
+          Pop-ups, slides, ads, the marquee and announcements on web and in the apps.
+        </p>
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"
             leftIcon={Download}
@@ -155,9 +156,8 @@ export default function Content() {
           <Button as={Link} to="/admin/content/new" leftIcon={Plus}>
             New banner
           </Button>
-        </>
-      }
-    >
+        </div>
+      </div>
       <Tabs label="Banner type" value={type} onChange={setType} tabs={TYPE_TABS} />
       <Card padded={false} className="space-y-4 p-4 md:p-5">
         <Select
@@ -183,6 +183,6 @@ export default function Content() {
           }}
         />
       </Card>
-    </AdminPage>
+    </div>
   );
 }
