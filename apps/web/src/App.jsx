@@ -49,6 +49,11 @@ const NotificationPrefs = lazy(() => import('./pages/app/settings/NotificationPr
 const Beneficiaries = lazy(() => import('./pages/app/settings/Beneficiaries.jsx'));
 const AdminGate = lazy(() => import('./components/admin/AdminGate.jsx'));
 const AdminHome = lazy(() => import('./pages/admin/AdminHome.jsx'));
+const UsersList = lazy(() => import('./pages/admin/users/UsersList.jsx'));
+const UserDetail = lazy(() => import('./pages/admin/users/UserDetail.jsx'));
+const KycReview = lazy(() => import('./pages/admin/users/KycReview.jsx'));
+const DeletionRequests = lazy(() => import('./pages/admin/users/DeletionRequests.jsx'));
+const ViewAsUser = lazy(() => import('./pages/admin/users/ViewAsUser.jsx'));
 const VtpassLayout = lazy(() => import('./pages/admin/vtpass/VtpassLayout.jsx'));
 const VtpassOverview = lazy(() => import('./pages/admin/vtpass/Overview.jsx'));
 const VtpassCatalogue = lazy(() => import('./pages/admin/vtpass/Catalogue.jsx'));
@@ -122,6 +127,11 @@ export default function App() {
           <Route path="admin" element={<AppLayout variant="admin" />}>
             <Route element={<AdminGate />}>
               <Route index element={<AdminHome />} />
+              <Route path="users" element={<UsersList />} />
+              <Route path="users/kyc" element={<KycReview />} />
+              <Route path="users/deletions" element={<DeletionRequests />} />
+              <Route path="users/:id" element={<UserDetail />} />
+              <Route path="users/:id/view-as" element={<ViewAsUser />} />
               <Route path="vtpass" element={<VtpassLayout />}>
                 <Route index element={<VtpassOverview />} />
                 <Route path="catalogue" element={<VtpassCatalogue />} />

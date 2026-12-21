@@ -22,6 +22,11 @@ export const STATUS_TONE = {
   reversed: 'neutral',
   approved: 'success',
   rejected: 'danger',
+  verified: 'success',
+  completed: 'success',
+  cancelled: 'neutral',
+  active: 'success',
+  paused: 'warning',
 };
 
 export function Badge({ tone = 'neutral', dot = false, className, children, ...rest }) {

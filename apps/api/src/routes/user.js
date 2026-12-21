@@ -419,8 +419,8 @@ export function userRouter({ db, limits }) {
       .where({ public_id: String(req.params.id).slice(0, 36) })
       .first();
     if (!up) throw new HttpError(404, 'NOT_FOUND', 'File not found.');
-    const { isStaff } = await getAccess(db, req.user.id);
-    if (!(await canReadUpload(db, req.user, up, { isStaff })))
+    const { isStaff, permissions } = await getAccess(db, req.user.id);
+    if (!(await canReadUpload(db, req.user, up, { isStaff, permissions })))
       throw new HttpError(404, 'NOT_FOUND', 'File not found.');
     await sendUpload(res, up, { inline: req.query.download !== '1' });
   });

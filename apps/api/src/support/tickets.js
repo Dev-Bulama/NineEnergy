@@ -183,9 +183,19 @@ export async function closeTicket(db, user, reference) {
   return getTicket(db, user, reference);
 }
 
-/** May this user download this attachment? Owner of the upload, the ticket's customer, or staff. */
-export async function canReadUpload(db, user, upload, { isStaff }) {
-  if (Number(upload.owner_id) === Number(user.id) || isStaff) return true;
+/**
+ * May this user download this attachment? The owner, the ticket's customer, or staff whose
+ * role covers the file: KYC documents need kyc.review, ticket files support.manage, anything
+ * else (avatars) users.read.
+ */
+export async function canReadUpload(db, user, upload, { isStaff, permissions = [] }) {
+  if (Number(upload.owner_id) === Number(user.id)) return true;
+  if (isStaff) {
+    const has = (p) => permissions.includes(p);
+    if (upload.purpose === 'kyc') return has('kyc.review');
+    if (upload.purpose === 'ticket') return has('support.manage');
+    return has('users.read');
+  }
   if (upload.purpose !== 'ticket') return false;
   // A customer can read staff attachments on their own tickets.
   const msg = await db('ticket_messages as m')

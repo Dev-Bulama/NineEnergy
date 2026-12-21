@@ -17,6 +17,7 @@ import { publicRouter } from './routes/public.js';
 import { authRouter } from './routes/auth.js';
 import { accountRouter } from './routes/account.js';
 import { adminRouter } from './routes/admin.js';
+import { adminUsersRouter } from './routes/adminUsers.js';
 import { devRouter } from './routes/dev.js';
 import { walletRouter } from './routes/wallet.js';
 import { adminWalletRouter } from './routes/adminWallet.js';
@@ -148,6 +149,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(authRouter({ db, limits }));
   api.use(accountRouter({ db, limits }));
   api.use(adminRouter({ db }));
+  api.use(adminUsersRouter({ db }));
   api.use(walletRouter({ db, limits }));
   api.use(adminWalletRouter({ db }));
   api.use(purchasesRouter({ db, limits }));

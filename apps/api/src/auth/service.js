@@ -169,18 +169,20 @@ export async function login(db, input, ctx) {
     throw INVALID();
   }
 
-  if (user.status === 'suspended') {
+  if (user.status === 'suspended' || user.status === 'banned') {
     await recordLogin(db, {
       userId: user.id,
       identifier,
       success: false,
-      reason: 'suspended',
+      reason: user.status,
       ctx,
     });
     throw new HttpError(
       403,
-      'ACCOUNT_SUSPENDED',
-      'This account is suspended. Please contact support.',
+      user.status === 'banned' ? 'ACCOUNT_BANNED' : 'ACCOUNT_SUSPENDED',
+      user.status === 'banned'
+        ? 'This account has been closed. Please contact support.'
+        : 'This account is suspended. Please contact support.',
     );
   }
 
