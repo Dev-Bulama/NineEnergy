@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Header from '../components/public/Header.jsx';
 import Footer from '../components/public/Footer.jsx';
 import ChatBubble from '../components/public/ChatBubble.jsx';
+import { AnnouncementBar } from '../components/content/Banners.jsx';
 import { useBlocks } from '../lib/queries.js';
 
 export default function PublicLayout() {
@@ -16,6 +17,7 @@ export default function PublicLayout() {
       >
         Skip to content
       </a>
+      <AnnouncementBar />
       <Header heroStyle={heroStyle} />
       <main id="main" className="flex-1">
         <Outlet />

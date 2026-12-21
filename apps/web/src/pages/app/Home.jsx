@@ -34,6 +34,7 @@ import { api } from '../../lib/api.js';
 import { useCatalogue, CATEGORY_ICONS } from '../../lib/purchases.js';
 import { formatLagos, readHidden, writeHidden } from '../../lib/wallet.js';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
+import { HeroSlider, InlineSlot, Marquee, PopupFlyer } from '../../components/content/Banners.jsx';
 
 export const useDashboard = () =>
   useQuery({ queryKey: ['dashboard'], queryFn: ({ signal }) => api('/dashboard', { signal }) });
@@ -232,7 +233,7 @@ function RecentTransactions({ d, icons }) {
   );
 }
 
-/** Promo panel. Stage 8's content engine makes this admin-managed; until then it points to referrals. */
+/** Default promo panel, shown when no dashboard slide is live (Admin → Content). */
 function PromoPanel() {
   return (
     <section
@@ -361,6 +362,8 @@ export default function Home() {
           {lagosNow()}
         </p>
       </div>
+      <PopupFlyer />
+      <Marquee />
       <SetupTasks user={user} />
       {q.isError && (
         <Callout tone="danger">We couldn’t load your dashboard. Refresh to try again.</Callout>
@@ -411,10 +414,16 @@ export default function Home() {
           </ul>
         )}
       </section>
+      <InlineSlot slot="dashboard_services" />
 
       <div className="grid gap-6 xl:grid-cols-[1.45fr_1fr]">
         <RecentTransactions d={d} icons={icons} />
-        <PromoPanel />
+        <HeroSlider
+          placement="dashboard"
+          label="Offers"
+          fallback={<PromoPanel />}
+          className="min-h-[260px]"
+        />
       </div>
       <HelpStrip />
     </div>

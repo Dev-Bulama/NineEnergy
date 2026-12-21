@@ -1,5 +1,6 @@
 import { useBlocks } from '../../lib/queries.js';
 import Hero from '../../components/landing/Hero.jsx';
+import { HeroSlider } from '../../components/content/Banners.jsx';
 import ServiceCards from '../../components/landing/ServiceCards.jsx';
 import TrustBar from '../../components/landing/TrustBar.jsx';
 import StepsStrip from '../../components/landing/StepsStrip.jsx';
@@ -37,6 +38,12 @@ export default function Landing() {
     <>
       {data.hero && <Hero content={data.hero} />}
       <ServiceCards items={data.services} heroStyle={style} />
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-20">
+        <HeroSlider
+          placement="landing"
+          className="mt-10 lg:mt-14 aspect-[4/5] sm:aspect-[2/1] lg:aspect-[16/6]"
+        />
+      </div>
       <TrustBar content={data.trust} />
       <StepsStrip content={data.steps} />
       <WhyChoose content={data.why} />

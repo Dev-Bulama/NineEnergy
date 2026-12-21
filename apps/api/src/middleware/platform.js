@@ -17,7 +17,8 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-const OPEN_PATHS = ['/auth/', '/admin/', '/account/', '/health', '/bootstrap'];
+// /content/events is analytics only; it must keep working while purchases are paused.
+const OPEN_PATHS = ['/auth/', '/admin/', '/account/', '/health', '/bootstrap', '/content/events'];
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**

@@ -27,6 +27,8 @@ import { adminSystemRouter } from './routes/adminSystem.js';
 import { useMessageLog } from './messaging/index.js';
 import { platformGuards } from './middleware/platform.js';
 import { auditCoverage } from './middleware/auditCoverage.js';
+import { contentRouter } from './routes/content.js';
+import { adminCmsRouter } from './routes/adminCms.js';
 import { devRouter } from './routes/dev.js';
 import { walletRouter } from './routes/wallet.js';
 import { adminWalletRouter } from './routes/adminWallet.js';
@@ -63,8 +65,12 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
       autoLogging: { ignore: (req) => req.url === `${API_PREFIX}/health` },
     }),
   );
+  // Admin › Content previews banners in an iframe of the app's own /preview/banner page; that
+  // one page may be framed by this site, nothing else may be framed at all.
+  const framedBySelf = (req) => req.path === '/preview/banner';
   app.use(
     helmet({
+      xFrameOptions: false,
       contentSecurityPolicy: {
         useDefaults: true,
         directives: {
@@ -75,7 +81,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
           'frame-src': ["'self'", ...turnstile],
           'style-src': ["'self'", "'unsafe-inline'"],
           'connect-src': ["'self'"],
-          'frame-ancestors': ["'none'"],
+          'frame-ancestors': [(req) => (framedBySelf(req) ? "'self'" : "'none'")],
           'object-src': ["'none'"],
         },
       },
@@ -83,6 +89,10 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
       crossOriginEmbedderPolicy: false,
     }),
   );
+  app.use((req, res, next) => {
+    if (!framedBySelf(req)) res.setHeader('X-Frame-Options', 'DENY');
+    next();
+  });
   app.use(
     cors({
       origin: (origin, cb) => cb(null, !origin || env.corsOrigins.includes(origin)),
@@ -136,7 +146,11 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
     `${API_PREFIX}/admin/tickets`,
   ];
   app.use((req, res, next) => {
-    if (req.path === `${API_PREFIX}/admin/vtpass/imports/file`) return bigJson(req, res, next);
+    if (
+      req.path === `${API_PREFIX}/admin/vtpass/imports/file` ||
+      req.path === `${API_PREFIX}/admin/banners/images`
+    )
+      return bigJson(req, res, next);
     if (UPLOAD_PATHS.some((p) => req.path.startsWith(p))) return uploadJson(req, res, next);
     return json(req, res, next);
   });
@@ -159,6 +173,8 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(platformGuards({ db }));
   api.use(auditCoverage({ logger }));
   api.use(publicRouter({ db }));
+  api.use(contentRouter({ db }));
+  api.use(adminCmsRouter({ db }));
   api.use(authRouter({ db, limits }));
   api.use(accountRouter({ db, limits }));
   api.use(adminRouter({ db }));

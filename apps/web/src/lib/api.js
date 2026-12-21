@@ -45,12 +45,13 @@ async function refreshSession() {
   return refreshing;
 }
 
-async function send(path, { method = 'GET', body, headers, signal } = {}) {
+async function send(path, { method = 'GET', body, headers, signal, keepalive } = {}) {
   if (!SAFE.has(method)) await ensureCsrf();
   const csrf = readCookie('nine_csrf');
   return fetch(`${BASE}${path}`, {
     method,
     signal,
+    keepalive,
     credentials: 'include',
     headers: {
       Accept: 'application/json',

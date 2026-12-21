@@ -24,8 +24,10 @@ import {
   SlidersHorizontal,
   ScrollText,
   Home,
+  Images,
 } from 'lucide-react';
 import AdminSearch from '../admin/AdminSearch.jsx';
+import { AnnouncementBar } from '../content/Banners.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { cn } from '../../lib/cn.js';
 import { Drawer, Badge, useToast } from '../ui/index.js';
@@ -62,6 +64,7 @@ const ADMIN_NAV = [
   },
   { to: '/admin/reports', label: 'Reports', icon: BarChart3, any: ['reports.view'] },
   { to: '/admin/promotions', label: 'Promotions', icon: Gift, any: ['promotions.manage'] },
+  { to: '/admin/content', label: 'Content', icon: Images, any: ['content.manage'] },
   { to: '/admin/support', label: 'Support', icon: Headphones, any: ['support.manage'] },
   {
     to: '/admin/notifications',
@@ -244,6 +247,7 @@ export default function AppLayout({ variant = 'app' }) {
       </aside>
 
       <div className="min-w-0 flex-1">
+        {!admin && <AnnouncementBar />}
         <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
           <div className="flex h-[72px] items-center gap-3 px-4 sm:px-6 lg:px-8">
             <button

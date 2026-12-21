@@ -70,6 +70,13 @@ const GeneralSettings = lazy(() => import('./pages/admin/settings/General.jsx'))
 const IntegrationsSettings = lazy(() => import('./pages/admin/settings/Integrations.jsx'));
 const RolesSettings = lazy(() => import('./pages/admin/settings/Roles.jsx'));
 const AdminSystem = lazy(() => import('./pages/admin/system/System.jsx'));
+const AdminContent = lazy(() => import('./pages/admin/content/Content.jsx'));
+const ContentLayout = lazy(() => import('./pages/admin/content/ContentLayout.jsx'));
+const SiteText = lazy(() => import('./pages/admin/content/SiteText.jsx'));
+const CmsPages = lazy(() => import('./pages/admin/content/CmsPages.jsx'));
+const AdminFaqs = lazy(() => import('./pages/admin/content/Faqs.jsx'));
+const BannerEditor = lazy(() => import('./pages/admin/content/BannerEditor.jsx'));
+const BannerPreview = lazy(() => import('./pages/admin/content/BannerPreview.jsx'));
 const VtpassLayout = lazy(() => import('./pages/admin/vtpass/VtpassLayout.jsx'));
 const VtpassOverview = lazy(() => import('./pages/admin/vtpass/Overview.jsx'));
 const VtpassCatalogue = lazy(() => import('./pages/admin/vtpass/Catalogue.jsx'));
@@ -158,6 +165,14 @@ export default function App() {
                 <Route path="roles" element={<RolesSettings />} />
               </Route>
               <Route path="system" element={<AdminSystem />} />
+              <Route path="content" element={<ContentLayout />}>
+                <Route index element={<AdminContent />} />
+                <Route path="site" element={<SiteText />} />
+                <Route path="pages" element={<CmsPages />} />
+                <Route path="faqs" element={<AdminFaqs />} />
+              </Route>
+              <Route path="content/new" element={<BannerEditor />} />
+              <Route path="content/:id" element={<BannerEditor />} />
               <Route path="users" element={<UsersList />} />
               <Route path="users/kyc" element={<KycReview />} />
               <Route path="users/deletions" element={<DeletionRequests />} />
@@ -175,6 +190,7 @@ export default function App() {
           </Route>
         </Route>
 
+        <Route path="/preview/banner" element={<BannerPreview />} />
         {DevComponents && <Route path="/dev/components" element={<DevComponents />} />}
       </Routes>
     </Suspense>
