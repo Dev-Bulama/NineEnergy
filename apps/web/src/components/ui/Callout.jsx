@@ -1,4 +1,4 @@
-import { Lightbulb, AlertCircle, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Lightbulb, AlertCircle, CheckCircle2, AlertTriangle, Info } from 'lucide-react';
 import { cn } from '../../lib/cn.js';
 
 /** Yellow-tinted tip/notice box ("Tip: Enter your 10 or 11 digit meter number…"). */
@@ -7,6 +7,7 @@ const ICONS = {
   danger: AlertCircle,
   success: CheckCircle2,
   warning: AlertTriangle,
+  info: Info,
 };
 
 export function Callout({ icon, title, tone = 'primary', className, children }) {
@@ -16,6 +17,7 @@ export function Callout({ icon, title, tone = 'primary', className, children }) 
     danger: 'border-danger/40 bg-danger/10 [&_svg]:text-danger',
     success: 'border-success/40 bg-success/10 [&_svg]:text-success',
     warning: 'border-warning/40 bg-warning/10 [&_svg]:text-warning',
+    info: 'border-info/40 bg-info/10 [&_svg]:text-info',
   };
   return (
     <div

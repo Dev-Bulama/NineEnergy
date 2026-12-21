@@ -20,8 +20,9 @@ import { AdminError } from './VtpassLayout.jsx';
 export const refundQueueKey = ['admin', 'refund-requests'];
 
 /** Pending-approval count for the tab badge. */
-export function usePendingRefunds() {
+export function usePendingRefunds({ enabled = true } = {}) {
   return useQuery({
+    enabled,
     queryKey: [...refundQueueKey, 'pending', 1],
     queryFn: () => api('/admin/vtpass/refund-requests?status=pending'),
     retry: false,

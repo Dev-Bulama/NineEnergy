@@ -16,6 +16,7 @@ export function StatCard({
   trend,
   sparkColor = 'primary',
   bare = false,
+  hint,
   className,
 }) {
   const up = delta != null && delta >= 0;
@@ -28,6 +29,7 @@ export function StatCard({
           <p className="mt-1 break-words font-heading text-2xl font-semibold leading-tight tabular-nums lg:text-[26px]">
             {value}
           </p>
+          {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
         </div>
       </div>
       {(delta != null || trend) && (

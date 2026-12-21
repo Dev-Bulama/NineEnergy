@@ -15,6 +15,7 @@ export async function up(knex) {
     t.bigInteger('resolved_by').unsigned().nullable().references('users.id');
     t.timestamp('resolved_at').nullable();
     t.string('resolution_note', 500).nullable();
+    t.index(['created_at']); // admin list, newest first
   });
   await knex.schema.createTable('canned_replies', (t) => {
     t.increments('id');
@@ -36,6 +37,7 @@ export async function down(knex) {
     t.dropColumn('resolved_by');
     t.dropColumn('resolved_at');
     t.dropColumn('resolution_note');
+    t.dropIndex(['created_at']);
   });
   await knex.schema.alterTable('users', (t) => {
     t.dropColumn('status_reason');

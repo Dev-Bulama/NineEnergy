@@ -1,11 +1,14 @@
 import crypto from 'node:crypto';
 import { env } from '../../config/env.js';
 import { createUser } from '../../auth/users.js';
+import { postJournal, systemAccountId } from '../../wallet/ledger.js';
 
 /**
  * Demo customers and order history spread over past days, so admin charts have something
  * to show in development and in review screenshots. Refuses to run in production.
- * Orders are inserted directly (no wallet movement), marked `meta.demo`.
+ * Each customer gets a Paystack funding and real ledger journals for every order (purchase,
+ * then settlement or refund), backdated, so wallets, the ledger and reports agree.
+ * Orders are marked `meta.demo`.
  */
 const FIRST = [
   'Ada',
@@ -122,8 +125,79 @@ export async function seedDemoActivity(db, { customers = 36, days = 75, seed = 9
         completed_at: status === 'pending' ? null : at,
       });
     }
-    await db('transactions').insert(rows);
+    rows.sort((a, b) => a.created_at - b.created_at);
+    await postDemoMoney(db, id, rows, { joined, leftover: Math.floor(rand() * 40) * 50_000 });
     orders += rows.length;
   }
   return { customers, orders };
+}
+
+/** Funding + purchase/settlement/refund journals for one demo customer, backdated. */
+async function postDemoMoney(db, userId, rows, { joined, leftover }) {
+  // Fund every order up front so no purchase ever overdraws (refunds come back later).
+  const amount = rows.reduce((s, r) => s + r.total, 0) + leftover;
+  const fundedAt = new Date(joined.getTime() + 60_000);
+  await db.transaction(async (trx) => {
+    const wallet = await trx('wallets').where({ user_id: userId }).first('id', 'account_id');
+    const ids = {
+      gateway: await systemAccountId(trx, 'gatewayPaystack'),
+      pending: await systemAccountId(trx, 'salesPending'),
+      provider: await systemAccountId(trx, 'providerVtpass'),
+      revenue: await systemAccountId(trx, 'salesRevenue'),
+    };
+    const ref = `DEMOF${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
+    const [fid] = await trx('wallet_fundings').insert({
+      reference: ref,
+      user_id: userId,
+      wallet_id: wallet.id,
+      channel: 'checkout',
+      amount,
+      fee: 0,
+      gross: amount,
+      status: 'successful',
+      payment_method: 'card',
+      meta: JSON.stringify({ demo: true }),
+      paid_at: fundedAt,
+      created_at: fundedAt,
+      updated_at: fundedAt,
+    });
+    await postJournal(trx, {
+      at: fundedAt,
+      type: 'funding',
+      description: 'Wallet funding (demo)',
+      sourceType: 'wallet_funding',
+      sourceId: fid,
+      lines: [
+        { accountId: ids.gateway, amount: -amount },
+        { accountId: wallet.account_id, amount },
+      ],
+    });
+    for (const row of rows) {
+      const [tid] = await trx('transactions').insert(row);
+      const journal = (type, description, lines) =>
+        postJournal(trx, {
+          at: row.created_at,
+          type,
+          description,
+          sourceType: 'transaction',
+          sourceId: tid,
+          lines,
+        });
+      await journal('purchase', `Purchase ${row.reference}`, [
+        { accountId: wallet.account_id, amount: -row.total },
+        { accountId: ids.pending, amount: row.total },
+      ]);
+      if (row.status === 'successful')
+        await journal('settlement', `Delivered ${row.reference}`, [
+          { accountId: ids.pending, amount: -row.total },
+          { accountId: ids.provider, amount: row.cost },
+          { accountId: ids.revenue, amount: row.total - row.cost },
+        ]);
+      else if (row.status !== 'pending')
+        await journal('refund', `Refund ${row.reference}`, [
+          { accountId: ids.pending, amount: -row.total },
+          { accountId: wallet.account_id, amount: row.total },
+        ]);
+    }
+  });
 }

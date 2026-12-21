@@ -348,3 +348,165 @@ describe('admin users', () => {
     ).toBe(true);
   });
 });
+
+describe('admin transactions', () => {
+  it('lists with filters and totals, exports CSV and Excel (audited)', async () => {
+    const u = await customer({ name: ['Ngozi', 'Ibekwe'] });
+    const ok = (await buy(u.c)).body.transaction;
+    const failed = (await buy(u.c, { beneficiary: '08099999999' })).body.transaction;
+    const support = await staff(['support']);
+    const mine = await support.c.get(`${A}/admin/transactions?user=${u.publicId}`);
+    expect(mine.status).toBe(200);
+    expect(mine.body.items.map((t) => t.reference)).toEqual([failed.reference, ok.reference]);
+    expect(mine.body.summary).toMatchObject({
+      count: 2,
+      successful: 1,
+      failed: 1,
+      revenue: 100_000,
+    });
+    expect(mine.body.items[0].user).toMatchObject({ id: u.publicId, name: 'Ngozi Ibekwe' });
+
+    const byRef = await support.c.get(`${A}/admin/transactions?q=${ok.reference}`);
+    expect(byRef.body.items).toHaveLength(1);
+    const failedOnly = await support.c.get(
+      `${A}/admin/transactions?user=${u.publicId}&status=failed`,
+    );
+    expect(failedOnly.body.items.map((t) => t.status)).toEqual(['failed']);
+    expect(
+      (await support.c.get(`${A}/admin/transactions?from=2026-02-01&to=2026-01-01`)).status,
+    ).toBe(422);
+
+    const csv = await support.c.get(`${A}/admin/transactions/export?user=${u.publicId}`);
+    expect(csv.headers['content-type']).toMatch(/text\/csv/);
+    expect(csv.text).toContain(ok.reference);
+    const xlsx = await support.c.get(
+      `${A}/admin/transactions/export?format=xlsx&user=${u.publicId}`,
+    );
+    expect(xlsx.status).toBe(200);
+    expect(xlsx.headers['content-type']).toMatch(/spreadsheetml/);
+    expect(Number(xlsx.headers['content-length'])).toBeGreaterThan(500);
+    expect(await lastAudit('transactions.export')).toMatchObject({ actor_id: String(support.id) });
+  });
+
+  it('shows the provider exchange; token reveal needs transactions.manage and is audited', async () => {
+    const u = await customer();
+    const t = (
+      await buy(u.c, {
+        service: 'ikeja-electric',
+        beneficiary: '1111111111111',
+        variation: 'prepaid',
+        amount: 200_000,
+      })
+    ).body.transaction;
+    const support = await staff(['support']);
+    const d = (await support.c.get(`${A}/admin/transactions/${t.reference}`)).body.transaction;
+    expect(d.provider.request).toMatchObject({
+      serviceID: 'ikeja-electric',
+      billersCode: '1111111111111',
+      variation_code: 'prepaid',
+      amount: 2000,
+    });
+    expect(d.provider.response).toBeTruthy();
+    expect(JSON.stringify(d)).not.toMatch(/secrets_enc/);
+    expect(d.hasSecrets).toBe(true);
+    expect(d.events.length).toBeGreaterThan(0);
+    expect((await support.c.post(`${A}/admin/transactions/${t.reference}/reveal`)).status).toBe(
+      403,
+    );
+    const fin = await staff(['finance']);
+    const rev = await fin.c.post(`${A}/admin/transactions/${t.reference}/reveal`);
+    expect(rev.status).toBe(200);
+    expect(rev.body.secrets).toBeTruthy();
+    expect(await lastAudit('transactions.reveal_token', t.reference)).toMatchObject({
+      actor_id: String(fin.id),
+    });
+  });
+
+  it('requeries, resolves and requests a refund that a second person approves', async () => {
+    const u = await customer();
+    const t = (
+      await buy(u.c, {
+        service: 'eko-electric',
+        variation: 'prepaid',
+        beneficiary: '201000000000',
+        amount: 100_000,
+      })
+    ).body.transaction;
+    expect(['pending', 'processing']).toContain(t.status);
+    const fin = await staff(['finance']);
+    const rq = await fin.c.post(`${A}/admin/transactions/${t.reference}/requery`);
+    expect(rq.status).toBe(200);
+    expect(await lastAudit('transactions.requery', t.reference)).toBeTruthy();
+
+    expect((await fin.c.post(`${A}/admin/transactions/${t.reference}/resolve`, {})).status).toBe(
+      422,
+    );
+    const res = await fin.c.post(`${A}/admin/transactions/${t.reference}/resolve`, {
+      note: 'Customer confirmed the airtime arrived',
+    });
+    expect(res.status).toBe(200);
+    const d = (await fin.c.get(`${A}/admin/transactions/${t.reference}`)).body.transaction;
+    expect(d.resolution).toMatchObject({ note: 'Customer confirmed the airtime arrived' });
+
+    const balance = (await db('wallets').where({ user_id: u.id }).first()).balance;
+    const rf = await fin.c.post(`${A}/admin/transactions/${t.reference}/refund`, {
+      note: 'Never delivered',
+    });
+    expect(rf.status).toBe(201);
+    const dup = await fin.c.post(`${A}/admin/transactions/${t.reference}/refund`, {
+      note: 'Again',
+    });
+    expect(dup.body.error.code).toBe('REFUND_PENDING');
+    // The maker can't approve their own request; another approver can.
+    const id = rf.body.refundRequest.id;
+    const self = await fin.c.post(`${A}/admin/vtpass/refund-requests/${id}/approve`);
+    expect(self.status).toBe(403);
+    const sup = await staff(['super_admin']);
+    expect((await sup.c.post(`${A}/admin/vtpass/refund-requests/${id}/approve`)).status).toBe(200);
+    const after = (await db('wallets').where({ user_id: u.id }).first()).balance;
+    expect(Number(after) - Number(balance)).toBe(t.total);
+  });
+});
+
+describe('admin wallets', () => {
+  it('overview, fundings, adjustments, ledger and a balanced reconciliation report', async () => {
+    const u = await customer({ balance: 300_000 });
+    await buy(u.c);
+    const fin = await staff(['finance']);
+    const o = (await fin.c.get(`${A}/admin/wallet/overview`)).body;
+    expect(o.wallets.count).toBeGreaterThan(0);
+    expect(o.wallets.negative).toBe(0);
+    expect(o.system.map((a) => a.code)).toContain('system:promotions');
+
+    expect((await fin.c.get(`${A}/admin/wallet/fundings`)).status).toBe(200);
+
+    const adj = await fin.c.post(`${A}/admin/wallet-adjustments`, {
+      userId: u.publicId,
+      direction: 'credit',
+      amount: 50_000,
+      reason: 'Goodwill credit for a delayed order',
+    });
+    expect(adj.status).toBe(201);
+    const pending = (await fin.c.get(`${A}/admin/wallet/adjustments?status=pending`)).body.items;
+    expect(pending[0]).toMatchObject({
+      amount: 50_000,
+      user: { id: u.publicId },
+      requestedById: fin.publicId,
+    });
+
+    const ledger = (await fin.c.get(`${A}/admin/wallet/ledger?user=${u.publicId}`)).body;
+    expect(ledger.items.length).toBe(2); // test funding + purchase
+    for (const j of ledger.items) expect(j.entries.reduce((s, e) => s + e.amount, 0)).toBe(0);
+    expect(ledger.items[0].entries.some((e) => e.userId === u.publicId)).toBe(true);
+
+    const rec = (await fin.c.get(`${A}/admin/wallet/reconciliation`)).body;
+    expect(rec.balanced).toBe(true);
+    expect(rec.integrity.ok).toBe(true);
+    expect(rec.closing).toBe(rec.opening + rec.net);
+    const csv = await fin.c.get(`${A}/admin/wallet/reconciliation?format=csv`);
+    expect(csv.text).toContain('Closing balance');
+
+    const content = await staff(['content_manager']);
+    expect((await content.c.get(`${A}/admin/wallet/overview`)).status).toBe(403);
+  });
+});
