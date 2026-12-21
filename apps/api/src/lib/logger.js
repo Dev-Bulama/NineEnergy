@@ -15,6 +15,17 @@ export const REDACT_PATHS = [
   '*.secretKey',
   '*.apiKey',
   '*.cardNumber',
+  '*.code',
+  '*.currentPin',
+  '*.newPassword',
+  '*.currentPassword',
+  '*.accessToken',
+  '*.refreshToken',
+  '*.mfaToken',
+  '*.captchaToken',
+  'req.headers["x-device-trust"]',
+  'req.headers["x-csrf-token"]',
+  'res.headers["set-cookie"]',
 ];
 
 export const logger = pino({

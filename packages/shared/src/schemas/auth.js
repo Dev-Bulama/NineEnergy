@@ -1,0 +1,106 @@
+import { z } from './z.js';
+import { normalizeNgPhone } from '../phone.js';
+
+const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address').max(190));
+
+export const phoneSchema = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    const n = normalizeNgPhone(v);
+    if (!n) {
+      ctx.addIssue({ code: 'custom', message: 'Enter a valid Nigerian phone number' });
+      return z.NEVER;
+    }
+    return n;
+  });
+
+/** At least 8 characters with a letter and a number; ≤ 128 (argon2 input bound). */
+export const passwordSchema = z
+  .string()
+  .min(8, 'Use at least 8 characters')
+  .max(128, 'Use at most 128 characters')
+  .regex(/[A-Za-z]/, 'Include at least one letter')
+  .regex(/\d/, 'Include at least one number');
+
+const name = (label) =>
+  z
+    .string()
+    .trim()
+    .min(2, `Enter your ${label}`)
+    .max(80)
+    .regex(/^[\p{L}][\p{L}' .-]*$/u, `Enter a valid ${label}`);
+
+export const signupSchema = z.object({
+  firstName: name('first name'),
+  lastName: name('last name'),
+  email,
+  phone: phoneSchema,
+  password: passwordSchema,
+  referralCode: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .max(16)
+    .regex(/^[A-Z0-9]*$/, 'Invalid referral code')
+    .optional()
+    .or(z.literal('')),
+  acceptTerms: z.literal(true, { error: 'You must accept the Terms and Privacy Policy' }),
+  captchaToken: z.string().max(2048).optional(),
+});
+
+/** Login identifier: email or phone. */
+export const loginSchema = z.object({
+  identifier: z.string().trim().min(3, 'Enter your email or phone number').max(190),
+  password: z.string().min(1, 'Enter your password').max(128),
+  remember: z.boolean().optional().default(true),
+  captchaToken: z.string().max(2048).optional(),
+});
+
+export const codeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'Enter the 6-digit code');
+
+export const verifyCodeSchema = z.object({ code: codeSchema });
+
+export const mfaVerifySchema = z.object({
+  mfaToken: z.string().min(10).max(2048),
+  code: z
+    .string()
+    .trim()
+    .regex(/^(\d{6}|[A-Za-z0-9]{5}-[A-Za-z0-9]{5})$/, 'Enter the 6-digit code or a recovery code'),
+  rememberDevice: z.boolean().optional().default(false),
+});
+
+export const forgotPasswordSchema = z.object({ email });
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(20).max(200),
+  password: passwordSchema,
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password').max(128),
+  newPassword: passwordSchema,
+});
+
+export const pinSchema = z
+  .string()
+  .regex(/^\d{4}$/, 'PIN must be 4 digits')
+  .refine((p) => !/^(\d)\1{3}$/.test(p) && !['1234', '4321', '0123', '9876'].includes(p), {
+    message: 'Choose a less predictable PIN',
+  });
+
+export const setPinSchema = z.object({ pin: pinSchema, password: z.string().min(1).max(128) });
+export const changePinSchema = z.object({
+  currentPin: z.string().regex(/^\d{4}$/),
+  pin: pinSchema,
+});
+export const resetPinSchema = z.object({ code: codeSchema, pin: pinSchema });
+
+export const totpEnableSchema = z.object({ code: codeSchema });
+export const disable2faSchema = z.object({
+  password: z.string().min(1).max(128),
+  code: codeSchema,
+});

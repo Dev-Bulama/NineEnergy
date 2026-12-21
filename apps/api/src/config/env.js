@@ -10,6 +10,9 @@ export const API_ROOT = path.resolve(here, '../..');
 // Load the repo-root .env (hPanel injects real env vars; .env is for local dev).
 dotenv.config({ path: path.join(REPO_ROOT, '.env'), quiet: true });
 
+/** `KEY=` in a .env file means "not set". */
+const blankAsUndefined = (t) => z.preprocess((v) => (v === '' ? undefined : v), t);
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -27,6 +30,31 @@ const schema = z.object({
   DB_ALLOW_PUBLIC_KEY_RETRIEVAL: z.stringbool().default(false),
   UPLOADS_DIR: z.string().default('./uploads'),
   WEB_DIST_DIR: z.string().optional(),
+  API_URL: z.string().default('http://localhost:4000'),
+  // Secrets: required in production; non-production falls back to fixed dev keys (below).
+  APP_ENCRYPTION_KEY: z.string().optional(),
+  JWT_ACCESS_SECRET: z.string().optional(),
+  JWT_REFRESH_SECRET: z.string().optional(),
+  COOKIE_SECRET: z.string().optional(),
+  CRON_SECRET: z.string().optional(),
+  // Messaging. MAIL_DRIVER/SMS_DRIVER: smtp|termii in production; `capture` keeps messages in
+  // memory for dev/test (exposed at /api/v1/dev/outbox, never in production).
+  MAIL_DRIVER: blankAsUndefined(z.enum(['smtp', 'capture', 'log']).optional()),
+  SMS_DRIVER: blankAsUndefined(z.enum(['termii', 'capture', 'log']).optional()),
+  SMTP_HOST: z.string().default(''),
+  SMTP_PORT: z.coerce.number().int().default(465),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASSWORD: z.string().default(''),
+  SMTP_FROM: z.string().default('The Nine Energy <no-reply@thenineenergy.com>'),
+  TERMII_API_KEY: z.string().default(''),
+  TERMII_SENDER_ID: z.string().default(''),
+  TERMII_BASE_URL: z.string().default('https://api.ng.termii.com'),
+  TURNSTILE_SITE_KEY: z.string().default(''),
+  TURNSTILE_SECRET_KEY: z.string().default(''),
+  SUPERADMIN_EMAIL: z.string().default(''),
+  SUPERADMIN_PASSWORD: z.string().default(''),
+  SUPERADMIN_PHONE: z.string().default(''),
+  PUSH_PROVIDER: z.enum(['none', 'apns']).default('none'),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -37,6 +65,29 @@ if (!parsed.success) {
 
 const e = parsed.data;
 
+const SECRET_KEYS = [
+  'APP_ENCRYPTION_KEY',
+  'JWT_ACCESS_SECRET',
+  'JWT_REFRESH_SECRET',
+  'COOKIE_SECRET',
+];
+if (e.NODE_ENV === 'production') {
+  const missing = SECRET_KEYS.filter((k) => !e[k] || e[k].length < 32);
+  if (missing.length) {
+    console.error(`Missing or too-short secrets in production: ${missing.join(', ')}`);
+    process.exit(1);
+  }
+  if (e.MAIL_DRIVER === 'capture' || e.SMS_DRIVER === 'capture') {
+    console.error('MAIL_DRIVER/SMS_DRIVER=capture is for development and tests only.');
+    process.exit(1);
+  }
+} else {
+  // Fixed, public dev-only keys so local dev and tests work without setup. Never used in prod.
+  for (const k of SECRET_KEYS) {
+    if (!e[k]) e[k] = Buffer.from(`nine-dev-only-${k}`.padEnd(32, '.')).toString('base64');
+  }
+}
+
 /** Frozen, typed runtime configuration. */
 export const env = Object.freeze({
   ...e,
@@ -45,6 +96,8 @@ export const env = Object.freeze({
   corsOrigins: e.CORS_ORIGINS.split(',')
     .map((s) => s.trim())
     .filter(Boolean),
+  mailDriver: e.MAIL_DRIVER || (e.NODE_ENV === 'production' ? 'smtp' : 'capture'),
+  smsDriver: e.SMS_DRIVER || (e.NODE_ENV === 'production' ? 'termii' : 'capture'),
   dbName: e.NODE_ENV === 'test' ? e.DB_NAME_TEST : e.DB_NAME,
   webDistDir: e.WEB_DIST_DIR
     ? path.resolve(REPO_ROOT, e.WEB_DIST_DIR)

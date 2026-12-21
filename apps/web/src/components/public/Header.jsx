@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ChevronDown, Home, Menu, User, UserPlus, ArrowRight } from 'lucide-react';
+import { ChevronDown, Home, Menu, User, UserPlus, ArrowRight, LayoutDashboard } from 'lucide-react';
+import { useAuth } from '../../lib/auth.jsx';
 import BrandLogo from '../BrandLogo.jsx';
 import { Button, Drawer } from '../ui/index.js';
 import { cn } from '../../lib/cn.js';
@@ -85,6 +86,7 @@ export default function Header({ heroStyle = 'A' }) {
   const [drawer, setDrawer] = useState(false);
   const { pathname } = useLocation();
   const { data: services = [] } = useServicePages();
+  const { user } = useAuth();
   const pill =
     heroStyle === 'B'
       ? 'bg-flame-deep text-white shadow-[0_6px_20px_rgba(184,0,0,0.45)]'
@@ -119,18 +121,26 @@ export default function Header({ heroStyle = 'A' }) {
         </nav>
 
         <div className="ml-auto flex items-center gap-3">
-          <Button
-            as={Link}
-            to="/login"
-            variant="outline"
-            leftIcon={User}
-            className="border-primary/80 text-white sm:px-6"
-          >
-            Login
-          </Button>
-          <Button as={Link} to="/signup" leftIcon={UserPlus} className="hidden lg:inline-flex">
-            Sign Up
-          </Button>
+          {user ? (
+            <Button as={Link} to="/app" leftIcon={LayoutDashboard}>
+              Dashboard
+            </Button>
+          ) : (
+            <>
+              <Button
+                as={Link}
+                to="/login"
+                variant="outline"
+                leftIcon={User}
+                className="border-primary/80 text-white sm:px-6"
+              >
+                Login
+              </Button>
+              <Button as={Link} to="/signup" leftIcon={UserPlus} className="hidden lg:inline-flex">
+                Sign Up
+              </Button>
+            </>
+          )}
           <button
             type="button"
             onClick={() => setDrawer(true)}
@@ -186,9 +196,11 @@ export default function Header({ heroStyle = 'A' }) {
               {l.label}
             </NavLink>
           ))}
-          <Button as={Link} to="/signup" fullWidth leftIcon={UserPlus} className="mt-4">
-            Sign Up
-          </Button>
+          {!user && (
+            <Button as={Link} to="/signup" fullWidth leftIcon={UserPlus} className="mt-4">
+              Sign Up
+            </Button>
+          )}
         </nav>
       </Drawer>
     </header>

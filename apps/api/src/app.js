@@ -14,13 +14,22 @@ import { requestId } from './middleware/requestId.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { healthRouter } from './routes/health.js';
 import { publicRouter } from './routes/public.js';
+import { authRouter } from './routes/auth.js';
+import { accountRouter } from './routes/account.js';
+import { adminRouter } from './routes/admin.js';
+import { devRouter } from './routes/dev.js';
+import { authenticate } from './middleware/auth.js';
+import { csrfProtection } from './middleware/csrf.js';
+import { captchaEnabled } from './auth/captcha.js';
 import { resolveMeta, createHtmlRenderer, buildSitemap, buildRobots } from './services/seo.js';
 
 /**
  * Build the Express app. Dependencies are injected so tests can swap them.
- * @param {{ db: import('knex').Knex, logger?: import('pino').Logger, webDistDir?: string }} deps
+ * @param {{ db: import('knex').Knex, logger?: import('pino').Logger, webDistDir?: string,
+ *   limits?: Record<string, {windowMs:number, limit:number}> }} deps
  */
-export function createApp({ db, logger = defaultLogger, webDistDir = env.webDistDir }) {
+export function createApp({ db, logger = defaultLogger, webDistDir = env.webDistDir, limits }) {
+  const turnstile = captchaEnabled() ? ['https://challenges.cloudflare.com'] : [];
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // hPanel / reverse proxy in front
@@ -41,7 +50,8 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
           'default-src': ["'self'"],
           'img-src': ["'self'", 'data:', 'blob:'],
           'font-src': ["'self'", 'data:'],
-          'script-src': ["'self'"],
+          'script-src': ["'self'", ...turnstile],
+          'frame-src': ["'self'", ...turnstile],
           'style-src': ["'self'", "'unsafe-inline'"],
           'connect-src': ["'self'"],
           'frame-ancestors': ["'none'"],
@@ -74,7 +84,13 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
     }),
   );
   api.use(healthRouter({ db }));
+  api.use(authenticate({ db }));
+  api.use(csrfProtection());
   api.use(publicRouter({ db }));
+  api.use(authRouter({ db, limits }));
+  api.use(accountRouter({ db, limits }));
+  api.use(adminRouter({ db }));
+  if (!env.isProd) api.use(devRouter());
   api.use(notFound);
   app.use(API_PREFIX, api);
 

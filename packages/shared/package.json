@@ -8,7 +8,8 @@
     ".": "./src/index.js",
     "./money": "./src/money.js",
     "./constants": "./src/constants.js",
-    "./schemas/*": "./src/schemas/*.js"
+    "./schemas/*": "./src/schemas/*.js",
+    "./phone": "./src/phone.js"
   },
   "scripts": {
     "test:unit": "vitest run"
