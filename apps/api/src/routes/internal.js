@@ -2,28 +2,10 @@ import express from 'express';
 import { env } from '../config/env.js';
 import { safeEqual } from '../lib/crypto.js';
 import { HttpError } from '../lib/errors.js';
-import { logger } from '../lib/logger.js';
-import { checkLedgerIntegrity } from '../wallet/ledger.js';
-import { reconcilePendingFundings } from '../wallet/funding.js';
-import { audit } from '../auth/audit.js';
+import { JOBS } from '../jobs/index.js';
+import { runJob } from '../jobs/runner.js';
 
-/** Jobs that hPanel Cron Jobs (or the in-process scheduler) can trigger. */
-export const JOBS = {
-  'ledger-integrity': async (db) => {
-    const result = await checkLedgerIntegrity(db);
-    if (!result.ok) {
-      logger.error({ result }, 'LEDGER INTEGRITY CHECK FAILED');
-      await audit(db, null, {
-        actorId: null,
-        action: 'ledger.integrity_failed',
-        entityType: 'ledger',
-        after: result,
-      });
-    }
-    return result;
-  },
-  'reconcile-fundings': (db) => reconcilePendingFundings(db),
-};
+export { JOBS };
 
 /**
  * POST /internal/cron/:job with header `X-Cron-Secret: $CRON_SECRET`.
@@ -38,7 +20,7 @@ export function internalRouter({ db }) {
     const job = JOBS[req.params.job];
     if (!job) throw new HttpError(404, 'NOT_FOUND', 'Unknown job.');
     const started = Date.now();
-    const result = await job(db);
+    const result = await runJob(db, req.params.job, job, 'cron');
     res.json({ job: req.params.job, ms: Date.now() - started, result });
   });
   return r;

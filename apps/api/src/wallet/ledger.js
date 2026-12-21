@@ -20,6 +20,8 @@ export const SYSTEM_ACCOUNTS = {
   manualAdjustments: { code: 'system:manual_adjustments', name: 'Manual adjustments' },
   providerVtpass: { code: 'system:provider:vtpass', name: 'VTpass float' },
   promotions: { code: 'system:promotions', name: 'Bonuses, cashback and referrals' },
+  salesPending: { code: 'system:sales:pending', name: 'Purchases awaiting provider confirmation' },
+  salesRevenue: { code: 'system:sales:revenue', name: 'Sales margin (charged − provider cost)' },
 };
 
 export async function systemAccountId(trx, key) {

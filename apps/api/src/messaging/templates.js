@@ -88,6 +88,31 @@ export const TEMPLATES = {
       appUrl,
     }),
   }),
+  purchase_success: ({ name, product, beneficiary, amount, reference, token, units, appUrl }) => ({
+    subject: token ? `Your ${product} token: ${token}` : `${product} purchase successful`,
+    text: token
+      ? `${APP_NAME}: ${product} token for ${beneficiary}: ${token}${units ? ` (${units} units)` : ''}. Amount ${amount}. Ref ${reference}.`
+      : `Hi ${name}, your ${product} purchase of ${amount} for ${beneficiary} was successful. Ref: ${reference}.`,
+    html: layout({
+      title: token ? 'Your electricity token' : 'Purchase successful',
+      intro: `Hi ${name}, your ${product} purchase of ${amount} for ${beneficiary} was successful.${units ? ` Units: ${units}.` : ''} Reference: ${reference}.`,
+      code: token || undefined,
+      button: { url: `${appUrl}/app/transactions/${reference}`, label: 'View receipt' },
+      outro: 'Thanks for choosing The Nine Energy.',
+      appUrl,
+    }),
+  }),
+  purchase_refunded: ({ name, product, beneficiary, amount, reference, reason, appUrl }) => ({
+    subject: `${product} purchase refunded`,
+    text: `Hi ${name}, your ${product} purchase for ${beneficiary} didn’t go through. ${amount} has been returned to your wallet. Ref: ${reference}.`,
+    html: layout({
+      title: 'Purchase refunded',
+      intro: `Hi ${name}, your ${product} purchase for ${beneficiary} didn’t go through${reason ? ` (${reason})` : ''}. ${amount} has been returned to your wallet. Reference: ${reference}.`,
+      button: { url: `${appUrl}/app/transactions/${reference}`, label: 'View details' },
+      outro: 'You can try again any time.',
+      appUrl,
+    }),
+  }),
   new_device: ({ name, device, ip, appUrl }) => ({
     subject: `New sign-in to your ${APP_NAME} account`,
     text: `Hi ${name}, your account was signed in from a new device (${device}, IP ${ip}). If this wasn’t you, change your password now.`,

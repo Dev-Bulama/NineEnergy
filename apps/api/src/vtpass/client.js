@@ -1,0 +1,116 @@
+import { env } from '../config/env.js';
+import { HttpError } from '../lib/errors.js';
+import { logger } from '../lib/logger.js';
+import { getIntegration } from '../integrations/store.js';
+
+export const BASE_URLS = {
+  sandbox: 'https://sandbox.vtpass.com/api/',
+  live: 'https://vtpass.com/api/',
+  live_api_service: 'https://api-service.vtpass.com/api/',
+};
+
+/** A provider call that never produced a usable answer (timeout, network, bad JSON). */
+export class ProviderNoResponse extends Error {
+  constructor(message, cause) {
+    super(message);
+    this.code = 'PROVIDER_NO_RESPONSE';
+    this.cause = cause;
+  }
+}
+
+export function resolveBaseUrl(pub = {}) {
+  if (pub.preset === 'custom' && pub.baseUrl)
+    return pub.baseUrl.endsWith('/') ? pub.baseUrl : `${pub.baseUrl}/`;
+  return BASE_URLS[pub.preset] || BASE_URLS.sandbox;
+}
+
+/**
+ * VTpass REST client. GET requests send api-key + public-key, POST requests send
+ * api-key + secret-key (https://vtpass.com/documentation/authentication/).
+ * `cfgOverride` lets the admin "Test connection" try keys before saving them.
+ */
+export async function vtpass(db, cfgOverride) {
+  const cfg = cfgOverride || (await getIntegration(db, 'vtpass'));
+  if (!cfg.enabled || !cfg.secrets?.apiKey) {
+    throw new HttpError(
+      503,
+      'PROVIDER_UNAVAILABLE',
+      'This service is temporarily unavailable. Please try again later.',
+    );
+  }
+  const base = resolveBaseUrl(cfg.public);
+  const { apiKey, publicKey, secretKey } = cfg.secrets;
+
+  const call = async (method, path, { query, body, timeoutMs = 15_000 } = {}) => {
+    const url = new URL(path, base);
+    for (const [k, v] of Object.entries(query || {})) url.searchParams.set(k, v);
+    const started = Date.now();
+    let res;
+    try {
+      res = await fetch(url, {
+        method,
+        headers: {
+          'api-key': apiKey,
+          ...(method === 'GET'
+            ? { 'public-key': publicKey || '' }
+            : { 'secret-key': secretKey || '' }),
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (err) {
+      logger.warn({ path, ms: Date.now() - started, err: err.name }, 'vtpass request failed');
+      throw new ProviderNoResponse(
+        err.name === 'TimeoutError' ? 'Timed out' : 'Network error',
+        err,
+      );
+    }
+    const text = await res.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      logger.warn({ path, status: res.status }, 'vtpass returned non-JSON');
+      throw new ProviderNoResponse(`Unexpected response (HTTP ${res.status})`);
+    }
+    logger.debug({ path, ms: Date.now() - started, code: data.code }, 'vtpass');
+    if (res.status === 401 || String(data.code) === '087') {
+      throw new HttpError(502, 'PROVIDER_AUTH', 'VTpass rejected the API keys.', {
+        provider: data.response_description,
+      });
+    }
+    return data;
+  };
+
+  const list = (data) => {
+    if (data?.response_description === '000' || data?.code === '000') return data.content;
+    throw new HttpError(502, 'PROVIDER_ERROR', 'VTpass returned an error.', {
+      provider: data?.response_description,
+    });
+  };
+
+  return {
+    mode: cfg.mode,
+    baseUrl: base,
+    balance: async () => {
+      const d = await call('GET', 'balance');
+      const b = d?.contents?.balance ?? d?.content?.balance;
+      if (b === undefined)
+        throw new HttpError(502, 'PROVIDER_ERROR', 'Could not read VTpass balance.');
+      return Math.round(Number(b) * 100);
+    },
+    categories: async () => list(await call('GET', 'service-categories')),
+    services: async (identifier) => list(await call('GET', 'services', { query: { identifier } })),
+    variations: async (serviceID) =>
+      list(await call('GET', 'service-variations', { query: { serviceID } })),
+    verify: (body) => call('POST', 'merchant-verify', { body }),
+    pay: (body) => call('POST', 'pay', { body, timeoutMs: env.VTPASS_TIMEOUT_MS }),
+    requery: (requestId) =>
+      call('POST', 'requery', {
+        body: { request_id: requestId },
+        timeoutMs: env.VTPASS_TIMEOUT_MS,
+      }),
+  };
+}
