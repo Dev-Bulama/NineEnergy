@@ -38,6 +38,9 @@ describe('site text (CMS)', () => {
     const res = await editor.c.get(`${A}/admin/cms`);
     expect(res.status).toBe(200);
     expect(res.body.blocks.map((b) => b.key)).toEqual(Object.keys(DEFAULT_BLOCKS));
+    // Keys come back in the default's order (MySQL JSON re-sorts them), so the form reads well.
+    const hero = res.body.blocks.find((b) => b.key === 'landing.hero').content;
+    expect(Object.keys(hero)).toEqual(Object.keys(DEFAULT_BLOCKS['landing.hero']));
     expect(res.body.pages.find((p) => p.slug === 'terms')).toMatchObject({
       hasDraftNotice: true,
       isPublished: true,

@@ -266,6 +266,10 @@ test.describe('content engine', () => {
     await page.reload();
     await expect(ad).toContainText(`Refer a friend ${tag}`);
     await gates(page);
+
+    // Leave nothing live for the specs that run after this one.
+    for (const r of results)
+      await adminApi(admin, 'POST', `/admin/banners/${r.body.id}/status`, { status: 'archived' });
   });
 
   test('site text, pages and FAQs are editable, and a new FAQ shows on /faqs', async ({
@@ -291,7 +295,8 @@ test.describe('content engine', () => {
     await admin.getByRole('link', { name: 'FAQs' }).click();
     await admin.getByRole('button', { name: 'Add a question' }).click();
     const form = admin.getByRole('dialog', { name: 'Add a question' });
-    await form.getByLabel('Category').fill('Wallet');
+    // Its own category, so public.spec's per-category counts aren't disturbed.
+    await form.getByLabel('Category').fill(`Test ${tag}`);
     await form.getByLabel('Question').fill(`Can I pay with USSD? ${tag}`);
     await form.getByLabel('Answer').fill('Yes, from the wallet funding screen.');
     await gates(admin);

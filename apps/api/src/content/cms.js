@@ -97,6 +97,24 @@ export function checkShape(def, val, path, key = path.split('.').pop()) {
   return undefined;
 }
 
+/**
+ * MySQL's JSON type stores object keys sorted by length, so put them back in the default's
+ * order for editing (the form follows key order).
+ */
+export function orderLike(def, val) {
+  if (Array.isArray(val)) {
+    const t = Array.isArray(def) && def.length ? def[0] : undefined;
+    return val.map((v, i) => orderLike(Array.isArray(def) ? (def[i] ?? t) : undefined, v));
+  }
+  if (!val || typeof val !== 'object') return val;
+  const keys = def && typeof def === 'object' && !Array.isArray(def) ? Object.keys(def) : [];
+  const ordered = [
+    ...keys.filter((k) => Object.hasOwn(val, k)),
+    ...Object.keys(val).filter((k) => !keys.includes(k)),
+  ];
+  return Object.fromEntries(ordered.map((k) => [k, orderLike(def?.[k], val[k])]));
+}
+
 export const BLOCK_KEYS = Object.keys(DEFAULT_BLOCKS);
 export const itemTemplateFor = (path) => ITEM_TEMPLATES[path] || null;
 

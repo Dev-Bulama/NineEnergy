@@ -37,13 +37,13 @@ export default function Landing() {
   return (
     <>
       {data.hero && <Hero content={data.hero} />}
+      <ServiceCards items={data.services} heroStyle={style} />
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-20">
         <HeroSlider
           placement="landing"
-          className="mt-8 aspect-[4/5] sm:aspect-[2/1] lg:aspect-[16/6]"
+          className="mt-10 lg:mt-14 aspect-[4/5] sm:aspect-[2/1] lg:aspect-[16/6]"
         />
       </div>
-      <ServiceCards items={data.services} heroStyle={style} />
       <TrustBar content={data.trust} />
       <StepsStrip content={data.steps} />
       <WhyChoose content={data.why} />

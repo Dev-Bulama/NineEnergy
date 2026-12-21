@@ -12,6 +12,7 @@ import {
   PAGE_BLOCK_TYPES,
   itemTemplateFor,
   validateBlock,
+  orderLike,
 } from '../content/cms.js';
 
 const LOCALE = 'en';
@@ -51,7 +52,7 @@ const faqSchema = z
 
 const blockRow = (r) => ({
   key: r.key,
-  content: parseJson(r.content),
+  content: orderLike(DEFAULT_BLOCKS[r.key], parseJson(r.content)),
   isPublished: Boolean(r.is_published),
   updatedAt: r.updated_at,
 });

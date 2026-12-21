@@ -238,7 +238,7 @@ function Slide({ banner, active, eager }) {
         className="absolute inset-0 h-full w-full object-cover"
       />
       {(banner.title || banner.body || banner.cta) && (
-        <div className="relative z-10 flex h-full max-w-[34rem] flex-col justify-end gap-3 bg-gradient-to-r from-black/85 via-black/55 to-transparent p-6 sm:p-8 md:justify-center">
+        <div className="relative z-10 flex h-full max-w-[34rem] flex-col justify-end gap-3 bg-gradient-to-r from-black/85 via-black/55 to-transparent p-6 pb-16 sm:p-8 sm:pb-16 md:justify-center">
           {banner.title && (
             <h2 className="font-heading text-2xl font-extrabold leading-tight sm:text-3xl md:text-[36px]">
               {banner.title}

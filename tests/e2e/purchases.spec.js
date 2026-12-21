@@ -21,8 +21,14 @@ async function payWithPin(page, pin = '2580') {
   await dialog.getByRole('button', { name: 'Confirm payment' }).click();
 }
 
-const noAxeViolations = async (page) =>
-  expect(
+const noAxeViolations = async (page) => {
+  // Colour transitions (e.g. the sidebar's active link) read as low contrast mid-way.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((a) => a.effect?.getTiming().iterations === Infinity || a.playState !== 'running'),
+  );
+  await expect(
     // Toasts are checked while static in components.spec; mid-animation they read as low contrast.
     (
       await new AxeBuilder({ page })
@@ -31,6 +37,7 @@ const noAxeViolations = async (page) =>
         .analyze()
     ).violations.filter((v) => ['serious', 'critical'].includes(v.impact)),
   ).toEqual([]);
+};
 
 test.describe('purchases', () => {
   test('buy airtime: pick network and amount, confirm with PIN, see the receipt', async ({
