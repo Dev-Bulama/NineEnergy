@@ -155,10 +155,14 @@ export function meRouter({ db }) {
         );
     };
     bus.on(key, onEvent);
+    // Banners, pop-ups and the marquee changed: the app refetches /content/placements.
+    const onContent = (c) => send('content', c);
+    bus.on('content', onContent);
     const ping = setInterval(() => res.write(': ping\n\n'), 25_000);
     const end = setTimeout(() => res.end(), 10 * 60_000);
     req.on('close', () => {
       bus.off(key, onEvent);
+      bus.off('content', onContent);
       clearInterval(ping);
       clearTimeout(end);
     });

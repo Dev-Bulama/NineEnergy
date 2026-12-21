@@ -27,6 +27,7 @@ import { adminSystemRouter } from './routes/adminSystem.js';
 import { useMessageLog } from './messaging/index.js';
 import { platformGuards } from './middleware/platform.js';
 import { auditCoverage } from './middleware/auditCoverage.js';
+import { contentRouter } from './routes/content.js';
 import { devRouter } from './routes/dev.js';
 import { walletRouter } from './routes/wallet.js';
 import { adminWalletRouter } from './routes/adminWallet.js';
@@ -136,7 +137,11 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
     `${API_PREFIX}/admin/tickets`,
   ];
   app.use((req, res, next) => {
-    if (req.path === `${API_PREFIX}/admin/vtpass/imports/file`) return bigJson(req, res, next);
+    if (
+      req.path === `${API_PREFIX}/admin/vtpass/imports/file` ||
+      req.path === `${API_PREFIX}/admin/banners/images`
+    )
+      return bigJson(req, res, next);
     if (UPLOAD_PATHS.some((p) => req.path.startsWith(p))) return uploadJson(req, res, next);
     return json(req, res, next);
   });
@@ -159,6 +164,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(platformGuards({ db }));
   api.use(auditCoverage({ logger }));
   api.use(publicRouter({ db }));
+  api.use(contentRouter({ db }));
   api.use(authRouter({ db, limits }));
   api.use(accountRouter({ db, limits }));
   api.use(adminRouter({ db }));

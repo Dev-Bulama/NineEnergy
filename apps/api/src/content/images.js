@@ -1,0 +1,81 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import sharp from 'sharp';
+import { HttpError } from '../lib/errors.js';
+import { IMAGE_TYPES, sniff } from '../lib/uploads.js';
+import { MEDIA_DIR } from '../catalogue/importer.js';
+
+/**
+ * Banner and flyer images are public, so they live in the media folder (served at /media with
+ * a long cache; every upload gets a new name). Each upload is checked by its content, has
+ * its metadata (EXIF, GPS) stripped, and is saved at two widths, web and mobile, as WebP
+ * with a JPEG fallback.
+ */
+export const SIZES = { web: 1600, mobile: 900 };
+const MAX_BYTES = 8_000_000;
+
+const bad = (message) =>
+  new HttpError(422, 'VALIDATION_ERROR', message, { fields: { image: message } });
+
+export async function saveBannerImage(contentBase64) {
+  const buf = Buffer.from(String(contentBase64 || ''), 'base64');
+  if (!buf.length) throw bad('Choose an image.');
+  if (buf.length > MAX_BYTES) throw bad('Images can be up to 8 MB.');
+  const kind = sniff(buf);
+  if (!kind || !IMAGE_TYPES.includes(kind.mime)) throw bad('Upload a JPG, PNG or WebP image.');
+
+  let meta;
+  try {
+    meta = await sharp(buf).rotate().metadata();
+  } catch {
+    throw bad('That image couldn’t be read.');
+  }
+  if (!meta.width || !meta.height || meta.width < 300 || meta.height < 100)
+    throw bad('Use an image at least 300 × 100 pixels.');
+  if (meta.width * meta.height > 40_000_000) throw bad('That image is too large to process.');
+
+  const id = crypto.randomUUID();
+  const key = `banners/${id}`;
+  const dir = path.join(MEDIA_DIR, key);
+  await fs.mkdir(dir, { recursive: true });
+  let out = null;
+  try {
+    for (const width of Object.values(SIZES)) {
+      const base = sharp(buf)
+        .rotate()
+        .resize({ width, height: width * 2, fit: 'inside', withoutEnlargement: true });
+      const info = await base
+        .clone()
+        .webp({ quality: 80 })
+        .toFile(path.join(dir, `${width}.webp`));
+      await base
+        .clone()
+        .flatten({ background: '#141414' })
+        .jpeg({ quality: 82, mozjpeg: true })
+        .toFile(path.join(dir, `${width}.jpg`));
+      if (width === SIZES.web) out = { width: info.width, height: info.height };
+    }
+  } catch (err) {
+    await fs.rm(dir, { recursive: true, force: true });
+    throw err;
+  }
+  return { key, ...out };
+}
+
+/** Public URLs for a stored image key. */
+export function imageUrls(key) {
+  if (!key) return null;
+  return {
+    web: `/media/${key}/${SIZES.web}.webp`,
+    mobile: `/media/${key}/${SIZES.mobile}.webp`,
+    fallback: `/media/${key}/${SIZES.web}.jpg`,
+    mobileFallback: `/media/${key}/${SIZES.mobile}.jpg`,
+  };
+}
+
+/** Remove an image no banner uses any more. */
+export async function removeBannerImage(key) {
+  if (!/^banners\/[0-9a-f-]{36}$/.test(key || '')) return;
+  await fs.rm(path.join(MEDIA_DIR, key), { recursive: true, force: true });
+}
