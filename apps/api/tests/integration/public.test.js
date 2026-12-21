@@ -105,7 +105,7 @@ describe('POST /contact', () => {
       .post('/api/v1/contact')
       .send({ ...valid, email: 'bad', message: 'short' });
     expect(res.status).toBe(422);
-    const fields = res.body.error.details.map((d) => d.path[0]);
+    const fields = Object.keys(res.body.error.details.fields);
     expect(fields).toEqual(expect.arrayContaining(['email', 'message']));
   });
 

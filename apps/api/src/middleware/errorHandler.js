@@ -23,7 +23,19 @@ export function errorHandler(logger) {
       };
     } else if (err instanceof ZodError) {
       status = 422;
-      body = { code: 'VALIDATION_ERROR', message: 'Invalid input', details: err.issues };
+      const fields = {};
+      for (const i of err.issues) {
+        const key = i.path.join('.') || '_';
+        fields[key] ??= i.message;
+      }
+      body = {
+        code: 'VALIDATION_ERROR',
+        message: 'Please check the highlighted fields.',
+        details: {
+          fields,
+          issues: err.issues.map(({ path, message, code }) => ({ path, message, code })),
+        },
+      };
     } else if (err?.type === 'entity.parse.failed') {
       status = 400;
       body = { code: 'BAD_JSON', message: 'Malformed JSON body' };

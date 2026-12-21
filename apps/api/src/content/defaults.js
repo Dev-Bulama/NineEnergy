@@ -11,6 +11,12 @@ export const DEFAULT_SETTINGS = [
   { key: 'site.currency', value: 'NGN', is_public: true },
   { key: 'content.version', value: 1, is_public: true },
   { key: 'maintenance.enabled', value: false, is_public: true },
+  // Auth policy (admin-editable in Stage 7).
+  { key: 'auth.lockout', value: { maxAttempts: 5, minutes: 15 }, is_public: false },
+  { key: 'auth.pinLockout', value: { maxAttempts: 5, minutes: 30 }, is_public: false },
+  { key: 'auth.requirePhoneVerification', value: true, is_public: true },
+  { key: 'auth.staffRequire2fa', value: true, is_public: false },
+  { key: 'auth.captchaAfterFailures', value: 3, is_public: false },
   {
     key: 'site.contact',
     is_public: true,

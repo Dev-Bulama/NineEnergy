@@ -1,0 +1,88 @@
+/**
+ * RBAC catalogue. Seeded in every environment (production included). Admins can create
+ * custom roles in Stage 7; system roles here can't be deleted.
+ */
+export const PERMISSIONS = [
+  ['dashboard.view', 'View admin dashboard', 'dashboard'],
+  ['users.read', 'View users', 'users'],
+  ['users.write', 'Edit, suspend and unlock users', 'users'],
+  ['users.impersonate', 'View as user (read-only)', 'users'],
+  ['kyc.review', 'Review KYC submissions', 'users'],
+  ['transactions.read', 'View transactions', 'transactions'],
+  ['transactions.manage', 'Requery, refund and resolve transactions', 'transactions'],
+  ['wallet.read', 'View wallets and ledger', 'wallet'],
+  ['wallet.credit.request', 'Request manual credit/debit (maker)', 'wallet'],
+  ['wallet.credit.approve', 'Approve manual credit/debit (checker)', 'wallet'],
+  ['catalogue.manage', 'Manage services and variations', 'catalogue'],
+  ['pricing.manage', 'Manage pricing rules', 'catalogue'],
+  ['vtpass.manage', 'VTpass import, sync and reconciliation', 'catalogue'],
+  ['orders.manage', 'Manage gas & oil orders', 'orders'],
+  ['content.manage', 'Manage banners, CMS pages and FAQs', 'content'],
+  ['scripts.manage', 'Manage chatbot and widget scripts', 'content'],
+  ['support.manage', 'Handle support tickets', 'support'],
+  ['notifications.broadcast', 'Send broadcasts', 'support'],
+  ['reports.view', 'View and export reports', 'reports'],
+  ['settings.manage', 'Edit platform settings', 'settings'],
+  ['integrations.manage', 'Edit integration keys', 'settings'],
+  ['roles.manage', 'Manage roles and staff accounts', 'settings'],
+  ['audit.read', 'View audit logs', 'settings'],
+];
+
+const ALL = PERMISSIONS.map(([k]) => k);
+
+/** [name, label, description, is_staff, permissions] */
+export const ROLES = [
+  ['super_admin', 'Super Admin', 'Full access, including roles and integration keys', true, ALL],
+  [
+    'admin',
+    'Admin',
+    'Day-to-day operations (no role or integration-key management)',
+    true,
+    ALL.filter(
+      (p) => !['roles.manage', 'integrations.manage', 'wallet.credit.approve'].includes(p),
+    ),
+  ],
+  [
+    'finance',
+    'Finance',
+    'Wallets, transactions, reconciliation and reports',
+    true,
+    [
+      'dashboard.view',
+      'users.read',
+      'transactions.read',
+      'transactions.manage',
+      'wallet.read',
+      'wallet.credit.request',
+      'wallet.credit.approve',
+      'vtpass.manage',
+      'reports.view',
+      'audit.read',
+    ],
+  ],
+  [
+    'support',
+    'Support',
+    'Help customers: users, transactions, tickets',
+    true,
+    [
+      'dashboard.view',
+      'users.read',
+      'transactions.read',
+      'wallet.read',
+      'support.manage',
+      'kyc.review',
+      'orders.manage',
+    ],
+  ],
+  [
+    'content_manager',
+    'Content Manager',
+    'Banners, CMS, FAQs and scripts',
+    true,
+    ['dashboard.view', 'content.manage', 'scripts.manage', 'notifications.broadcast'],
+  ],
+  ['customer', 'Customer', 'Default role for registered users', false, []],
+];
+
+export const STAFF_ROLES = ROLES.filter((r) => r[3]).map((r) => r[0]);

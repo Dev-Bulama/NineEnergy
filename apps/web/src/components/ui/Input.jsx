@@ -43,6 +43,7 @@ export const Input = forwardRef(function Input(
     required,
     leftIcon: LeftIcon,
     onClear,
+    rightSlot,
     className,
     inputClassName,
     id,
@@ -81,7 +82,7 @@ export const Input = forwardRef(function Input(
             control,
             error ? 'border-danger' : 'border-line hover:border-line-strong',
             LeftIcon ? 'pl-12' : 'pl-4',
-            onClear ? 'pr-12' : 'pr-4',
+            onClear || rightSlot ? 'pr-12' : 'pr-4',
             inputClassName,
           )}
           {...rest}
@@ -96,6 +97,7 @@ export const Input = forwardRef(function Input(
             <XCircle className="h-5 w-5" aria-hidden />
           </button>
         ) : null}
+        {rightSlot && <div className="absolute right-2 top-1/2 -translate-y-1/2">{rightSlot}</div>}
       </div>
     </Field>
   );

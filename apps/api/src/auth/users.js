@@ -1,0 +1,113 @@
+import crypto from 'node:crypto';
+import { normalizeNgPhone } from '@nine/shared';
+import { hashSecret } from '../lib/passwords.js';
+import { parseJson } from '../lib/json.js';
+
+const REF_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
+
+export function newReferralCode(len = 8) {
+  let s = '';
+  for (let i = 0; i < len; i++) s += REF_ALPHABET[crypto.randomInt(REF_ALPHABET.length)];
+  return s;
+}
+
+/**
+ * Create a user with roles (default: customer). Used by signup, seeds and admin tools.
+ * @returns {Promise<number>} user id
+ */
+export async function createUser(
+  db,
+  {
+    firstName,
+    lastName,
+    email,
+    phone,
+    password,
+    roles = ['customer'],
+    verified = false,
+    referredBy = null,
+  },
+) {
+  const passwordHash = await hashSecret(password);
+  return db.transaction(async (trx) => {
+    let referralCode;
+    for (let i = 0; i < 5; i++) {
+      referralCode = newReferralCode();
+      if (!(await trx('users').where({ referral_code: referralCode }).first('id'))) break;
+    }
+    const now = new Date();
+    const [id] = await trx('users').insert({
+      public_id: crypto.randomUUID(),
+      first_name: firstName,
+      last_name: lastName,
+      email,
+      phone,
+      password_hash: passwordHash,
+      referral_code: referralCode,
+      referred_by: referredBy,
+      terms_accepted_at: now,
+      email_verified_at: verified ? now : null,
+      phone_verified_at: verified ? now : null,
+    });
+    await trx('user_profiles').insert({ user_id: id });
+    const roleRows = await trx('roles').whereIn('name', roles).select('id');
+    if (roleRows.length !== roles.length) throw new Error(`Unknown role in ${roles.join(',')}`);
+    await trx('user_roles').insert(roleRows.map((r) => ({ user_id: id, role_id: r.id })));
+    return Number(id);
+  });
+}
+
+/** Find by email (case-insensitive) or Nigerian phone in any common format. */
+export function findByIdentifier(db, identifier) {
+  const id = String(identifier).trim();
+  if (id.includes('@')) return db('users').where({ email: id.toLowerCase() }).first();
+  const phone = normalizeNgPhone(id);
+  return phone ? db('users').where({ phone }).first() : Promise.resolve(undefined);
+}
+
+/** Roles, staff flag and permission keys for a user. */
+export async function getAccess(db, userId) {
+  const roles = await db('user_roles')
+    .join('roles', 'roles.id', 'user_roles.role_id')
+    .where('user_roles.user_id', userId)
+    .select('roles.id', 'roles.name', 'roles.is_staff');
+  const perms = roles.length
+    ? await db('role_permissions')
+        .join('permissions', 'permissions.id', 'role_permissions.permission_id')
+        .whereIn(
+          'role_permissions.role_id',
+          roles.map((r) => r.id),
+        )
+        .distinct('permissions.key')
+    : [];
+  return {
+    roles: roles.map((r) => r.name),
+    isStaff: roles.some((r) => Boolean(r.is_staff)),
+    permissions: perms.map((p) => p.key).sort(),
+  };
+}
+
+/** Safe public shape of a user (never hashes, secrets or internal ids). */
+export async function serializeUser(db, user, { requirePhone = true } = {}) {
+  const access = await getAccess(db, user.id);
+  const pin = await db('transaction_pins').where({ user_id: user.id }).first('user_id');
+  const emailVerified = Boolean(user.email_verified_at);
+  const phoneVerified = Boolean(user.phone_verified_at);
+  return {
+    id: user.public_id,
+    firstName: user.first_name,
+    lastName: user.last_name,
+    email: user.email,
+    phone: user.phone,
+    emailVerified,
+    phoneVerified,
+    needsVerification: !emailVerified || (requirePhone && !phoneVerified),
+    twoFactorMethod: user.two_factor_method,
+    recoveryCodesLeft: (parseJson(user.recovery_codes) || []).length,
+    hasPin: Boolean(pin),
+    referralCode: user.referral_code,
+    status: user.status,
+    createdAt: user.created_at,
+    ...access,
+  };
+}

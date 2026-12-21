@@ -1,0 +1,472 @@
+import { maskEmail, maskPhone } from '@nine/shared';
+import { HttpError } from '../lib/errors.js';
+import { hashSecret, verifySecret, dummyVerify } from '../lib/passwords.js';
+import { sha256, randomToken } from '../lib/crypto.js';
+import { signMfaToken, verifyMfaToken } from '../lib/jwt.js';
+import { logger } from '../lib/logger.js';
+import { env } from '../config/env.js';
+import { sendEmail, sendSms } from '../messaging/index.js';
+import { getSetting } from '../services/settings.js';
+import { createUser, findByIdentifier, getAccess } from './users.js';
+import { createSession, revokeAllSessions } from './sessions.js';
+import { issueCode, consumeCode, consumeResetToken } from './codes.js';
+import { checkTotp, useRecoveryCode } from './totp.js';
+import { captchaEnabled, verifyCaptcha } from './captcha.js';
+import { audit } from './audit.js';
+
+const INVALID = () =>
+  new HttpError(401, 'INVALID_CREDENTIALS', 'Incorrect email/phone or password.');
+
+/** Fire-and-forget delivery: a failed email/SMS must not fail the request, nor log content. */
+function deliver(promise, what) {
+  promise.catch((err) => logger.warn({ what, err: err.message }, 'message delivery failed'));
+}
+
+function recordLogin(db, { userId = null, identifier = null, success, reason = null, ctx }) {
+  return db('login_history').insert({
+    user_id: userId,
+    identifier: identifier?.slice(0, 190) ?? null,
+    success,
+    reason,
+    ip: ctx.ip,
+    user_agent: ctx.userAgent?.slice(0, 255) ?? null,
+    platform: ctx.platform,
+  });
+}
+
+async function recentFailures(db, { identifier, ip }) {
+  const since = new Date(Date.now() - 15 * 60_000);
+  const [{ n }] = await db('login_history')
+    .where('success', false)
+    .where('created_at', '>', since)
+    .where((q) => q.where('identifier', identifier).orWhere('ip', ip))
+    .count({ n: '*' });
+  return Number(n);
+}
+
+// ── Signup ──────────────────────────────────────────────────────────────────
+
+export async function signup(db, input, ctx) {
+  if (captchaEnabled() && !(await verifyCaptcha(input.captchaToken, ctx.ip))) {
+    throw new HttpError(400, 'CAPTCHA_REQUIRED', 'Please complete the security check.');
+  }
+  if (await db('users').where({ email: input.email }).first('id')) {
+    throw new HttpError(
+      409,
+      'EMAIL_TAKEN',
+      'An account with this email already exists. Try signing in.',
+      {
+        fields: { email: 'An account with this email already exists' },
+      },
+    );
+  }
+  if (await db('users').where({ phone: input.phone }).first('id')) {
+    throw new HttpError(409, 'PHONE_TAKEN', 'An account with this phone number already exists.', {
+      fields: { phone: 'An account with this phone number already exists' },
+    });
+  }
+  let referredBy = null;
+  if (input.referralCode) {
+    const ref = await db('users')
+      .where({ referral_code: input.referralCode, status: 'active' })
+      .first('id');
+    if (!ref) {
+      throw new HttpError(422, 'INVALID_REFERRAL', 'That referral code isn’t valid.', {
+        fields: { referralCode: 'That referral code isn’t valid' },
+      });
+    }
+    referredBy = ref.id;
+  }
+  const userId = await createUser(db, { ...input, referredBy });
+  const user = await db('users').where({ id: userId }).first();
+
+  await sendVerification(db, user, 'email').catch(() => {});
+  if (await getSetting(db, 'auth.requirePhoneVerification')) {
+    await sendVerification(db, user, 'phone').catch(() => {});
+  }
+  await recordLogin(db, { userId, success: true, reason: 'signup', ctx });
+  const session = await createSession(db, user, { ...ctx, persistent: true, staff: false });
+  await touchDevice(db, user, ctx);
+  return { user, session };
+}
+
+// ── Email / phone verification ──────────────────────────────────────────────
+
+export async function sendVerification(db, user, kind) {
+  if (kind === 'email') {
+    if (user.email_verified_at)
+      throw new HttpError(409, 'ALREADY_VERIFIED', 'Your email is already verified.');
+    const { code, resendIn } = await issueCode(db, {
+      userId: user.id,
+      channel: 'email',
+      destination: user.email,
+      purpose: 'verify_email',
+    });
+    deliver(sendEmail(user.email, 'verify_email', { code, name: user.first_name }), 'verify_email');
+    return { destination: maskEmail(user.email), resendIn };
+  }
+  if (user.phone_verified_at)
+    throw new HttpError(409, 'ALREADY_VERIFIED', 'Your phone number is already verified.');
+  const { code, resendIn } = await issueCode(db, {
+    userId: user.id,
+    channel: 'sms',
+    destination: user.phone,
+    purpose: 'verify_phone',
+  });
+  deliver(sendSms(user.phone, 'verify_phone', { code }), 'verify_phone');
+  return { destination: maskPhone(user.phone), resendIn };
+}
+
+export async function confirmVerification(db, user, kind, code) {
+  const purpose = kind === 'email' ? 'verify_email' : 'verify_phone';
+  const column = kind === 'email' ? 'email_verified_at' : 'phone_verified_at';
+  if (user[column]) return;
+  await consumeCode(db, { userId: user.id, purpose, code });
+  await db('users')
+    .where({ id: user.id })
+    .update({ [column]: db.fn.now() });
+}
+
+// ── Login ───────────────────────────────────────────────────────────────────
+
+/**
+ * Password step. Returns either a session, or { mfa } when a second factor is needed.
+ * @param ctx {{ ip, userAgent, platform, deviceId, trustToken }}
+ */
+export async function login(db, input, ctx) {
+  const identifier = input.identifier.trim().toLowerCase();
+  const threshold = await getSetting(db, 'auth.captchaAfterFailures');
+  if (captchaEnabled() && (await recentFailures(db, { identifier, ip: ctx.ip })) >= threshold) {
+    if (!(await verifyCaptcha(input.captchaToken, ctx.ip))) {
+      throw new HttpError(400, 'CAPTCHA_REQUIRED', 'Please complete the security check.');
+    }
+  }
+
+  const user = await findByIdentifier(db, identifier);
+  if (!user || user.status === 'deleted') {
+    await dummyVerify(input.password);
+    await recordLogin(db, { identifier, success: false, reason: 'unknown_user', ctx });
+    throw INVALID();
+  }
+
+  if (user.locked_until && new Date(user.locked_until).getTime() > Date.now()) {
+    await recordLogin(db, { userId: user.id, identifier, success: false, reason: 'locked', ctx });
+    throw lockedError(user.locked_until);
+  }
+
+  if (!(await verifySecret(user.password_hash, input.password))) {
+    await registerFailure(db, user);
+    await recordLogin(db, {
+      userId: user.id,
+      identifier,
+      success: false,
+      reason: 'bad_password',
+      ctx,
+    });
+    const fresh = await db('users').where({ id: user.id }).first('locked_until');
+    if (fresh.locked_until) throw lockedError(fresh.locked_until);
+    throw INVALID();
+  }
+
+  if (user.status === 'suspended') {
+    await recordLogin(db, {
+      userId: user.id,
+      identifier,
+      success: false,
+      reason: 'suspended',
+      ctx,
+    });
+    throw new HttpError(
+      403,
+      'ACCOUNT_SUSPENDED',
+      'This account is suspended. Please contact support.',
+    );
+  }
+
+  if (user.failed_login_count)
+    await db('users').where({ id: user.id }).update({ failed_login_count: 0 });
+
+  if (user.two_factor_method !== 'none' && !(await isTrustedDevice(db, user, ctx))) {
+    const mfa = { method: user.two_factor_method };
+    if (user.two_factor_method === 'sms') {
+      const { code, resendIn } = await issueCode(db, {
+        userId: user.id,
+        channel: 'sms',
+        destination: user.phone,
+        purpose: 'login_2fa',
+      }).catch((e) => {
+        if (e.code === 'CODE_COOLDOWN') return { code: null, resendIn: e.details?.retryAfter };
+        throw e;
+      });
+      if (code) deliver(sendSms(user.phone, 'login_2fa', { code }), 'login_2fa');
+      Object.assign(mfa, { destination: maskPhone(user.phone), resendIn });
+    }
+    mfa.mfaToken = await signMfaToken({
+      userId: user.id,
+      remember: input.remember,
+      platform: ctx.platform,
+      method: user.two_factor_method,
+    });
+    return { mfa };
+  }
+
+  return completeLogin(db, user, { ...ctx, persistent: input.remember });
+}
+
+function lockedError(until) {
+  const minutes = Math.max(1, Math.ceil((new Date(until).getTime() - Date.now()) / 60_000));
+  return new HttpError(
+    423,
+    'ACCOUNT_LOCKED',
+    `Too many failed attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}, or reset your password.`,
+    { retryAfterMinutes: minutes },
+  );
+}
+
+async function registerFailure(db, user) {
+  const { maxAttempts, minutes } = await getSetting(db, 'auth.lockout');
+  const failed = user.failed_login_count + 1;
+  if (failed >= maxAttempts) {
+    await db('users')
+      .where({ id: user.id })
+      .update({ failed_login_count: 0, locked_until: new Date(Date.now() + minutes * 60_000) });
+  } else {
+    await db('users').where({ id: user.id }).update({ failed_login_count: failed });
+  }
+}
+
+async function isTrustedDevice(db, user, ctx) {
+  if (!ctx.trustToken || !ctx.deviceId) return false;
+  const d = await db('user_devices').where({ user_id: user.id, device_id: ctx.deviceId }).first();
+  return Boolean(
+    d?.trust_token_hash &&
+    d.trust_token_hash === sha256(ctx.trustToken) &&
+    d.trusted_until &&
+    new Date(d.trusted_until).getTime() > Date.now(),
+  );
+}
+
+async function touchDevice(db, user, ctx) {
+  if (!ctx.deviceId) return { isNew: false };
+  const existing = await db('user_devices')
+    .where({ user_id: user.id, device_id: ctx.deviceId })
+    .first('id');
+  if (existing) {
+    await db('user_devices').where({ id: existing.id }).update({ last_seen_at: db.fn.now() });
+    return { isNew: false };
+  }
+  await db('user_devices').insert({
+    user_id: user.id,
+    device_id: ctx.deviceId,
+    platform: ctx.platform,
+    name: deviceName(ctx.userAgent, ctx.platform),
+    last_seen_at: db.fn.now(),
+  });
+  return { isNew: true };
+}
+
+export function deviceName(ua = '', platform = 'web') {
+  if (platform !== 'web') return platform === 'ios' ? 'iPhone app' : 'Android app';
+  const browser = /Edg\//.test(ua)
+    ? 'Edge'
+    : /Chrome\//.test(ua)
+      ? 'Chrome'
+      : /Firefox\//.test(ua)
+        ? 'Firefox'
+        : /Safari\//.test(ua)
+          ? 'Safari'
+          : 'Browser';
+  const os = /Windows/.test(ua)
+    ? 'Windows'
+    : /Android/.test(ua)
+      ? 'Android'
+      : /iPhone|iPad/.test(ua)
+        ? 'iOS'
+        : /Mac OS X/.test(ua)
+          ? 'macOS'
+          : /Linux/.test(ua)
+            ? 'Linux'
+            : '';
+  return os ? `${browser} on ${os}` : browser;
+}
+
+/** Issue the session after all factors passed. */
+async function completeLogin(db, user, ctx) {
+  const access = await getAccess(db, user.id);
+  const session = await createSession(db, user, { ...ctx, staff: access.isStaff });
+  const hadLoggedIn = Boolean(user.last_login_at);
+  await db('users')
+    .where({ id: user.id })
+    .update({ last_login_at: db.fn.now(), locked_until: null });
+  await recordLogin(db, { userId: user.id, identifier: null, success: true, ctx });
+  const { isNew } = await touchDevice(db, user, ctx);
+  if (isNew && hadLoggedIn) {
+    deliver(
+      sendEmail(user.email, 'new_device', {
+        name: user.first_name,
+        device: deviceName(ctx.userAgent, ctx.platform),
+        ip: ctx.ip,
+      }),
+      'new_device',
+    );
+  }
+  if (access.isStaff) {
+    await audit(
+      db,
+      { ip: ctx.ip, get: () => ctx.userAgent, id: ctx.requestId },
+      {
+        actorId: user.id,
+        action: 'auth.staff_login',
+        entityType: 'user',
+        entityId: user.public_id,
+      },
+    );
+  }
+  return { user, session };
+}
+
+/** Second factor: TOTP, SMS code or a recovery code. */
+export async function verifyMfa(db, input, ctx) {
+  let claims;
+  try {
+    claims = await verifyMfaToken(input.mfaToken);
+  } catch {
+    throw new HttpError(401, 'MFA_EXPIRED', 'Your sign-in expired. Please sign in again.');
+  }
+  const user = await db('users')
+    .where({ id: Number(claims.sub) })
+    .first();
+  if (!user || user.status !== 'active')
+    throw new HttpError(401, 'MFA_EXPIRED', 'Your sign-in expired. Please sign in again.');
+  if (user.locked_until && new Date(user.locked_until).getTime() > Date.now())
+    throw lockedError(user.locked_until);
+
+  const code = input.code.trim();
+  let ok = false;
+  if (/^[A-Za-z0-9]{5}-[A-Za-z0-9]{5}$/.test(code)) {
+    const remaining = useRecoveryCode(user.recovery_codes, code);
+    if (remaining) {
+      ok = true;
+      await db('users')
+        .where({ id: user.id })
+        .update({ recovery_codes: JSON.stringify(remaining) });
+      await audit(db, null, {
+        actorId: user.id,
+        action: 'auth.recovery_code_used',
+        entityType: 'user',
+        entityId: user.public_id,
+        after: { remaining: remaining.length },
+      });
+    }
+  } else if (user.two_factor_method === 'totp') {
+    const step = checkTotp(user.totp_secret_enc, code, user.email);
+    if (step !== null && (user.totp_last_step == null || step > Number(user.totp_last_step))) {
+      ok = true;
+      await db('users').where({ id: user.id }).update({ totp_last_step: step });
+    }
+  } else if (user.two_factor_method === 'sms') {
+    ok = await consumeCode(db, { userId: user.id, purpose: 'login_2fa', code }).then(
+      () => true,
+      () => false,
+    );
+  }
+
+  if (!ok) {
+    await registerFailure(db, user);
+    await recordLogin(db, { userId: user.id, success: false, reason: '2fa_failed', ctx });
+    const fresh = await db('users').where({ id: user.id }).first('locked_until');
+    if (fresh.locked_until) throw lockedError(fresh.locked_until);
+    throw new HttpError(400, 'CODE_INVALID', 'That code is incorrect.');
+  }
+  await db('users').where({ id: user.id }).update({ failed_login_count: 0 });
+
+  const result = await completeLogin(db, user, { ...ctx, persistent: Boolean(claims.rem) });
+  if (input.rememberDevice && ctx.deviceId) {
+    const trustToken = randomToken(32);
+    await db('user_devices')
+      .where({ user_id: user.id, device_id: ctx.deviceId })
+      .update({
+        trust_token_hash: sha256(trustToken),
+        trusted_until: new Date(Date.now() + 30 * 864e5),
+      });
+    result.trustToken = trustToken;
+  }
+  return result;
+}
+
+export async function resendLoginCode(db, mfaToken) {
+  let claims;
+  try {
+    claims = await verifyMfaToken(mfaToken);
+  } catch {
+    throw new HttpError(401, 'MFA_EXPIRED', 'Your sign-in expired. Please sign in again.');
+  }
+  const user = await db('users')
+    .where({ id: Number(claims.sub) })
+    .first();
+  if (!user || user.two_factor_method !== 'sms')
+    throw new HttpError(400, 'NOT_SMS', 'SMS codes aren’t enabled for this account.');
+  const { code, resendIn } = await issueCode(db, {
+    userId: user.id,
+    channel: 'sms',
+    destination: user.phone,
+    purpose: 'login_2fa',
+  });
+  deliver(sendSms(user.phone, 'login_2fa', { code }), 'login_2fa');
+  return { destination: maskPhone(user.phone), resendIn };
+}
+
+// ── Password reset ──────────────────────────────────────────────────────────
+
+/** Always succeeds from the caller's view (no account enumeration). */
+export async function forgotPassword(db, email) {
+  const user = await db('users').where({ email, status: 'active' }).first();
+  if (!user) {
+    await dummyVerify('x'); // similar timing either way
+    return;
+  }
+  try {
+    const { code: token } = await issueCode(db, {
+      userId: user.id,
+      channel: 'email',
+      destination: user.email,
+      purpose: 'password_reset',
+      ttlMinutes: 30,
+      long: true,
+    });
+    const url = `${env.APP_URL}/reset-password?token=${encodeURIComponent(token)}`;
+    deliver(
+      sendEmail(user.email, 'password_reset', { url, name: user.first_name }),
+      'password_reset',
+    );
+  } catch (err) {
+    if (!(err instanceof HttpError)) throw err; // swallow cooldown/limit silently
+  }
+}
+
+export async function resetPassword(db, { token, password }) {
+  const row = await consumeResetToken(db, token);
+  if (!row)
+    throw new HttpError(
+      400,
+      'RESET_INVALID',
+      'This reset link is invalid or has expired. Request a new one.',
+    );
+  const user = await db('users').where({ id: row.user_id }).first();
+  await db('users')
+    .where({ id: user.id })
+    .update({
+      password_hash: await hashSecret(password),
+      failed_login_count: 0,
+      locked_until: null,
+      token_version: user.token_version + 1,
+    });
+  await revokeAllSessions(db, user.id, { reason: 'password_reset' });
+  await audit(db, null, {
+    actorId: user.id,
+    action: 'auth.password_reset',
+    entityType: 'user',
+    entityId: user.public_id,
+  });
+  deliver(sendEmail(user.email, 'password_changed', { name: user.first_name }), 'password_changed');
+}
