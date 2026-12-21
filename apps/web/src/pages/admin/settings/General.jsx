@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, Save } from 'lucide-react';
@@ -237,7 +237,10 @@ function SettingCard({ item }) {
   const [form, setForm] = useState(() => toForm(item.value));
   const [reason, setReason] = useState('');
   const [saved, setSaved] = useState(false);
-  const dirty = JSON.stringify(fromForm(form, item.value)) !== JSON.stringify(item.value);
+  const serverValue = JSON.stringify(item.value);
+  // Follow the server when it changes (after a save here, or someone else's).
+  useEffect(() => setForm(toForm(JSON.parse(serverValue))), [serverValue]);
+  const dirty = JSON.stringify(fromForm(form, item.value)) !== serverValue;
   const save = useSubmit(async () => {
     const out = await api(`/admin/settings/${item.key}`, {
       method: 'PUT',
@@ -373,7 +376,7 @@ export default function GeneralSettings() {
         className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2 [&>*]:min-w-0"
       >
         {items.map((item) => (
-          <SettingCard key={`${item.key}-${item.changedAt}`} item={item} />
+          <SettingCard key={item.key} item={item} />
         ))}
       </div>
     </div>

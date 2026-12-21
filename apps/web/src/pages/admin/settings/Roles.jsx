@@ -332,6 +332,7 @@ export default function Roles() {
         </div>
         <Card>
           <DataTable
+            wide
             rowKey="id"
             caption="Staff members"
             columns={[

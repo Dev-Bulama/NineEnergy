@@ -655,6 +655,12 @@ describe('admin support inbox', () => {
       canned.body.id,
     );
 
+    const edited = await agent.c.patch(`${A}/admin/canned-replies/${canned.body.id}`, {
+      title: 'Token resent by SMS',
+    });
+    expect(edited.status).toBe(200);
+    expect(await lastAudit('canned_reply.update', canned.body.id)).toBeTruthy();
+
     const reply = await agent.c.post(`${A}/admin/tickets/${ref}/reply`, {
       message: canned.body.body,
       status: 'resolved',
@@ -750,6 +756,11 @@ describe('admin notifications', () => {
       body: 'Not yet',
       segment,
     });
+    const renamed = await mk.c.patch(`${A}/admin/broadcasts/${draft.body.id}`, {
+      title: 'Draft (edited)',
+    });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body.title).toBe('Draft (edited)');
     const cancelled = await mk.c.post(`${A}/admin/broadcasts/${draft.body.id}/cancel`);
     expect(cancelled.body.status).toBe('cancelled');
 

@@ -26,6 +26,7 @@ import { adminReportsRouter } from './routes/adminReports.js';
 import { adminSystemRouter } from './routes/adminSystem.js';
 import { useMessageLog } from './messaging/index.js';
 import { platformGuards } from './middleware/platform.js';
+import { auditCoverage } from './middleware/auditCoverage.js';
 import { devRouter } from './routes/dev.js';
 import { walletRouter } from './routes/wallet.js';
 import { adminWalletRouter } from './routes/adminWallet.js';
@@ -156,6 +157,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(authenticate({ db }));
   api.use(csrfProtection());
   api.use(platformGuards({ db }));
+  api.use(auditCoverage({ logger }));
   api.use(publicRouter({ db }));
   api.use(authRouter({ db, limits }));
   api.use(accountRouter({ db, limits }));

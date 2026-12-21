@@ -514,9 +514,8 @@ function Health() {
                         loading={running === j.name}
                         disabled={Boolean(running)}
                         onClick={() => run.run(j.name)}
-                        aria-label={`Run ${j.name} now`}
                       >
-                        Run now
+                        Run now<span className="sr-only">: {j.name}</span>
                       </Button>
                     ),
                   },

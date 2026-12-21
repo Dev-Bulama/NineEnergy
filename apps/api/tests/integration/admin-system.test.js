@@ -281,6 +281,15 @@ describe('admin roles and staff', () => {
       (await sa.c.patch(`${A}/admin/roles/${finance.id}`, { label: 'Money people' })).status,
     ).toBe(409);
 
+    const relabelled = await sa.c.patch(`${A}/admin/roles/${role.body.id}`, {
+      label: 'Field agents',
+      permissions: ['users.read'],
+    });
+    expect(relabelled.status).toBe(200);
+    expect(JSON.parse((await lastAudit('role.update', role.body.id)).after)).toMatchObject({
+      permissions: ['users.read'],
+    });
+
     const u = await customer();
     const granted = await sa.c.put(`${A}/admin/staff`, { email: u.email, roles: [name] });
     expect(granted.body).toMatchObject({ isStaff: true, roles: expect.arrayContaining([name]) });

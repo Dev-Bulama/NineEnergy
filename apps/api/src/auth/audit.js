@@ -4,6 +4,7 @@ export function audit(
   req,
   { actorId, action, entityType = null, entityId = null, before = null, after = null },
 ) {
+  if (req && typeof req === 'object') req.audited = true;
   return db('audit_logs').insert({
     actor_id: actorId ?? req?.user?.id ?? null,
     action,

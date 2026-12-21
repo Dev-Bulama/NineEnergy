@@ -99,9 +99,17 @@ export function adminVtpassRouter({ db }) {
       public: body.public || saved.public,
     };
     const started = Date.now();
+    const logTest = (ok) =>
+      audit(db, req, {
+        action: 'integration.test',
+        entityType: 'integration',
+        entityId: 'vtpass',
+        after: { ok, latencyMs: Date.now() - started },
+      });
     try {
       const client = await vtpass(db, cfg);
       const [balance, categories] = await Promise.all([client.balance(), client.categories()]);
+      await logTest(true);
       res.json({
         ok: true,
         balance,
@@ -110,6 +118,7 @@ export function adminVtpassRouter({ db }) {
         baseUrl: client.baseUrl,
       });
     } catch (err) {
+      await logTest(false);
       res.json({
         ok: false,
         message:
@@ -131,7 +140,13 @@ export function adminVtpassRouter({ db }) {
 
   // ── Catalogue ──
   r.post('/admin/vtpass/catalogue/preview', ...cat, async (req, res) => {
-    res.json(await previewCatalogue(db, req.user.id));
+    const out = await previewCatalogue(db, req.user.id);
+    await audit(db, req, {
+      action: 'vtpass.catalogue.preview',
+      entityType: 'vtpass_import_run',
+      entityId: out.runId,
+    });
+    res.json(out);
   });
   r.post('/admin/vtpass/catalogue/:runId/confirm', ...cat, async (req, res) => {
     const { activateNew } = z
@@ -323,7 +338,14 @@ export function adminVtpassRouter({ db }) {
         mapping: z.record(z.string(), z.number().int().min(0)).optional(),
       })
       .parse(req.body);
-    res.json(await previewTransactionsFile(db, body, req.user.id));
+    const out = await previewTransactionsFile(db, body, req.user.id);
+    await audit(db, req, {
+      action: 'vtpass.import.upload',
+      entityType: 'vtpass_import_run',
+      entityId: out.runId,
+      after: { fileName: body.fileName },
+    });
+    res.json(out);
   });
   r.post('/admin/vtpass/imports/:runId/confirm', ...vt, async (req, res) => {
     const { mapping } = z
@@ -361,9 +383,11 @@ export function adminVtpassRouter({ db }) {
     });
     res.json(out);
   });
-  r.post('/admin/vtpass/balance/snapshot', ...vt, async (_req, res) =>
-    res.json({ balance: await snapshotBalance(db, 'import') }),
-  );
+  r.post('/admin/vtpass/balance/snapshot', ...vt, async (req, res) => {
+    const balance = await snapshotBalance(db, 'import');
+    await audit(db, req, { action: 'vtpass.balance.snapshot', after: { balance } });
+    res.json({ balance });
+  });
   r.get('/admin/vtpass/imports', ...vt, async (_req, res) => {
     const rows = await db('vtpass_import_runs as r')
       .leftJoin('users as u', 'u.id', 'r.created_by')

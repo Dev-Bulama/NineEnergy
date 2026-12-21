@@ -15,6 +15,7 @@ export default defineConfig({
           name: 'integration',
           include: ['tests/integration/**/*.test.js'],
           globalSetup: ['tests/integration/globalSetup.js'],
+          setupFiles: ['tests/integration/setup.js'],
           // Payments go to the in-process mock Paystack (tests/mocks/paystack.js).
           env: {
             NODE_ENV: 'test',
