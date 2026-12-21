@@ -80,6 +80,9 @@ export async function startMockPaystack({
     });
   });
 
+  app.get('/balance', auth, (_req, res) =>
+    res.json({ status: true, data: [{ currency: 'NGN', balance: 12_345_600 }] }),
+  );
   app.get('/transaction/verify/:reference', auth, (req, res) => {
     const t = txs.get(req.params.reference);
     if (!t)

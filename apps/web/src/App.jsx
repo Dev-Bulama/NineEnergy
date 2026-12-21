@@ -47,6 +47,7 @@ const Profile = lazy(() => import('./pages/app/settings/Profile.jsx'));
 const Verification = lazy(() => import('./pages/app/settings/Verification.jsx'));
 const NotificationPrefs = lazy(() => import('./pages/app/settings/NotificationPrefs.jsx'));
 const Beneficiaries = lazy(() => import('./pages/app/settings/Beneficiaries.jsx'));
+const AdminGate = lazy(() => import('./components/admin/AdminGate.jsx'));
 const AdminHome = lazy(() => import('./pages/admin/AdminHome.jsx'));
 const VtpassLayout = lazy(() => import('./pages/admin/vtpass/VtpassLayout.jsx'));
 const VtpassOverview = lazy(() => import('./pages/admin/vtpass/Overview.jsx'));
@@ -118,14 +119,17 @@ export default function App() {
           </Route>
         </Route>
         <Route element={<RequireAuth loginPath="/admin/login" />}>
-          <Route path="admin" element={<AppLayout />}>
-            <Route index element={<AdminHome />} />
-            <Route path="vtpass" element={<VtpassLayout />}>
-              <Route index element={<VtpassOverview />} />
-              <Route path="catalogue" element={<VtpassCatalogue />} />
-              <Route path="imports" element={<VtpassImports />} />
-              <Route path="reconciliation" element={<VtpassReconciliation />} />
-              <Route path="settings" element={<VtpassConnection />} />
+          <Route path="admin" element={<AppLayout variant="admin" />}>
+            <Route element={<AdminGate />}>
+              <Route index element={<AdminHome />} />
+              <Route path="vtpass" element={<VtpassLayout />}>
+                <Route index element={<VtpassOverview />} />
+                <Route path="catalogue" element={<VtpassCatalogue />} />
+                <Route path="imports" element={<VtpassImports />} />
+                <Route path="reconciliation" element={<VtpassReconciliation />} />
+                <Route path="settings" element={<VtpassConnection />} />
+              </Route>
+              <Route path="*" element={<NotFound />} />
             </Route>
           </Route>
         </Route>

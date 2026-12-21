@@ -12,6 +12,7 @@ export function StatCard({
   label,
   value,
   delta,
+  deltaUnit = '%',
   trend,
   sparkColor = 'primary',
   bare = false,
@@ -45,7 +46,8 @@ export function StatCard({
               )}
               <span>
                 <span className="sr-only">{up ? 'Up' : 'Down'} </span>
-                {Math.abs(delta)}%
+                {Math.abs(delta)}
+                {deltaUnit}
               </span>
             </p>
           ) : (
