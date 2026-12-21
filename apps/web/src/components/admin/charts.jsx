@@ -278,3 +278,149 @@ export function Donut({ data, format, centerLabel }) {
     </div>
   );
 }
+
+/**
+ * Bars over periods or categories, stacked when there are several series (e.g. card vs
+ * bank transfer). Colours come from SERIES in fixed order; 2px surface gap between stacked
+ * segments; rounded data end at the top; hover tooltip per column. The report tables under
+ * the chart are its table view.
+ * data: [{ label, values: { [seriesKey]: number } }], series: [{ key, label }]
+ */
+export function StackedBars({ data, series, format, ariaLabel }) {
+  const [hover, setHover] = useState(null);
+  const W = 720;
+  const H = 240;
+  const pad = { l: 60, r: 8, t: 12, b: 30 };
+  const totals = data.map((d) => series.reduce((s, x) => s + Math.max(0, d.values[x.key] || 0), 0));
+  const max = niceMax(Math.max(1, ...totals));
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
+  const iw = W - pad.l - pad.r;
+  const ih = H - pad.t - pad.b;
+  const cw = iw / Math.max(1, data.length);
+  const bw = Math.max(2, Math.min(36, cw - (cw > 8 ? 4 : 1)));
+  const y = (v) => pad.t + ih - (v / max) * ih;
+  const every = Math.ceil(data.length / 10); // at most ~10 x labels
+  const short = (s) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.slice(5) : s.length > 12 ? `${s.slice(0, 11)}…` : s;
+  return (
+    <div className="space-y-3">
+      {series.length > 1 && (
+        <ul className="flex flex-wrap gap-4 text-sm text-white/85" aria-label="Legend">
+          {series.map((s, i) => (
+            <li key={s.key} className="flex items-center gap-2">
+              <span
+                aria-hidden
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ background: SERIES[i] }}
+              />
+              {s.label}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="relative">
+        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={ariaLabel}>
+          {ticks.map((t) => (
+            <g key={t}>
+              <line
+                x1={pad.l}
+                x2={W - pad.r}
+                y1={y(t)}
+                y2={y(t)}
+                stroke="#262626"
+                strokeWidth="1"
+              />
+              <text
+                x={pad.l - 8}
+                y={y(t)}
+                dy="0.32em"
+                textAnchor="end"
+                className="fill-[#a3a3a3] text-[12px]"
+              >
+                {format(t, true)}
+              </text>
+            </g>
+          ))}
+          {data.map((d, i) => {
+            const x = pad.l + i * cw + (cw - bw) / 2;
+            let base = 0;
+            const segs = series.map((s, si) => {
+              const v = Math.max(0, d.values[s.key] || 0);
+              const top = base + v;
+              const seg = { si, y0: y(base), y1: y(top), v };
+              base = top;
+              return seg;
+            });
+            const last = [...segs].reverse().find((s) => s.v > 0);
+            return (
+              <g key={`${d.label}-${i}`}>
+                <rect
+                  x={pad.l + i * cw}
+                  y={pad.t}
+                  width={cw}
+                  height={ih}
+                  fill={hover === i ? 'rgba(255,255,255,0.04)' : 'transparent'}
+                  onMouseEnter={() => setHover(i)}
+                  onMouseLeave={() => setHover(null)}
+                />
+                <g pointerEvents="none">
+                  {segs.map((s) => {
+                    if (s.v <= 0) return null;
+                    // 2px surface gap above every segment except the topmost.
+                    const gap = s === last ? 0 : Math.min(2, (s.y0 - s.y1) / 2);
+                    const top = s.y1 + gap;
+                    const h = s.y0 - top;
+                    if (h <= 0) return null;
+                    if (s !== last)
+                      return (
+                        <rect key={s.si} x={x} y={top} width={bw} height={h} fill={SERIES[s.si]} />
+                      );
+                    const r = Math.min(4, h, bw / 2);
+                    const dPath = `M${x},${s.y0} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${s.y0} Z`;
+                    return <path key={s.si} d={dPath} fill={SERIES[s.si]} />;
+                  })}
+                </g>
+                {i % every === 0 && (
+                  <text
+                    x={pad.l + i * cw + cw / 2}
+                    y={H - 10}
+                    textAnchor="middle"
+                    className="fill-[#d4d4d4] text-[12px]"
+                  >
+                    {short(d.label)}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+        {hover != null && data[hover] && (
+          <div
+            role="tooltip"
+            className="pointer-events-none absolute top-2 z-10 min-w-[11rem] -translate-x-1/2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm shadow-card"
+            style={{
+              left: `${Math.min(85, Math.max(15, ((pad.l + (hover + 0.5) * cw) / W) * 100))}%`,
+            }}
+          >
+            <p className="font-semibold">{data[hover].label}</p>
+            {series.map((s, si) => (
+              <p key={s.key} className="flex items-center justify-between gap-4">
+                <span className="flex items-center gap-2 text-muted">
+                  {series.length > 1 && (
+                    <span
+                      aria-hidden
+                      className="h-2 w-2 rounded-full"
+                      style={{ background: SERIES[si] }}
+                    />
+                  )}
+                  {s.label}
+                </span>
+                <span className="tabular-nums">{format(data[hover].values[s.key] || 0)}</span>
+              </p>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

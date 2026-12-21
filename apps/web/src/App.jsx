@@ -64,6 +64,12 @@ const Promotions = lazy(() => import('./pages/admin/promotions/Promotions.jsx'))
 const SupportInbox = lazy(() => import('./pages/admin/support/Inbox.jsx'));
 const SupportTicket = lazy(() => import('./pages/admin/support/Ticket.jsx'));
 const AdminNotifications = lazy(() => import('./pages/admin/notifications/Notifications.jsx'));
+const Reports = lazy(() => import('./pages/admin/reports/Reports.jsx'));
+const AdminSettingsLayout = lazy(() => import('./pages/admin/settings/SettingsLayout.jsx'));
+const GeneralSettings = lazy(() => import('./pages/admin/settings/General.jsx'));
+const IntegrationsSettings = lazy(() => import('./pages/admin/settings/Integrations.jsx'));
+const RolesSettings = lazy(() => import('./pages/admin/settings/Roles.jsx'));
+const AdminSystem = lazy(() => import('./pages/admin/system/System.jsx'));
 const VtpassLayout = lazy(() => import('./pages/admin/vtpass/VtpassLayout.jsx'));
 const VtpassOverview = lazy(() => import('./pages/admin/vtpass/Overview.jsx'));
 const VtpassCatalogue = lazy(() => import('./pages/admin/vtpass/Catalogue.jsx'));
@@ -145,6 +151,13 @@ export default function App() {
               <Route path="support" element={<SupportInbox />} />
               <Route path="support/:reference" element={<SupportTicket />} />
               <Route path="notifications" element={<AdminNotifications />} />
+              <Route path="reports" element={<Reports />} />
+              <Route path="settings" element={<AdminSettingsLayout />}>
+                <Route index element={<GeneralSettings />} />
+                <Route path="integrations" element={<IntegrationsSettings />} />
+                <Route path="roles" element={<RolesSettings />} />
+              </Route>
+              <Route path="system" element={<AdminSystem />} />
               <Route path="users" element={<UsersList />} />
               <Route path="users/kyc" element={<KycReview />} />
               <Route path="users/deletions" element={<DeletionRequests />} />
