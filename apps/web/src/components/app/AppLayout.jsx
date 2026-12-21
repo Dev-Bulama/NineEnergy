@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, ShieldCheck, LogOut, ChevronDown, Shield } from 'lucide-react';
+import { LayoutDashboard, Wallet, ShieldCheck, LogOut, ChevronDown, Shield } from 'lucide-react';
 import { useAuth } from '../../lib/auth.jsx';
 import { cn } from '../../lib/cn.js';
 
 const NAV = [
   { to: '/app', end: true, label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/app/wallet', label: 'Wallet', icon: Wallet },
   { to: '/app/settings/security', label: 'Security', icon: ShieldCheck },
 ];
 
@@ -50,7 +51,7 @@ export default function AppLayout() {
                 }
               >
                 <Icon className="h-4 w-4" aria-hidden />
-                <span className="hidden sm:inline">{label}</span>
+                <span className="sr-only sm:not-sr-only">{label}</span>
               </NavLink>
             ))}
             {user.isStaff && (
@@ -59,7 +60,7 @@ export default function AppLayout() {
                 className="flex items-center gap-2 rounded-full px-4 py-2 font-heading text-[15px] font-medium text-white hover:bg-white/5"
               >
                 <Shield className="h-4 w-4" aria-hidden />
-                <span className="hidden sm:inline">Admin</span>
+                <span className="sr-only sm:not-sr-only">Admin</span>
               </NavLink>
             )}
           </nav>
@@ -68,14 +69,17 @@ export default function AppLayout() {
               type="button"
               aria-haspopup="menu"
               aria-expanded={open}
-              aria-label={`Account menu for ${user.firstName}`}
               onClick={() => setOpen((o) => !o)}
               className="flex items-center gap-2 rounded-full border border-line py-1.5 pl-1.5 pr-3 hover:border-line-strong"
             >
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-primary font-heading text-sm font-bold text-black">
+              <span
+                aria-hidden
+                className="grid h-8 w-8 place-items-center rounded-full bg-primary font-heading text-sm font-bold text-black"
+              >
                 {initials}
               </span>
-              <span className="hidden text-[15px] sm:inline">{user.firstName}</span>
+              <span className="sr-only">Account menu for </span>
+              <span className="sr-only text-[15px] sm:not-sr-only">{user.firstName}</span>
               <ChevronDown className="h-4 w-4 text-muted" aria-hidden />
             </button>
             {open && (

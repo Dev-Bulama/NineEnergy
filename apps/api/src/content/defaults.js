@@ -17,6 +17,29 @@ export const DEFAULT_SETTINGS = [
   { key: 'auth.requirePhoneVerification', value: true, is_public: true },
   { key: 'auth.staffRequire2fa', value: true, is_public: false },
   { key: 'auth.captchaAfterFailures', value: 3, is_public: false },
+  // Wallet funding (admin-editable; see docs/stages/STAGE-04.md — confirm before go-live).
+  // Fee rules mirror Paystack's published local pricing; bearer 'customer' grosses up so the
+  // platform is neutral, 'platform' absorbs gateway fees.
+  { key: 'wallet.feeBearer', value: 'customer', is_public: true },
+  {
+    key: 'wallet.fees',
+    is_public: true,
+    value: {
+      checkout: { bps: 150, flat: 10000, flatFrom: 250000, cap: 200000 },
+      virtual_account: { bps: 100, flat: 0, flatFrom: 0, cap: 30000 },
+    },
+  },
+  { key: 'wallet.limits', value: { minFunding: 10000, maxFunding: 50000000 }, is_public: true },
+  {
+    key: 'wallet.virtualAccounts',
+    value: { enabled: true, preferredBank: 'wema-bank' },
+    is_public: true,
+  },
+  {
+    key: 'payments.webhookIpAllowlist',
+    value: ['52.31.139.75', '52.49.173.169', '52.214.14.220'],
+    is_public: false,
+  },
   {
     key: 'site.contact',
     is_public: true,
