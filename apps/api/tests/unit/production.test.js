@@ -12,6 +12,7 @@ const prodEnv = {
   JWT_ACCESS_SECRET: secret,
   JWT_REFRESH_SECRET: secret,
   COOKIE_SECRET: secret,
+  CRON_SECRET: secret,
   LOG_LEVEL: 'silent',
 };
 

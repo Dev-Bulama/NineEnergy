@@ -74,6 +74,7 @@ const SECRET_KEYS = [
   'JWT_ACCESS_SECRET',
   'JWT_REFRESH_SECRET',
   'COOKIE_SECRET',
+  'CRON_SECRET',
 ];
 if (e.NODE_ENV === 'production') {
   const missing = SECRET_KEYS.filter((k) => !e[k] || e[k].length < 32);
