@@ -37,6 +37,13 @@ const schema = z.object({
   JWT_REFRESH_SECRET: z.string().optional(),
   COOKIE_SECRET: z.string().optional(),
   CRON_SECRET: z.string().optional(),
+  VTPASS_ENV: z.enum(['sandbox', 'live']).default('sandbox'),
+  VTPASS_BASE_URL: blankAsUndefined(z.string().url().optional()),
+  VTPASS_API_KEY: blankAsUndefined(z.string().optional()),
+  VTPASS_PUBLIC_KEY: blankAsUndefined(z.string().optional()),
+  VTPASS_SECRET_KEY: blankAsUndefined(z.string().optional()),
+  SCHEDULER: z.enum(['on', 'off']).default('on'), // in-process jobs; turn off if hPanel cron drives them
+  VTPASS_TIMEOUT_MS: z.coerce.number().int().positive().default(45_000),
   // Messaging. MAIL_DRIVER/SMS_DRIVER: smtp|termii in production; `capture` keeps messages in
   // memory for dev/test (exposed at /api/v1/dev/outbox, never in production).
   MAIL_DRIVER: blankAsUndefined(z.enum(['smtp', 'capture', 'log']).optional()),

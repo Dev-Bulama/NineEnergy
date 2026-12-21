@@ -30,6 +30,14 @@ export const DEFAULT_SETTINGS = [
     },
   },
   { key: 'wallet.limits', value: { minFunding: 10000, maxFunding: 50000000 }, is_public: true },
+  // Purchases (Stage 5). Placeholder values: confirm before go-live.
+  { key: 'purchases.limits', value: { maxPerTransaction: 50000000 }, is_public: true },
+  { key: 'vtpass.float', value: { floatWarningRatio: 1.2 }, is_public: false },
+  {
+    key: 'vtpass.sync',
+    value: { catalogue: 'daily', balanceEveryMinutes: 15, requery: true },
+    is_public: false,
+  },
   {
     key: 'wallet.virtualAccounts',
     value: { enabled: true, preferredBank: 'wema-bank' },

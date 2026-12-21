@@ -2,12 +2,14 @@ import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { db } from './db/knex.js';
 import { createApp } from './app.js';
+import { startScheduler } from './jobs/index.js';
 
 const app = createApp({ db });
 
 const server = app.listen(env.PORT, () => {
   logger.info(`The Nine Energy API listening on :${env.PORT} (${env.NODE_ENV})`);
 });
+if (env.SCHEDULER === 'on') startScheduler(db);
 
 async function shutdown(signal) {
   logger.info({ signal }, 'Shutting down');

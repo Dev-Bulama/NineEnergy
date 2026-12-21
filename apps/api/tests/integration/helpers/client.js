@@ -40,6 +40,7 @@ export function browser(app) {
     get: (url, opts) => send('get', url, undefined, opts),
     post: (url, body = {}, opts) => send('post', url, body, opts),
     put: (url, body = {}, opts) => send('put', url, body, opts),
+    patch: (url, body = {}, opts) => send('patch', url, body, opts),
     del: (url, opts) => send('delete', url, undefined, opts),
   };
 }

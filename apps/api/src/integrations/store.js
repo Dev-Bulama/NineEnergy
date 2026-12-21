@@ -5,6 +5,7 @@ import { env } from '../config/env.js';
 /** Secret field names per provider (encrypted at rest, masked when shown). */
 export const INTEGRATIONS = {
   paystack: { secrets: ['secretKey'], public: ['publicKey'] },
+  vtpass: { secrets: ['apiKey', 'publicKey', 'secretKey'], public: ['preset', 'baseUrl'] },
 };
 
 /** Env fallbacks so local dev/tests work before an admin saves keys. */
@@ -15,6 +16,20 @@ function envConfig(provider) {
       mode: env.PAYSTACK_SECRET_KEY.startsWith('sk_live_') ? 'live' : 'test',
       secrets: { secretKey: env.PAYSTACK_SECRET_KEY },
       public: { publicKey: env.PAYSTACK_PUBLIC_KEY },
+    };
+  }
+  if (provider === 'vtpass' && env.VTPASS_API_KEY) {
+    return {
+      enabled: true,
+      mode: env.VTPASS_ENV === 'live' ? 'live' : 'test',
+      secrets: {
+        apiKey: env.VTPASS_API_KEY,
+        publicKey: env.VTPASS_PUBLIC_KEY,
+        secretKey: env.VTPASS_SECRET_KEY,
+      },
+      public: env.VTPASS_BASE_URL
+        ? { preset: 'custom', baseUrl: env.VTPASS_BASE_URL }
+        : { preset: env.VTPASS_ENV },
     };
   }
   return null;
