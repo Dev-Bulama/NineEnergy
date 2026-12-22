@@ -264,6 +264,13 @@ export function cspAdditions(scripts) {
   };
   for (const s of scripts) {
     add('script', [...s.hashes, ...s.sources.script]);
+    // A provider's script almost always talks back to its own server: its frame, API calls,
+    // live-chat socket, styles, images and fonts. Allow that origin for those too, so a pasted
+    // widget works without the admin listing its own address.
+    for (const origin of s.sources.script) {
+      for (const dir of ['connect', 'frame', 'img', 'style', 'font', 'media']) add(dir, [origin]);
+      add('connect', [origin.replace(/^https:/, 'wss:')]);
+    }
     add('frame', s.sources.frame);
     add('img', s.sources.img);
     add('style', s.sources.style);
@@ -393,6 +400,44 @@ export async function updateScript(db, req, publicId, raw) {
     after: auditView(after),
   });
   return after;
+}
+
+/**
+ * Add one address from "Blocked recently" to a script's allowed domains (one click in the
+ * admin), and forget its blocked entries so the list shows what is still blocked.
+ */
+export async function allowAddress(db, req, publicId, raw) {
+  const row = await getRow(db, publicId);
+  const address = normaliseDomain(String(raw || ''));
+  if (!DOMAIN.test(address))
+    throw new HttpError(
+      422,
+      'VALIDATION_ERROR',
+      'Only https:// and wss:// addresses can be allowed. Ask the provider for a secure address.',
+      { fields: { address: 'Use an https:// or wss:// address' } },
+    );
+  const domains = parseJson(row.csp_domains, []);
+  if (!domains.includes(address)) {
+    if (domains.length >= MAX_DOMAINS)
+      throw new HttpError(
+        422,
+        'TOO_MANY_DOMAINS',
+        `A script can allow at most ${MAX_DOMAINS} addresses.`,
+      );
+    await db('site_scripts')
+      .where({ id: row.id })
+      .update({ csp_domains: JSON.stringify([...domains, address]), updated_by: req.user.id });
+    await changed(db);
+    await audit(db, req, {
+      action: 'script.allow',
+      entityType: 'script',
+      entityId: row.id,
+      before: { cspDomains: domains },
+      after: { cspDomains: [...domains, address] },
+    });
+  }
+  await db('csp_reports').where({ blocked: address }).del();
+  return getScript(db, publicId);
 }
 
 export async function setScriptEnabled(db, req, publicId, enabled) {

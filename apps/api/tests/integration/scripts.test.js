@@ -315,3 +315,66 @@ describe('chatbot and scripts', () => {
     expect((await admin.c.del(`${A}/admin/csp-reports`)).status).toBe(409);
   });
 });
+
+describe('one-line provider widgets (e.g. <script src=…/widget.js data-bot=…>)', () => {
+  const ZATAI =
+    '<script src="https://zatai.example.ng/widget.js" data-bot="01M9T7KTNK8R44G9VZB49TQCXH" async></script>';
+  let id;
+
+  it('lets the widget reach its own server: API, live-chat socket, frame, styles, images, fonts', async () => {
+    await db('site_scripts').del();
+    const res = await admin.c.post(`${A}/admin/scripts`, chatbot({ code: ZATAI, cspDomains: [] }));
+    expect(res.status).toBe(201);
+    id = res.body.id;
+    const page = await request(app).get('/');
+    expect(policy(page, 'script-src')).toContain('https://zatai.example.ng');
+    expect(policy(page, 'connect-src')).toContain('https://zatai.example.ng');
+    expect(policy(page, 'connect-src')).toContain('wss://zatai.example.ng');
+    for (const dir of ['frame-src', 'img-src', 'style-src', 'font-src', 'media-src'])
+      expect(policy(page, dir)).toContain('https://zatai.example.ng');
+    // …and nothing else.
+    expect(policy(page, 'connect-src')).not.toContain('other');
+  });
+
+  it('allows a blocked address in one step, audited, and drops it from the blocked list', async () => {
+    await request(app)
+      .post(`${A}/csp-report`)
+      .set('Content-Type', 'application/csp-report')
+      .send({
+        'csp-report': {
+          'document-uri': 'https://site.test/faqs',
+          'blocked-uri': 'https://api.zatai-cdn.example.ng/v1/socket',
+          'effective-directive': 'connect-src',
+        },
+      });
+    expect((await admin.c.get(`${A}/admin/scripts`)).body.reports.map((r) => r.blocked)).toContain(
+      'https://api.zatai-cdn.example.ng',
+    );
+
+    const res = await admin.c.post(`${A}/admin/scripts/${id}/allow`, {
+      address: 'https://api.zatai-cdn.example.ng',
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.cspDomains).toEqual(['https://api.zatai-cdn.example.ng']);
+    expect(await lastAudit('script.allow')).toBeTruthy();
+    expect((await admin.c.get(`${A}/admin/scripts`)).body.reports).toEqual([]);
+    expect(policy(await request(app).get('/'), 'connect-src')).toContain(
+      'https://api.zatai-cdn.example.ng',
+    );
+    // Again: no duplicate.
+    const again = await admin.c.post(`${A}/admin/scripts/${id}/allow`, {
+      address: 'https://api.zatai-cdn.example.ng/',
+    });
+    expect(again.body.cspDomains).toHaveLength(1);
+  });
+
+  it('refuses insecure or non-address entries, and non-super-admins', async () => {
+    for (const address of ['http://insecure.example.ng', 'inline', 'eval', 'data:'])
+      expect((await admin.c.post(`${A}/admin/scripts/${id}/allow`, { address })).status).toBe(422);
+    const support = await staff(['support']);
+    expect(
+      (await support.c.post(`${A}/admin/scripts/${id}/allow`, { address: 'https://a.example.ng' }))
+        .status,
+    ).toBe(403);
+  });
+});
