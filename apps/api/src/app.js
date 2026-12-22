@@ -29,6 +29,15 @@ import { platformGuards } from './middleware/platform.js';
 import { auditCoverage } from './middleware/auditCoverage.js';
 import { contentRouter } from './routes/content.js';
 import { adminCmsRouter } from './routes/adminCms.js';
+import { adminScriptsRouter } from './routes/adminScripts.js';
+import {
+  activeScripts,
+  scriptsForPath,
+  cspAdditions,
+  pageInjection,
+  recordReport,
+} from './content/scripts.js';
+import { scriptSurface } from '@nine/shared/scripts';
 import { devRouter } from './routes/dev.js';
 import { walletRouter } from './routes/wallet.js';
 import { adminWalletRouter } from './routes/adminWallet.js';
@@ -68,6 +77,29 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   // Admin › Content previews banners in an iframe of the app's own /preview/banner page; that
   // one page may be framed by this site, nothing else may be framed at all.
   const framedBySelf = (req) => req.path === '/preview/banner';
+
+  // Admin-added scripts (Stage 9): work out which run on this page before the security policy
+  // is written, so the policy allows exactly those and nothing more. Pages only (no file
+  // extension); API responses and files keep the base policy. Fails closed: no scripts.
+  const isPage = (req) =>
+    req.method === 'GET' &&
+    !req.path.startsWith(`${API_PREFIX}/`) &&
+    !req.path.startsWith('/internal/') &&
+    !/\.[a-z0-9]+$/i.test(req.path);
+  app.use(async (req, res, next) => {
+    res.locals.scripts = { list: [], here: [], csp: cspAdditions([]) };
+    if (isPage(req)) {
+      try {
+        const list = await activeScripts(db);
+        const here = scriptsForPath(list, req.path);
+        res.locals.scripts = { list, here, csp: cspAdditions(here) };
+      } catch (err) {
+        req.log?.warn({ err }, 'scripts unavailable');
+      }
+    }
+    next();
+  });
+  const extra = (dir) => (_req, res) => res.locals.scripts.csp[dir].join(' ');
   app.use(
     helmet({
       xFrameOptions: false,
@@ -75,14 +107,17 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
         useDefaults: true,
         directives: {
           'default-src': ["'self'"],
-          'img-src': ["'self'", 'data:', 'blob:'],
-          'font-src': ["'self'", 'data:'],
-          'script-src': ["'self'", ...turnstile],
-          'frame-src': ["'self'", ...turnstile],
-          'style-src': ["'self'", "'unsafe-inline'"],
-          'connect-src': ["'self'"],
+          'img-src': ["'self'", 'data:', 'blob:', extra('img')],
+          'font-src': ["'self'", 'data:', extra('font')],
+          'script-src': ["'self'", ...turnstile, extra('script')],
+          'frame-src': ["'self'", ...turnstile, extra('frame')],
+          'style-src': ["'self'", "'unsafe-inline'", extra('style')],
+          'connect-src': ["'self'", extra('connect')],
+          'media-src': ["'self'", extra('media')],
           'frame-ancestors': [(req) => (framedBySelf(req) ? "'self'" : "'none'")],
           'object-src': ["'none'"],
+          // Blocked loads are counted so Admin › Chatbot & scripts can show what a script needs.
+          'report-uri': [`${API_PREFIX}/csp-report`],
         },
       },
       hsts: env.isProd ? { maxAge: 31536000, includeSubDomains: true } : false,
@@ -132,6 +167,25 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
     },
   );
 
+  // Browsers report what the security policy blocked. Unauthenticated, so tightly limited.
+  app.post(
+    `${API_PREFIX}/csp-report`,
+    rateLimit({
+      windowMs: 60_000,
+      limit: env.isTest ? 10_000 : 60,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+    }),
+    express.json({
+      type: ['application/csp-report', 'application/reports+json', 'application/json'],
+      limit: '16kb',
+    }),
+    async (req, res) => {
+      await recordReport(db, req.body).catch((err) => req.log?.warn({ err }, 'csp report'));
+      res.status(204).end();
+    },
+  );
+
   // Service logos cached from VTpass.
   app.use('/media', express.static(MEDIA_DIR, { maxAge: '7d', fallthrough: false, index: false }));
 
@@ -175,6 +229,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(publicRouter({ db }));
   api.use(contentRouter({ db }));
   api.use(adminCmsRouter({ db }));
+  api.use(adminScriptsRouter({ db }));
   api.use(authRouter({ db, limits }));
   api.use(accountRouter({ db, limits }));
   api.use(adminRouter({ db }));
@@ -204,6 +259,23 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
       .send(await buildSitemap(db, env.APP_URL));
   });
 
+  // The chat page the mobile apps open (when the chatbot is switched on for it).
+  app.get('/chat-widget', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const { here } = res.locals.scripts;
+    if (!here.length)
+      return res
+        .status(404)
+        .type('html')
+        .send(chatPage('<p>Chat isn’t available right now.</p>', ''));
+    const at = (pos) =>
+      here
+        .filter((s) => s.position === pos)
+        .map((s) => s.code)
+        .join('\n');
+    res.type('html').send(chatPage('<p>The chat opens in a moment…</p>', at('body'), at('head')));
+  });
+
   // Serve the built web SPA (public site, /app, /admin) with client-side routing fallback.
   // Public routes get per-page <title>/description/OG tags injected server-side for SEO.
   const indexHtml = path.join(webDistDir, 'index.html');
@@ -218,11 +290,31 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
       if (req.path.startsWith('/api/') || req.path.startsWith('/internal/')) return next();
       const meta = await resolveMeta(db, req.path);
       res.setHeader('Cache-Control', 'no-cache');
-      res.type('html').send(render(meta));
+      const { list, here } = res.locals.scripts;
+      res.type('html').send(render(meta, pageInjection(list, here, scriptSurface(req.path))));
     });
   }
 
   app.use(notFound);
   app.use(errorHandler(logger));
   return app;
+}
+
+/** Minimal page hosting the chatbot for the mobile apps' WebView. */
+function chatPage(message, body, head = '') {
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Chat | The Nine Energy</title>
+    <style>html,body{margin:0;min-height:100%;background:#0a0a0a;color:#fff;font:16px/1.5 system-ui,sans-serif}main{padding:24px}h1{font-size:20px;margin:0 0 8px}</style>
+${head}
+  </head>
+  <body>
+    <main><h1>Chat with The Nine Energy</h1>${message}</main>
+${body}
+  </body>
+</html>`;
 }

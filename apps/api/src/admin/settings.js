@@ -205,7 +205,6 @@ export const SETTINGS = {
         scheduledPurchases: z.boolean(),
         promoCodes: z.boolean(),
         gasOil: z.boolean(),
-        chatbot: z.boolean(),
       })
       .strict(),
   },

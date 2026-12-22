@@ -76,7 +76,6 @@ const LABELS = {
   scheduledPurchases: 'Scheduled purchases',
   promoCodes: 'Promo codes',
   gasOil: 'Gas & oil orders',
-  chatbot: 'Live chat',
 };
 const HINTS = {
   bps: '100 = 1%. Capped at 10%.',

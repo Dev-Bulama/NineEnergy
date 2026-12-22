@@ -41,9 +41,9 @@ const PICK = {
   },
   mobile: {
     naira: '430000',
-    region: 'Live chat',
-    provider: 'chatbot',
-    secret: 'API key (optional)',
+    region: 'Captcha (Cloudflare Turnstile)',
+    provider: 'captcha',
+    secret: 'Secret key',
     setting: 'purchases.limits',
   },
 };

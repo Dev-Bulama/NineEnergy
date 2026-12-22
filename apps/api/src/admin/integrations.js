@@ -106,16 +106,6 @@ export const PROVIDERS = {
     description: 'Bot check on sign-up and after repeated failed sign-ins.',
     fields: [field('siteKey', 'Site key'), field('secretKey', 'Secret key', { secret: true })],
   },
-  chatbot: {
-    label: 'Live chat',
-    category: 'support',
-    description: 'Chat widget on the website and app (switched on in Stage 9).',
-    fields: [
-      field('provider', 'Provider', { placeholder: 'tawk, crisp…' }),
-      field('widgetId', 'Widget / property ID'),
-      field('apiKey', 'API key (optional)', { secret: true }),
-    ],
-  },
 };
 
 export async function listIntegrations(db) {
@@ -292,11 +282,6 @@ const CHECKS = {
     return codes.includes('invalid-input-secret')
       ? { ok: false, message: 'Cloudflare rejected the secret key.' }
       : { ok: true, message: 'Cloudflare accepted the secret key.' };
-  },
-  async chatbot(cfg) {
-    return cfg.public.provider && cfg.public.widgetId
-      ? { ok: true, message: 'Settings look complete. The widget goes live in Stage 9.' }
-      : { ok: false, message: 'Fill in the provider and widget ID.' };
   },
 };
 

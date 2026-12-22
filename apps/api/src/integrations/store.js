@@ -16,7 +16,6 @@ export const INTEGRATIONS = {
   // iOS push straight to APNs (token auth, .p8 key).
   apns: { secrets: ['privateKey'], public: ['keyId', 'teamId', 'bundleId'] },
   captcha: { secrets: ['secretKey'], public: ['provider', 'siteKey'] },
-  chatbot: { secrets: ['apiKey'], public: ['provider', 'widgetId'] },
 };
 
 /** Env fallbacks so local dev/tests work before an admin saves keys. */
