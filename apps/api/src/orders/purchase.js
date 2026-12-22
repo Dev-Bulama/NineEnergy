@@ -1,4 +1,5 @@
 import { normalizeNgPhone, formatNaira } from '@nine/shared';
+import { queueTransactionEvent } from '../reseller/webhooks.js';
 import { HttpError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { encrypt } from '../lib/crypto.js';
@@ -228,7 +229,13 @@ export async function createPurchase(
   db,
   user,
   input,
-  { idempotencyKey = null, channel = 'web', scheduledId = null, skipPin = false } = {},
+  {
+    idempotencyKey = null,
+    channel = 'web',
+    scheduledId = null,
+    skipPin = false,
+    clientReference = null,
+  } = {},
 ) {
   if (idempotencyKey) {
     const prior = await db('transactions')
@@ -284,6 +291,7 @@ export async function createPurchase(
         }),
         channel,
         idempotency_key: idempotencyKey,
+        client_reference: clientReference,
         // Safety net: if the process dies before calling VTpass, the requery job settles it.
         next_requery_at: new Date(Date.now() + UNKNOWN_REQUEST_GRACE_MS),
       });
@@ -535,6 +543,8 @@ export async function applyOutcome(
       transactionId,
     }).catch(() => {});
   if (notify.some((n) => n.kind === 'success')) await afterSuccess(db, transactionId);
+  // Resellers with a webhook hear about every settled order (success, failure or reversal).
+  if (notify.length) await queueTransactionEvent(db, transactionId);
   for (const n of notify)
     await sendOutcome(db, transactionId, n).catch((err) =>
       logger.warn({ err: err.message }, 'purchase notification failed'),

@@ -211,6 +211,16 @@ export const SETTINGS = {
       })
       .strict(),
   },
+  resellerApi: {
+    group: 'platform',
+    label: 'Reseller API',
+    schema: z
+      .object({
+        enabled: z.boolean(),
+        requestsPerMinute: z.number().int().min(10).max(1000),
+      })
+      .strict(),
+  },
   'support.sla': {
     group: 'platform',
     label: 'Support reply targets (hours)',

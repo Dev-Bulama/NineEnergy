@@ -29,6 +29,8 @@ export const DEFAULT_SETTINGS = [
   // Chat for the mobile apps (Stage 9): a chat page address set by the admin, and whether the
   // hosted /chat-widget page has a chatbot (kept in step by the scripts manager).
   { key: 'chat', value: { url: null, hosted: false }, is_public: true },
+  // Reseller API (Stage 11): on/off and requests per minute per key.
+  { key: 'resellerApi', value: { enabled: true, requestsPerMinute: 60 }, is_public: false },
   // Auth policy (admin-editable in Stage 7).
   { key: 'auth.lockout', value: { maxAttempts: 5, minutes: 15 }, is_public: false },
   { key: 'auth.pinLockout', value: { maxAttempts: 5, minutes: 30 }, is_public: false },

@@ -19,6 +19,11 @@ const STATIC_PAGES = {
     description:
       'Answers to common questions about wallets, payments, tokens, deliveries and security.',
   },
+  '/developers': {
+    title: 'Reseller API | The Nine Energy',
+    description:
+      'Sell airtime, data, electricity and TV from your own website or app with the Nine Energy reseller API.',
+  },
   '/contact': {
     title: 'Contact Us | The Nine Energy',
     description:
@@ -179,6 +184,7 @@ export async function buildSitemap(db, appUrl) {
     '/about',
     '/faqs',
     '/contact',
+    '/developers',
     '/terms',
     '/privacy',
     '/refund-policy',

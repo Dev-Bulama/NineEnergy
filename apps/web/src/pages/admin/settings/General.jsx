@@ -76,6 +76,8 @@ const LABELS = {
   scheduledPurchases: 'Scheduled purchases',
   promoCodes: 'Promo codes',
   gasOil: 'Gas & oil orders (coming soon)',
+  enabled: 'Switched on',
+  requestsPerMinute: 'Requests per minute, per key',
 };
 const HINTS = {
   bps: '100 = 1%. Capped at 10%.',

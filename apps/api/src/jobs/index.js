@@ -8,6 +8,7 @@ import { snapshotBalance } from '../vtpass/reconcile.js';
 import { syncCatalogue } from '../catalogue/importer.js';
 import { runDueSchedules, sendScheduleReminders } from '../orders/scheduled.js';
 import { runDueBroadcasts } from '../admin/broadcasts.js';
+import { deliverDue } from '../reseller/webhooks.js';
 import { runJob, lastRun, logJobError } from './runner.js';
 
 /** Jobs runnable by the in-process scheduler, hPanel Cron Jobs (/internal/cron/:job) or admins. */
@@ -32,6 +33,7 @@ export const JOBS = {
   'scheduled-purchases': (db) => runDueSchedules(db),
   'schedule-reminders': (db) => sendScheduleReminders(db),
   broadcasts: (db) => runDueBroadcasts(db),
+  'webhooks-out': (db) => deliverDue(db),
 };
 
 const MIN = 60_000;
@@ -55,6 +57,7 @@ export function startScheduler(db) {
         ['requery-transactions', sync.requery ? 0 : Infinity],
         ['scheduled-purchases', MIN],
         ['broadcasts', MIN],
+        ['webhooks-out', MIN],
         ['schedule-reminders', 30 * MIN],
         ['reconcile-fundings', 10 * MIN],
         ['vtpass-balance', (sync.balanceEveryMinutes || 15) * MIN],

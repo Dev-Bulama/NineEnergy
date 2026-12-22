@@ -76,4 +76,5 @@ export const transactionQuery = (db) =>
       's.image_path',
       'c.slug as category_slug',
       'v.name as variation_name',
+      'v.code as variation_code',
     );
