@@ -1,3 +1,4 @@
+import { clearSessionCookies } from './helpers/context.js';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { TOTP, Secret } from 'otpauth';
@@ -148,7 +149,7 @@ test.describe('customer account journey', () => {
     await dialog.getByRole('button', { name: 'I’ve saved them' }).click();
     await expect(page.locator('#two-factor').getByText('On', { exact: true })).toBeVisible();
 
-    await page.context().clearCookies();
+    await clearSessionCookies(page.context());
     await page.goto('/login');
     await signIn(page, u.email, u.password);
     await expect(page.getByRole('heading', { name: 'Two-step verification' })).toBeVisible();

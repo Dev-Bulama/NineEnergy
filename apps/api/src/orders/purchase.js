@@ -1,4 +1,5 @@
 import { normalizeNgPhone, formatNaira } from '@nine/shared';
+import { queueTransactionEvent } from '../reseller/webhooks.js';
 import { HttpError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { encrypt } from '../lib/crypto.js';
@@ -20,6 +21,7 @@ import {
 import { notify } from '../notifications/index.js';
 import { evaluatePromo } from '../promotions/promo.js';
 import { awardCashback, clawbackCashback } from '../promotions/cashback.js';
+import { awardPoints, reversePoints } from '../promotions/loyalty.js';
 import { maybeRewardReferral } from '../promotions/referrals.js';
 import { mirrorResponse } from '../vtpass/mirror.js';
 
@@ -68,7 +70,7 @@ export async function verifyBeneficiary(db, user, { service: code, beneficiary, 
 
 // ── Building and validating an order ──────────────────────────────────────────────────
 
-function toLocalPhone(input) {
+export function toLocalPhone(input) {
   const e164 = normalizeNgPhone(input || '');
   return e164 ? `0${e164.slice(4)}` : null;
 }
@@ -228,7 +230,14 @@ export async function createPurchase(
   db,
   user,
   input,
-  { idempotencyKey = null, channel = 'web', scheduledId = null, skipPin = false } = {},
+  {
+    idempotencyKey = null,
+    channel = 'web',
+    scheduledId = null,
+    skipPin = false,
+    clientReference = null,
+    bulkBatchId = null,
+  } = {},
 ) {
   if (idempotencyKey) {
     const prior = await db('transactions')
@@ -284,6 +293,8 @@ export async function createPurchase(
         }),
         channel,
         idempotency_key: idempotencyKey,
+        client_reference: clientReference,
+        bulk_batch_id: bulkBatchId,
         // Safety net: if the process dies before calling VTpass, the requery job settles it.
         next_requery_at: new Date(Date.now() + UNKNOWN_REQUEST_GRACE_MS),
       });
@@ -502,6 +513,7 @@ export async function applyOutcome(
         ]),
       });
       await clawbackCashback(trx, t, ids.wallet);
+      await reversePoints(trx, t);
       await trx('promo_redemptions').where({ transaction_id: t.id }).update({ status: 'released' });
       await trx('transactions')
         .where({ id: t.id })
@@ -535,6 +547,8 @@ export async function applyOutcome(
       transactionId,
     }).catch(() => {});
   if (notify.some((n) => n.kind === 'success')) await afterSuccess(db, transactionId);
+  // Resellers with a webhook hear about every settled order (success, failure or reversal).
+  if (notify.length) await queueTransactionEvent(db, transactionId);
   for (const n of notify)
     await sendOutcome(db, transactionId, n).catch((err) =>
       logger.warn({ err: err.message }, 'purchase notification failed'),
@@ -546,6 +560,7 @@ export async function applyOutcome(
 async function afterSuccess(db, transactionId) {
   try {
     await awardCashback(db, transactionId);
+    await awardPoints(db, transactionId);
     const t = await db('transactions').where({ id: transactionId }).first('user_id', 'total');
     await maybeRewardReferral(db, t.user_id, 'first_purchase', Number(t.total));
   } catch (err) {
@@ -610,6 +625,8 @@ async function sendOutcome(db, transactionId, n) {
     amount: formatNaira(Number(t.total)),
     reference: t.reference,
   };
+  // Bulk orders get one summary when the batch finishes, not a message per row.
+  if (t.channel === 'bulk') return;
   const link = `/app/transactions/${t.reference}`;
   if (n.kind === 'success') {
     await notify(

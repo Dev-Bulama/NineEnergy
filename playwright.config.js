@@ -14,7 +14,29 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: BASE_URL, trace: 'off', screenshot: 'only-on-failure' },
+  use: {
+    baseURL: BASE_URL,
+    trace: 'off',
+    screenshot: 'only-on-failure',
+    // Visitors have already answered the cookie banner (tests/e2e/extras.spec.js covers it),
+    // and the service worker stays out of the way except in the PWA test.
+    storageState: {
+      cookies: [
+        {
+          name: 'nine_consent',
+          value: 'essential',
+          domain: new URL(BASE_URL).hostname,
+          path: '/',
+          expires: -1,
+          httpOnly: false,
+          secure: false,
+          sameSite: 'Lax',
+        },
+      ],
+      origins: [],
+    },
+    serviceWorkers: 'block',
+  },
   projects: [
     { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
     { name: 'tablet', use: { viewport: { width: 768, height: 1024 } } },

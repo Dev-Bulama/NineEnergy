@@ -30,12 +30,19 @@ import { auditCoverage } from './middleware/auditCoverage.js';
 import { contentRouter } from './routes/content.js';
 import { adminCmsRouter } from './routes/adminCms.js';
 import { adminScriptsRouter } from './routes/adminScripts.js';
+import { resellerRouter } from './routes/reseller.js';
+import { developerRouter } from './routes/developer.js';
+import { loyaltyRouter } from './routes/loyalty.js';
+import { adminResellersRouter } from './routes/adminResellers.js';
+import { bulkRouter } from './routes/bulk.js';
 import { gasOilRouter } from './routes/gasOil.js';
 import {
   activeScripts,
   scriptsForPath,
   cspAdditions,
   pageInjection,
+  needsConsent,
+  hasConsent,
   recordReport,
 } from './content/scripts.js';
 import { scriptSurface } from '@nine/shared/scripts';
@@ -91,9 +98,16 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
     res.locals.scripts = { list: [], here: [], csp: cspAdditions([]) };
     if (isPage(req)) {
       try {
-        const list = await activeScripts(db);
+        const all = await activeScripts(db);
+        // Analytics and other tracking scripts wait for cookie consent (NDPA); chat stays.
+        const list = all.filter((s) => !needsConsent(s) || hasConsent(req));
         const here = scriptsForPath(list, req.path);
-        res.locals.scripts = { list, here, csp: cspAdditions(here) };
+        res.locals.scripts = {
+          list,
+          here,
+          csp: cspAdditions(here),
+          consent: all.some(needsConsent),
+        };
       } catch (err) {
         req.log?.warn({ err }, 'scripts unavailable');
       }
@@ -232,6 +246,10 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(adminCmsRouter({ db }));
   api.use(adminScriptsRouter({ db }));
   api.use(gasOilRouter({ db }));
+  api.use(resellerRouter({ db }));
+  api.use(developerRouter({ db }));
+  api.use(loyaltyRouter({ db }));
+  api.use(adminResellersRouter({ db }));
   api.use(authRouter({ db, limits }));
   api.use(accountRouter({ db, limits }));
   api.use(adminRouter({ db }));
@@ -243,6 +261,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(walletRouter({ db, limits }));
   api.use(adminWalletRouter({ db }));
   api.use(purchasesRouter({ db, limits }));
+  api.use(bulkRouter({ db, limits }));
   api.use(adminVtpassRouter({ db }));
   api.use(adminReportsRouter({ db }));
   api.use(adminSystemRouter({ db }));
@@ -287,13 +306,25 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
       '/assets',
       express.static(path.join(webDistDir, 'assets'), { immutable: true, maxAge: '1y' }),
     );
-    app.use(express.static(webDistDir, { index: false, maxAge: '1h' }));
+    app.use(
+      express.static(webDistDir, {
+        index: false,
+        maxAge: '1h',
+        // The service worker and manifest must update as soon as a release ships.
+        setHeaders: (res, file) => {
+          if (/[/\\](sw\.js|manifest\.webmanifest|offline\.html)$/.test(file))
+            res.setHeader('Cache-Control', 'no-cache');
+        },
+      }),
+    );
     app.get('/{*splat}', async (req, res, next) => {
       if (req.path.startsWith('/api/') || req.path.startsWith('/internal/')) return next();
       const meta = await resolveMeta(db, req.path);
       res.setHeader('Cache-Control', 'no-cache');
-      const { list, here } = res.locals.scripts;
-      res.type('html').send(render(meta, pageInjection(list, here, scriptSurface(req.path))));
+      const { list, here, consent } = res.locals.scripts;
+      res
+        .type('html')
+        .send(render(meta, pageInjection(list, here, scriptSurface(req.path), { consent })));
     });
   }
 

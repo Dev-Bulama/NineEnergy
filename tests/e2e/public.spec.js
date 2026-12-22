@@ -113,7 +113,8 @@ test.describe('SEO', () => {
     expect(about).toContain('<title>About Us | The Nine Energy</title>');
     expect(about).toContain('name="description"');
     expect(about).toContain('property="og:image"');
-    expect(about).toContain('application/ld+json');
+    const home = await (await request.get('/')).text();
+    expect(home).toContain('"@type":"Organization"');
     const sitemap = await (await request.get('/sitemap.xml')).text();
     expect(sitemap).toContain('/services/electricity</loc>');
   });

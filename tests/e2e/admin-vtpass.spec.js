@@ -1,3 +1,4 @@
+import { clearSessionCookies } from './helpers/context.js';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { createStaff, createCustomer, db } from './helpers/db.js';
@@ -164,7 +165,7 @@ test.describe('admin: VTpass', () => {
     await noSerious(page);
 
     // Checker: finance staff B approves. The customer is credited once.
-    await page.context().clearCookies();
+    await clearSessionCookies(page.context());
     const checker = await createStaff(['finance']);
     await adminSignIn(page, checker, '/admin/vtpass/reconciliation');
     await page.getByRole('tab', { name: /Refund approvals/ }).click();

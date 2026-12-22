@@ -19,6 +19,12 @@ export async function adminSignIn(page, staff, next = '/admin') {
 
 /** No horizontal scroll and no serious/critical axe violations (toasts excluded). */
 export async function qualityGates(page) {
+  // Colours are only meaningful once fades and slide-ins have finished.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((a) => a.effect?.getTiming().iterations === Infinity || a.playState !== 'running'),
+  );
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

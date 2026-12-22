@@ -266,8 +266,19 @@ export async function down(knex) {
   await knex.raw(
     "ALTER TABLE transactions MODIFY channel ENUM('web','ios','android','api','admin') NOT NULL DEFAULT 'web'",
   );
+  // Any row of a type this migration added (or a later one did) keeps the wider enum.
   const [{ n }] = await knex('ledger_transactions')
-    .whereIn('type', ['cashback', 'cashback_reversal', 'referral'])
+    .whereNotIn('type', [
+      'funding',
+      'purchase',
+      'refund',
+      'manual_credit',
+      'manual_debit',
+      'reversal',
+      'bonus',
+      'fee',
+      'settlement',
+    ])
     .count({ n: '*' });
   if (Number(n) === 0)
     await knex.raw(

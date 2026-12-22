@@ -14,6 +14,8 @@ import { ToastProvider } from './components/ui/index.js';
 import { seedInitialData } from './lib/initialData.js';
 import { AuthProvider } from './lib/auth.jsx';
 import { ScriptBoundary } from './lib/scripts.jsx';
+import { I18nProvider } from './lib/i18n.jsx';
+import CookieConsent from './components/CookieConsent.jsx';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } },
@@ -24,14 +26,24 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AuthProvider>
-          <ToastProvider>
-            <ScriptBoundary>
-              <App />
-            </ScriptBoundary>
-          </ToastProvider>
-        </AuthProvider>
+        <I18nProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <ScriptBoundary>
+                <App />
+                <CookieConsent />
+              </ScriptBoundary>
+            </ToastProvider>
+          </AuthProvider>
+        </I18nProvider>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// Installable app: cache build files and show an offline page (see public/sw.js).
+if (import.meta.env.MODE !== 'development' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}

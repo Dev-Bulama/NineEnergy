@@ -7,6 +7,7 @@ const TABS = [
   ['verification', 'Verification & limits'],
   ['notifications', 'Notifications'],
   ['beneficiaries', 'Saved numbers'],
+  ['developers', 'Developers'],
 ];
 
 /** Settings sections share one tab row; each page has its own heading. */

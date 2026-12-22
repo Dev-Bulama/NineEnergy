@@ -1,3 +1,4 @@
+import { newContext } from './helpers/context.js';
 import { test, expect } from '@playwright/test';
 import sharp from 'sharp';
 import { createCustomer, createStaff, db } from './helpers/db.js';
@@ -67,7 +68,7 @@ test.describe('content engine', () => {
     const customer = await createCustomer();
     const staff = await createStaff(['content_manager']);
 
-    const admin = await (await browser.newContext()).newPage();
+    const admin = await (await newContext(browser)).newPage();
     await adminSignIn(admin, staff, '/admin/content');
     await expect(admin.getByRole('heading', { name: 'Content', exact: true })).toBeVisible();
     await gates(admin);
@@ -110,13 +111,13 @@ test.describe('content engine', () => {
 
     // Another customer doesn't get it…
     const other = await createCustomer();
-    const otherPage = await (await browser.newContext()).newPage();
+    const otherPage = await (await newContext(browser)).newPage();
     await signIn(otherPage, other);
     await expect(otherPage.getByRole('heading', { name: /^Welcome, / })).toBeVisible();
     await expect(otherPage.getByRole('dialog', { name: `Data deal ${tag}` })).toHaveCount(0);
 
     // …the targeted one does, and the view and the dismissal are recorded.
-    const page = await (await browser.newContext()).newPage();
+    const page = await (await newContext(browser)).newPage();
     await signIn(page, customer);
     const dialog = page.getByRole('dialog', { name: `Data deal ${tag}` });
     await expect(dialog).toBeVisible();
@@ -156,7 +157,7 @@ test.describe('content engine', () => {
     const tag = `${info.project.name}-${Date.now() % 1e6}`;
     const customer = await createCustomer({ balance: 500_000 });
     const staff = await createStaff(['content_manager']);
-    const admin = await (await browser.newContext()).newPage();
+    const admin = await (await newContext(browser)).newPage();
     await adminSignIn(admin, staff, '/admin/content');
 
     const up = await admin.evaluate(
@@ -231,7 +232,7 @@ test.describe('content engine', () => {
     ]);
     expect(results.map((r) => r.status)).toEqual([201, 201, 201, 201, 201]);
 
-    const page = await (await browser.newContext()).newPage();
+    const page = await (await newContext(browser)).newPage();
     await page.goto('/');
     const carousel = page.getByRole('region', { name: 'Promotions' });
     await expect(carousel).toBeVisible();
@@ -277,7 +278,7 @@ test.describe('content engine', () => {
   }, info) => {
     const tag = `${info.project.name}-${Date.now() % 1e6}`;
     const staff = await createStaff(['content_manager']);
-    const admin = await (await browser.newContext()).newPage();
+    const admin = await (await newContext(browser)).newPage();
     await adminSignIn(admin, staff, '/admin/content/site');
     await expect(admin.getByRole('heading', { name: 'Hero (top of the page)' })).toBeVisible();
     await admin.getByLabel('Subtitle').fill('Edited, not saved');
@@ -304,7 +305,7 @@ test.describe('content engine', () => {
     await expect(admin.getByText(`Can I pay with USSD? ${tag}`)).toBeVisible();
     await gates(admin);
 
-    const visitor = await (await browser.newContext()).newPage();
+    const visitor = await (await newContext(browser)).newPage();
     await visitor.goto('/faqs');
     await expect(visitor.getByText(`Can I pay with USSD? ${tag}`)).toBeVisible();
 

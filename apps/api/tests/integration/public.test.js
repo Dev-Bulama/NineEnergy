@@ -130,6 +130,32 @@ describe('SEO', () => {
     expect(res.text).not.toContain('<!--seo:start-->');
   });
 
+  it('describes the organisation to search engines on the home page, with absolute URLs', async () => {
+    const home = await request(app).get('/');
+    const m = home.text.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    expect(m).toBeTruthy();
+    const [org, site] = JSON.parse(m[1]);
+    expect(org).toMatchObject({
+      '@type': 'Organization',
+      name: 'The Nine Energy',
+      url: 'http://localhost:5173/',
+    });
+    expect(org.logo).toBe('http://localhost:5173/brand/icon-512.png');
+    expect(site['@type']).toBe('WebSite');
+    expect((await request(app).get('/services/electricity')).text).not.toContain('ld+json');
+  });
+
+  it('serves the app manifest and service worker without long caching', async () => {
+    fs.writeFileSync(path.join(distDir, 'sw.js'), '// sw');
+    fs.writeFileSync(path.join(distDir, 'manifest.webmanifest'), '{}');
+    const sw = await request(app).get('/sw.js');
+    expect(sw.status).toBe(200);
+    expect(sw.headers['cache-control']).toBe('no-cache');
+    expect((await request(app).get('/manifest.webmanifest')).headers['cache-control']).toBe(
+      'no-cache',
+    );
+  });
+
   it('embeds first-render data for public pages but not for private areas', async () => {
     const home = await request(app).get('/');
     const m = home.text.match(

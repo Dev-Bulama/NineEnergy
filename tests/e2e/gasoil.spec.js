@@ -1,3 +1,4 @@
+import { newContext } from './helpers/context.js';
 import { test, expect } from '@playwright/test';
 import { createCustomer, createStaff, db } from './helpers/db.js';
 import { adminSignIn, qualityGates } from './helpers/admin.js';
@@ -12,7 +13,7 @@ test('visitors and customers ask to hear about gas & oil, and Operations sees th
   const email = `soon.${tag}@example.com`;
 
   // Visitor: the landing card and the service page say "Coming soon".
-  const visitor = await (await browser.newContext()).newPage();
+  const visitor = await (await newContext(browser)).newPage();
   await visitor.goto('/');
   const services = visitor.getByRole('region', { name: 'Services' });
   await expect(
@@ -39,7 +40,7 @@ test('visitors and customers ask to hear about gas & oil, and Operations sees th
 
   // Customer: Pay bills has a "Coming soon" section; joining is one tap and remembered.
   const customer = await createCustomer();
-  const page = await (await browser.newContext()).newPage();
+  const page = await (await newContext(browser)).newPage();
   await page.goto('/login?next=%2Fapp%2Fservices');
   await page.getByLabel('Email or phone number').fill(customer.email);
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(customer.password);
@@ -60,7 +61,7 @@ test('visitors and customers ask to hear about gas & oil, and Operations sees th
 
   // Operations: Admin › Gas & oil lists both, and exports them.
   const ops = await createStaff(['operations']);
-  const admin = await (await browser.newContext()).newPage();
+  const admin = await (await newContext(browser)).newPage();
   await adminSignIn(admin, ops, '/admin/gas-oil');
   await expect(admin.getByRole('heading', { name: 'Gas & oil', level: 1 })).toBeVisible();
   await expect(admin.getByText(email).locator('visible=true').first()).toBeVisible();

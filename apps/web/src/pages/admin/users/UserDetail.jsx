@@ -42,6 +42,7 @@ import { useSubmit } from '../../../lib/useSubmit.js';
 import { useDocumentMeta } from '../../../lib/useDocumentTitle.js';
 import { cn } from '../../../lib/cn.js';
 import { initials } from './UsersList.jsx';
+import UserDeveloper from './UserDeveloper.jsx';
 
 const ROLE_LABEL = {
   super_admin: 'Super Admin',
@@ -354,6 +355,7 @@ export default function UserDetail() {
             can('wallet.read') && { value: 'wallet', label: 'Wallet ledger' },
             { value: 'kyc', label: 'KYC' },
             { value: 'logins', label: 'Sign-ins' },
+            u.tier !== 'customer' && { value: 'api', label: 'API' },
           ].filter(Boolean)}
         />
         <Card padded={false} className="p-4" role="tabpanel">
@@ -361,6 +363,7 @@ export default function UserDetail() {
           {tab === 'wallet' && <UserLedger id={id} />}
           {tab === 'kyc' && <UserKyc user={u} />}
           {tab === 'logins' && <UserLogins user={u} />}
+          {tab === 'api' && <UserDeveloper id={id} />}
         </Card>
       </div>
 

@@ -19,6 +19,11 @@ const STATIC_PAGES = {
     description:
       'Answers to common questions about wallets, payments, tokens, deliveries and security.',
   },
+  '/developers': {
+    title: 'Reseller API | The Nine Energy',
+    description:
+      'Sell airtime, data, electricity and TV from your own website or app with the Nine Energy reseller API.',
+  },
   '/contact': {
     title: 'Contact Us | The Nine Energy',
     description:
@@ -115,6 +120,28 @@ export async function resolveMeta(db, pathname) {
 }
 
 /** Load index.html (re-read on change) and return a renderer that injects per-route meta. */
+/** schema.org markup for the home page: who we are and where to search. Absolute URLs only. */
+export function structuredData(base) {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: 'The Nine Energy',
+      url: `${base}/`,
+      logo: `${base}/brand/icon-512.png`,
+      slogan: 'Oil • Gas • Electricity',
+      areaServed: { '@type': 'Country', name: 'Nigeria' },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'The Nine Energy',
+      url: `${base}/`,
+      inLanguage: 'en-NG',
+    },
+  ];
+}
+
 export function createHtmlRenderer(indexHtmlPath, { appUrl }) {
   const base = baseUrl(appUrl);
   let template = '';
@@ -149,6 +176,9 @@ export function createHtmlRenderer(indexHtmlPath, { appUrl }) {
       meta.preloadImage
         ? `<link rel="preload" as="image" href="${esc(meta.preloadImage)}" fetchpriority="high" />`
         : '',
+      meta.path === '/'
+        ? `<script type="application/ld+json">${safeJson(structuredData(base))}</script>`
+        : '',
     ]
       .filter(Boolean)
       .join('\n    ');
@@ -179,6 +209,7 @@ export async function buildSitemap(db, appUrl) {
     '/about',
     '/faqs',
     '/contact',
+    '/developers',
     '/terms',
     '/privacy',
     '/refund-policy',

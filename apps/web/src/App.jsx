@@ -47,12 +47,15 @@ const Profile = lazy(() => import('./pages/app/settings/Profile.jsx'));
 const Verification = lazy(() => import('./pages/app/settings/Verification.jsx'));
 const NotificationPrefs = lazy(() => import('./pages/app/settings/NotificationPrefs.jsx'));
 const Beneficiaries = lazy(() => import('./pages/app/settings/Beneficiaries.jsx'));
+const Developers = lazy(() => import('./pages/app/settings/Developers.jsx'));
+const ApiDocs = lazy(() => import('./pages/public/ApiDocs.jsx'));
 const AdminGate = lazy(() => import('./components/admin/AdminGate.jsx'));
 const AdminHome = lazy(() => import('./pages/admin/AdminHome.jsx'));
 const UsersList = lazy(() => import('./pages/admin/users/UsersList.jsx'));
 const UserDetail = lazy(() => import('./pages/admin/users/UserDetail.jsx'));
 const KycReview = lazy(() => import('./pages/admin/users/KycReview.jsx'));
 const DeletionRequests = lazy(() => import('./pages/admin/users/DeletionRequests.jsx'));
+const TierRequests = lazy(() => import('./pages/admin/users/TierRequests.jsx'));
 const ViewAsUser = lazy(() => import('./pages/admin/users/ViewAsUser.jsx'));
 const TransactionsList = lazy(() => import('./pages/admin/transactions/TransactionsList.jsx'));
 const AdminTransactionDetail = lazy(
@@ -71,6 +74,9 @@ const IntegrationsSettings = lazy(() => import('./pages/admin/settings/Integrati
 const RolesSettings = lazy(() => import('./pages/admin/settings/Roles.jsx'));
 const ScriptsSettings = lazy(() => import('./pages/admin/settings/Scripts.jsx'));
 const ComingSoon = lazy(() => import('./pages/app/ComingSoon.jsx'));
+const Bulk = lazy(() => import('./pages/app/Bulk.jsx'));
+const Rewards = lazy(() => import('./pages/app/Rewards.jsx'));
+const BulkBatch = lazy(() => import('./pages/app/BulkBatch.jsx'));
 const AdminGasOil = lazy(() => import('./pages/admin/GasOil.jsx'));
 const AdminSystem = lazy(() => import('./pages/admin/system/System.jsx'));
 const AdminContent = lazy(() => import('./pages/admin/content/Content.jsx'));
@@ -106,6 +112,7 @@ export default function App() {
           <Route path="refund-policy" element={<CmsPage slug="refund-policy" />} />
           <Route path="faqs" element={<Faqs />} />
           <Route path="contact" element={<Contact />} />
+          <Route path="developers" element={<ApiDocs />} />
           <Route path="*" element={<NotFound />} />
         </Route>
 
@@ -131,6 +138,9 @@ export default function App() {
               <Route path="services" element={<AppServices />} />
               <Route path="buy/:category" element={<Buy />} />
               <Route path="soon/:product" element={<ComingSoon />} />
+              <Route path="bulk" element={<Bulk />} />
+              <Route path="rewards" element={<Rewards />} />
+              <Route path="bulk/:id" element={<BulkBatch />} />
               <Route path="transactions" element={<Transactions />} />
               <Route path="transactions/:reference" element={<TransactionDetail />} />
               <Route path="notifications" element={<Notifications />} />
@@ -146,6 +156,7 @@ export default function App() {
                 <Route path="verification" element={<Verification />} />
                 <Route path="notifications" element={<NotificationPrefs />} />
                 <Route path="beneficiaries" element={<Beneficiaries />} />
+                <Route path="developers" element={<Developers />} />
               </Route>
             </Route>
           </Route>
@@ -182,6 +193,7 @@ export default function App() {
               <Route path="users" element={<UsersList />} />
               <Route path="users/kyc" element={<KycReview />} />
               <Route path="users/deletions" element={<DeletionRequests />} />
+              <Route path="users/upgrades" element={<TierRequests />} />
               <Route path="users/:id" element={<UserDetail />} />
               <Route path="users/:id/view-as" element={<ViewAsUser />} />
               <Route path="vtpass" element={<VtpassLayout />}>

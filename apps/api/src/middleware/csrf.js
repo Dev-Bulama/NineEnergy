@@ -21,6 +21,8 @@ export function csrfProtection() {
       return next(new HttpError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Send JSON.'));
     }
     const bearer = (req.get('authorization') || '').startsWith('Bearer ');
+    // The reseller API authenticates only with X-API-Key and ignores cookies entirely.
+    if (req.path.startsWith('/reseller/') && req.get('x-api-key')) return next();
     const cookieAuth = req.cookies?.[COOKIES.access] || req.cookies?.[COOKIES.refresh];
     if (bearer || !cookieAuth) return next();
     const cookie = req.cookies?.[COOKIES.csrf];

@@ -254,14 +254,20 @@ export function cspAdditions(scripts) {
   return out;
 }
 
+/** Analytics and "other" scripts may set tracking cookies, so they need consent (NDPA). */
+export const needsConsent = (s) => s.kind !== 'chatbot';
+export const hasConsent = (req) =>
+  /(?:^|;\s*)nine_consent=all(?:;|$)/.test(req.headers.cookie || '');
+
 /** The HTML to put in <head> and before </body>, plus the note the web app reads. */
-export function pageInjection(list, scripts, surface) {
-  if (!list.length) return { head: '', body: '' };
+export function pageInjection(list, scripts, surface, { consent = false } = {}) {
+  if (!list.length && !consent) return { head: '', body: '' };
   const fp = Object.fromEntries(SCRIPT_SURFACES.map((s) => [s, fingerprint(scriptsFor(list, s))]));
   const note = JSON.stringify({
     doc: surface,
     fp,
     chat: scripts.some((s) => s.kind === 'chatbot'),
+    consent, // some scripts wait for cookie consent: the banner reloads after a choice
   }).replace(/"/g, '&quot;');
   const at = (pos) =>
     scripts
