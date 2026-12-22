@@ -1,3 +1,5 @@
+import { chatUrlFrom } from '../content/scripts.js';
+
 /** Shape of GET /bootstrap (also embedded in HTML for the first render). */
 export function bootstrapPayload(settings) {
   return {
@@ -8,6 +10,8 @@ export function bootstrapPayload(settings) {
       : '',
     features: settings.features ?? {},
     minAppVersion: settings['app.minVersion'] ?? {},
+    // Where the apps' chat button goes (null: the Contact/Support screens instead).
+    chat: { url: chatUrlFrom(settings.chat) },
     site: {
       name: settings['site.name'],
       tagline: settings['site.tagline'],

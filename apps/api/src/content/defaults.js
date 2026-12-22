@@ -20,12 +20,15 @@ export const DEFAULT_SETTINGS = [
   // Mobile apps older than this are asked to update (426 from the API). Stage 13 apps send
   // X-App-Platform and X-App-Version.
   { key: 'app.minVersion', value: { ios: '1.0.0', android: '1.0.0' }, is_public: true },
-  // Feature switches. gasOil and chatbot go live in later stages.
+  // Feature switches. Gas & oil goes live in a later stage.
   {
     key: 'features',
-    value: { scheduledPurchases: true, promoCodes: true, gasOil: false, chatbot: false },
+    value: { scheduledPurchases: true, promoCodes: true, gasOil: false },
     is_public: true,
   },
+  // Chat for the mobile apps (Stage 9): a chat page address set by the admin, and whether the
+  // hosted /chat-widget page has a chatbot (kept in step by the scripts manager).
+  { key: 'chat', value: { url: null, hosted: false }, is_public: true },
   // Auth policy (admin-editable in Stage 7).
   { key: 'auth.lockout', value: { maxAttempts: 5, minutes: 15 }, is_public: false },
   { key: 'auth.pinLockout', value: { maxAttempts: 5, minutes: 30 }, is_public: false },

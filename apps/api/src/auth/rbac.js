@@ -20,7 +20,7 @@ export const PERMISSIONS = [
   ['orders.manage', 'Manage gas & oil orders', 'orders'],
   ['content.manage', 'Manage banners, CMS pages and FAQs', 'content'],
   ['promotions.manage', 'Manage promo codes, cashback and referral rules', 'content'],
-  ['scripts.manage', 'Manage chatbot and widget scripts', 'content'],
+  ['scripts.manage', 'Manage chatbot and widget scripts (Super Admin only)', 'settings'],
   ['support.manage', 'Handle support tickets', 'support'],
   ['notifications.broadcast', 'Send broadcasts', 'support'],
   ['reports.view', 'View and export reports', 'reports'],
@@ -31,6 +31,12 @@ export const PERMISSIONS = [
 ];
 
 const ALL = PERMISSIONS.map(([k]) => k);
+
+/**
+ * Permissions no role but Super Admin can hold. Scripts run with full access to the pages
+ * they load on, so the brief (§8) keeps them to Super Admin.
+ */
+export const SUPER_ADMIN_ONLY = ['scripts.manage'];
 
 /** [name, label, description, is_staff, permissions] */
 export const ROLES = [
@@ -47,6 +53,7 @@ export const ROLES = [
           'integrations.manage',
           'wallet.credit.approve',
           'refunds.approve',
+          'scripts.manage',
         ].includes(p),
     ),
   ],
@@ -87,15 +94,9 @@ export const ROLES = [
   [
     'content_manager',
     'Content Manager',
-    'Banners, CMS, FAQs and scripts',
+    'Banners, CMS, FAQs and promotions',
     true,
-    [
-      'dashboard.view',
-      'content.manage',
-      'promotions.manage',
-      'scripts.manage',
-      'notifications.broadcast',
-    ],
+    ['dashboard.view', 'content.manage', 'promotions.manage', 'notifications.broadcast'],
   ],
   [
     'operations',

@@ -129,7 +129,8 @@ export function createHtmlRenderer(indexHtmlPath, { appUrl }) {
     return template;
   };
 
-  return function render(meta) {
+  /** `inject`: admin-added scripts for this page (Stage 9), placed in <head> and before </body>. */
+  return function render(meta, inject = {}) {
     const template = load();
     const url = `${base}${meta.path === '/' ? '/' : meta.path}`;
     const image = /^https?:/.test(meta.image) ? meta.image : `${base}${meta.image}`;
@@ -154,9 +155,16 @@ export function createHtmlRenderer(indexHtmlPath, { appUrl }) {
     const data = meta.initialData
       ? `<script id="__NINE_DATA__" type="application/json">${safeJson(meta.initialData)}</script>`
       : '';
-    return template
+    let html = template
       .replace(/<!--seo:start-->[\s\S]*?<!--seo:end-->/, head)
       .replace('<!--data-->', data);
+    // Functions as replacements, so `$` in pasted code is never read as a pattern.
+    if (inject.head) html = html.replace('</head>', () => `${inject.head}\n  </head>`);
+    if (inject.body) {
+      const at = html.lastIndexOf('</body>');
+      html = `${html.slice(0, at)}${inject.body}\n  ${html.slice(at)}`;
+    }
+    return html;
   };
 }
 

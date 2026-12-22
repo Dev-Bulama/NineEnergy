@@ -69,6 +69,7 @@ const AdminSettingsLayout = lazy(() => import('./pages/admin/settings/SettingsLa
 const GeneralSettings = lazy(() => import('./pages/admin/settings/General.jsx'));
 const IntegrationsSettings = lazy(() => import('./pages/admin/settings/Integrations.jsx'));
 const RolesSettings = lazy(() => import('./pages/admin/settings/Roles.jsx'));
+const ScriptsSettings = lazy(() => import('./pages/admin/settings/Scripts.jsx'));
 const AdminSystem = lazy(() => import('./pages/admin/system/System.jsx'));
 const AdminContent = lazy(() => import('./pages/admin/content/Content.jsx'));
 const ContentLayout = lazy(() => import('./pages/admin/content/ContentLayout.jsx'));
@@ -162,6 +163,7 @@ export default function App() {
               <Route path="settings" element={<AdminSettingsLayout />}>
                 <Route index element={<GeneralSettings />} />
                 <Route path="integrations" element={<IntegrationsSettings />} />
+                <Route path="scripts" element={<ScriptsSettings />} />
                 <Route path="roles" element={<RolesSettings />} />
               </Route>
               <Route path="system" element={<AdminSystem />} />

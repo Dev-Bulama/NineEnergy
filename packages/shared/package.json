@@ -10,7 +10,8 @@
     "./constants": "./src/constants.js",
     "./schemas/*": "./src/schemas/*.js",
     "./phone": "./src/phone.js",
-    "./fees": "./src/fees.js"
+    "./fees": "./src/fees.js",
+    "./scripts": "./src/scripts.js"
   },
   "scripts": {
     "test:unit": "vitest run"

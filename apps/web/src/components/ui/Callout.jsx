@@ -28,10 +28,10 @@ export function Callout({ icon, title, tone = 'primary', className, children }) 
       )}
     >
       <Icon className="mt-0.5 h-6 w-6 shrink-0" aria-hidden />
-      <p role={tone === 'danger' || tone === 'warning' ? 'alert' : undefined}>
+      <div role={tone === 'danger' || tone === 'warning' ? 'alert' : undefined}>
         {title && <strong className="font-semibold text-white">{title} </strong>}
         {children}
-      </p>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { HttpError } from '../lib/errors.js';
 import { audit } from '../auth/audit.js';
-import { PERMISSIONS } from '../auth/rbac.js';
+import { PERMISSIONS, SUPER_ADMIN_ONLY } from '../auth/rbac.js';
 import { getAccess } from '../auth/users.js';
 import { notifyLater } from '../notifications/index.js';
 
@@ -17,7 +17,8 @@ const name = (u) => `${u.first_name} ${u.last_name}`.trim();
 
 export function permissionCatalogue() {
   const groups = {};
-  for (const [key, label, group] of PERMISSIONS) (groups[group] ||= []).push({ key, label });
+  for (const [key, label, group] of PERMISSIONS)
+    if (!SUPER_ADMIN_ONLY.includes(key)) (groups[group] ||= []).push({ key, label });
   return Object.entries(groups).map(([group, items]) => ({ group, items }));
 }
 
@@ -60,6 +61,10 @@ async function getRole(db, id) {
 }
 
 async function setPermissions(trx, roleId, keys) {
+  if (keys.some((k) => SUPER_ADMIN_ONLY.includes(k)))
+    throw new HttpError(422, 'VALIDATION_ERROR', 'Only Super Admin can manage scripts.', {
+      fields: { permissions: 'Scripts can only be managed by Super Admin' },
+    });
   const ids = await trx('permissions').whereIn('key', keys).select('id');
   if (ids.length !== new Set(keys).size)
     throw new HttpError(422, 'VALIDATION_ERROR', 'Unknown permission.', {
