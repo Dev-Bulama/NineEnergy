@@ -44,5 +44,5 @@ export async function lastRun(db, name) {
 
 export function logJobError(name, err) {
   if (err?.code === 'PROVIDER_UNAVAILABLE') return; // VTpass not configured yet: nothing to do
-  logger.warn({ job: name, err }, 'job failed');
+  logger.warn({ job: name, err }, `job ${name} failed${err?.code ? ` [${err.code}]` : ''}`);
 }

@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Router } from 'express';
 import { getIntegrationCached } from '../integrations/store.js';
 
@@ -11,6 +14,11 @@ import { getIntegrationCached } from '../integrations/store.js';
  * Details stay coarse: no balances, errors or hostnames.
  * @param {{ db: import('knex').Knex }} deps
  */
+const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../db/migrations');
+let expected;
+const expectedMigrations = () =>
+  (expected ??= fs.readdirSync(MIGRATIONS_DIR).filter((f) => /\.(c|m)?js$/.test(f)).length);
+
 export function healthRouter({ db }) {
   const r = Router();
   r.get('/health', async (_req, res) => {
@@ -19,6 +27,17 @@ export function healthRouter({ db }) {
     try {
       await db.raw('select 1 as ok');
       checks.database = { status: 'up', latencyMs: Date.now() - t0 };
+      // Reachable but not set up (npm run migrate not run, or DB_NAME is another database).
+      try {
+        const [[{ n }]] = await db.raw('select count(*) as n from knex_migrations');
+        const pending = expectedMigrations() - Number(n);
+        if (pending > 0) checks.database = { status: 'down', error: 'MIGRATIONS_PENDING', pending };
+      } catch (err) {
+        checks.database = {
+          status: 'down',
+          error: err?.code === 'ER_NO_SUCH_TABLE' ? 'NOT_MIGRATED' : err?.code || 'error',
+        };
+      }
     } catch (err) {
       checks.database = { status: 'down', error: err?.code || err?.name || 'error' };
     }

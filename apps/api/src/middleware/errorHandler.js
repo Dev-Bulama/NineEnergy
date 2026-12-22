@@ -1,6 +1,6 @@
 import { ZodError } from 'zod';
 import { HttpError } from '../lib/errors.js';
-import { isDbUnavailable } from '../lib/dbErrors.js';
+import { isDbUnavailable, isSchemaMissing, errTag } from '../lib/dbErrors.js';
 
 export function notFound(req, _res, next) {
   next(new HttpError(404, 'NOT_FOUND', `Route ${req.method} ${req.originalUrl} not found`));
@@ -55,6 +55,12 @@ export function errorHandler(logger) {
         message: 'We can’t reach our database right now. Please try again in a moment.',
       };
       res.set('Retry-After', '5');
+    } else if (isSchemaMissing(err)) {
+      status = 503;
+      body = {
+        code: 'SETUP_INCOMPLETE',
+        message: 'This service is still being set up. Please try again shortly.',
+      };
     }
 
     if (status >= 500) {
@@ -70,9 +76,11 @@ export function errorHandler(logger) {
           status,
           err,
         },
-        status === 503 && body.code === 'DATABASE_UNAVAILABLE'
-          ? 'database unavailable'
-          : 'Unhandled error',
+        body.code === 'DATABASE_UNAVAILABLE'
+          ? `database unavailable${errTag(err)}`
+          : body.code === 'SETUP_INCOMPLETE'
+            ? `database tables missing: run npm run migrate${errTag(err)}`
+            : `Unhandled error${errTag(err)}`,
       );
     }
     res.status(status).json({ error: { ...body, requestId: req.id } });

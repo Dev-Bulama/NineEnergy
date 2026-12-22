@@ -11,6 +11,7 @@ import { API_PREFIX } from '@nine/shared';
 import { env } from './config/env.js';
 import { logger as defaultLogger, redactUrl, serializeErr } from './lib/logger.js';
 import { requestId } from './middleware/requestId.js';
+import { errTag } from './lib/dbErrors.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { healthRouter } from './routes/health.js';
 import { publicRouter } from './routes/public.js';
@@ -123,7 +124,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
         };
       } catch (err) {
         // Usually a database hiccup: the page is served with the last scripts we know of.
-        req.log?.warn({ err }, 'scripts unavailable');
+        req.log?.warn({ err }, `scripts unavailable${errTag(err)}`);
       }
     }
     next();
