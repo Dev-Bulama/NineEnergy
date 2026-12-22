@@ -19,6 +19,7 @@ const PAGES = [
   ['/admin/settings', 'Settings'],
   ['/admin/settings/integrations', 'Settings'],
   ['/admin/settings/roles', 'Settings'],
+  ['/admin/settings/scripts', 'Settings'],
   ['/admin/system', 'Audit & system'],
   ['/admin/system?tab=health', 'Audit & system'],
 ];
