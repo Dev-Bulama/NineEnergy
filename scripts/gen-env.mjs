@@ -32,6 +32,7 @@ APP_URL=${url}
 CORS_ORIGINS=${url}
 TRUST_PROXY=1
 LOG_LEVEL=info
+AUTO_MIGRATE=on
 SCHEDULER=on
 
 # Database (hPanel → Databases → MySQL Databases). Host is usually localhost.

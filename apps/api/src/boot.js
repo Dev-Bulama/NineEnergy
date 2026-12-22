@@ -4,13 +4,19 @@ import { logger } from './lib/logger.js';
 import { db } from './db/knex.js';
 import { createApp } from './app.js';
 import { startScheduler } from './jobs/index.js';
+import { setupDatabaseWithRetry } from './db/setup.js';
 
 const app = createApp({ db });
 
 const server = app.listen(env.PORT, () => {
   logger.info(`The Nine Energy API listening on :${env.PORT} (${env.NODE_ENV})`);
 });
-if (env.SCHEDULER === 'on') startScheduler(db);
+// Migrations and the production seed run on every start, so each deploy updates the database
+// by itself. Background jobs wait until it is ready.
+const ready = env.AUTO_MIGRATE === 'on' ? setupDatabaseWithRetry(db) : Promise.resolve();
+ready.then(() => {
+  if (env.SCHEDULER === 'on') startScheduler(db);
+});
 
 async function shutdown(signal) {
   logger.info({ signal }, 'Shutting down');
