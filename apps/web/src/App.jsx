@@ -58,6 +58,7 @@ const ApiDocs = lazy(() => import('./pages/public/ApiDocs.jsx'));
 const AdminGate = lazy(() => import('./components/admin/AdminGate.jsx'));
 const AdminHome = lazy(() => import('./pages/admin/AdminHome.jsx'));
 const AdminMessages = lazy(() => import('./pages/admin/messages/Messages.jsx'));
+const AdminChatOrders = lazy(() => import('./pages/admin/chat/ChatOrders.jsx'));
 const UsersList = lazy(() => import('./pages/admin/users/UsersList.jsx'));
 const UserDetail = lazy(() => import('./pages/admin/users/UserDetail.jsx'));
 const KycReview = lazy(() => import('./pages/admin/users/KycReview.jsx'));
@@ -196,6 +197,7 @@ export default function App() {
               </Route>
               <Route path="system" element={<AdminSystem />} />
               <Route path="messages" element={<AdminMessages />} />
+              <Route path="chat-orders" element={<AdminChatOrders />} />
               <Route path="messages/:id" element={<AdminMessages />} />
               <Route path="content" element={<ContentLayout />}>
                 <Route index element={<AdminContent />} />
