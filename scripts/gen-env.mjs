@@ -42,7 +42,7 @@ DB_USER=FILL_ME
 DB_PASSWORD=FILL_ME
 DB_SSL=false
 DB_ALLOW_PUBLIC_KEY_RETRIEVAL=false
-DB_POOL_MAX=10
+DB_POOL_MAX=5
 
 # Secrets: random, all different. APP_ENCRYPTION_KEY can never change or be lost:
 # it decrypts provider keys and electricity tokens. Keep it with your backups' passwords.

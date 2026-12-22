@@ -199,7 +199,7 @@ function RequeryImport({ onDone }) {
         rows={3}
         value={ids}
         onChange={(e) => setIds(e.target.value)}
-        className="w-full rounded-input border border-line bg-surface-2 p-3 font-mono text-sm"
+        className="w-full rounded-input border border-line bg-surface-2 p-3 font-mono text-base md:text-sm"
       />
       <label className="flex items-center gap-3 text-[15px]">
         <input

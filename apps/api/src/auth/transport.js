@@ -42,9 +42,9 @@ export function deviceId(req, res) {
   return id;
 }
 
-export function ensureCsrfCookie(req, res) {
+export function ensureCsrfCookie(req, res, { renew = false } = {}) {
   let token = req.cookies?.[COOKIES.csrf];
-  if (!token || token.length < 20) {
+  if (renew || !token || token.length < 20) {
     token = randomToken(24);
     res.cookie(COOKIES.csrf, token, { ...base, httpOnly: false, path: '/' });
   }

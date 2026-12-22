@@ -100,6 +100,21 @@ describe('chatbot and scripts', () => {
     expect((await bad({ cspDomains: ['ftp://x.io'] })).cspDomains).toMatch(/https:\/\//);
   });
 
+  it('accepts the snippet base64-encoded, as the admin page sends it (firewall-safe)', async () => {
+    const { code, ...rest } = analytics({ name: 'Encoded pixel', enabled: false });
+    const made = await admin.c.post(`${A}/admin/scripts`, {
+      ...rest,
+      codeBase64: Buffer.from(code, 'utf8').toString('base64'),
+    });
+    expect(made.status).toBe(201);
+    expect(made.body.code).toBe(code);
+    // No raw <script> in what the browser sent.
+    expect(JSON.stringify({ codeBase64: Buffer.from(code).toString('base64') })).not.toMatch(
+      /<script/i,
+    );
+    await admin.c.del(`${A}/admin/scripts/${made.body.id}`);
+  });
+
   it('adds, edits, switches off and deletes scripts, all audited', async () => {
     const made = await admin.c.post(`${A}/admin/scripts`, chatbot());
     expect(made.status).toBe(201);

@@ -256,12 +256,25 @@ step can delete data, so take a backup first.
 
 ## 12. Troubleshooting
 
-| Symptom                                                        | Check                                                                                  |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| App won't start, log lists "Production configuration problems" | fix each listed variable                                                               |
-| 503 on every page                                              | database credentials; `npm run preflight`                                              |
-| Login works but you're signed out on refresh                   | `APP_URL` must be the exact https address; `TRUST_PROXY=1`                             |
-| Everyone shares one rate limit (many "Too many attempts")      | `TRUST_PROXY` too low: the app sees the proxy's IP                                     |
-| Emails don't arrive                                            | `npm run preflight` checks the SMTP login; use the full mailbox address as `SMTP_USER` |
-| Uploaded files vanish after a deploy                           | `UPLOADS_DIR` / `MEDIA_DIR` must be outside the app folder                             |
-| Services show "temporarily unavailable"                        | VTpass not enabled in Admin → Integrations, or `health` shows `vtpass: down`           |
+### 403 or 503 around a deploy
+
+| When you see it                                          | Cause                                                                                 | What to do                                                                                                                                                             |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **503 for up to a minute while deploying or restarting** | the host stops the old app before the new one is listening. This is normal            | wait. Visitors who have been to the site before see an "Updating…" page that reloads by itself, and open pages retry their data. Deploy at quiet times.                |
+| **503 on the first visit after a quiet period**          | hPanel stops idle apps and starts them on the next visit (about 1 s for this app)     | normal; the request retries. An uptime monitor on `/api/v1/health` every 5 minutes keeps the app awake.                                                                |
+| **503 that never clears**                                | the app crashes on start                                                              | hPanel → the app → **Logs**. Check the Node version is **22**, and run `npm run preflight`. A configuration mistake shows the "being set up" page instead of crashing. |
+| **503 under load, log shows "Too many connections"**     | the database's per-user connection limit                                              | keep `DB_POOL_MAX=5` (the default); lower it if hPanel runs several app processes.                                                                                     |
+| **403 on the whole site**                                | the domain is not attached to the Node.js app yet, so the host serves an empty folder | in hPanel, make sure the domain points to the Node.js app (not a plain website) and the app is **running**.                                                            |
+| **403 only when saving something in the admin**          | the host's firewall (ModSecurity/Imunify) blocked the request                         | the app already encodes scripts to avoid this. If it still happens, ask Hostinger support to whitelist that rule for your domain and send them the time and URL.       |
+| **403 "Your session check failed"**                      | an old tab or cleared cookies                                                         | the app renews the token and retries by itself. If it persists, sign out and in.                                                                                       |
+| **403 "You don't have access"**                          | the signed-in account lacks that admin permission, or 2FA isn't set up                | expected; Admin → Roles.                                                                                                                                               |
+
+| Symptom                                                   | Check                                                                                  |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Every page says "We'll be right back… being set up"       | a configuration problem: the log lists it; fix it in `~/nine-data/.env`, restart       |
+| 503 on every page                                         | database credentials; `npm run preflight`                                              |
+| Login works but you're signed out on refresh              | `APP_URL` must be the exact https address; `TRUST_PROXY=1`                             |
+| Everyone shares one rate limit (many "Too many attempts") | `TRUST_PROXY` too low: the app sees the proxy's IP                                     |
+| Emails don't arrive                                       | `npm run preflight` checks the SMTP login; use the full mailbox address as `SMTP_USER` |
+| Uploaded files vanish after a deploy                      | `UPLOADS_DIR` / `MEDIA_DIR` must be outside the app folder                             |
+| Services show "temporarily unavailable"                   | VTpass not enabled in Admin → Integrations, or `health` shows `vtpass: down`           |

@@ -19,6 +19,13 @@ import { useSubmit } from '../../../lib/useSubmit.js';
 import { formatLagos } from '../../../lib/wallet.js';
 import { useDocumentMeta } from '../../../lib/useDocumentTitle.js';
 
+/** UTF-8 safe base64; see the API's scriptInput for why the snippet is encoded. */
+const toBase64 = (text) => {
+  let bin = '';
+  for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b);
+  return btoa(bin);
+};
+
 const KINDS = [
   { value: 'chatbot', label: 'Chatbot / live chat' },
   { value: 'analytics', label: 'Analytics or pixel' },
@@ -57,7 +64,7 @@ function ScriptForm({ script, onClose, onSaved }) {
     const body = {
       name: f.name,
       kind: f.kind,
-      code: f.code,
+      codeBase64: toBase64(f.code),
       position: f.position,
       surfaces: f.surfaces,
       cspDomains: f.cspDomains

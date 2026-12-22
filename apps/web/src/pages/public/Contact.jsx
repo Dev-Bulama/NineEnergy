@@ -71,7 +71,7 @@ export default function Contact() {
         title="We’re here to help"
         subtitle="Questions about a payment, a token or a delivery? Send us a message and our team will respond quickly."
       />
-      <section className="mx-auto grid max-w-[1440px] gap-6 px-4 py-12 sm:px-6 lg:grid-cols-[1fr,380px] lg:px-12 xl:px-20">
+      <section className="mx-auto grid max-w-[1440px] gap-6 px-4 [&>*]:min-w-0 py-12 sm:px-6 lg:grid-cols-[1fr,380px] lg:px-12 xl:px-20">
         <Card>
           {status === 'sent' ? (
             <div className="flex flex-col items-center gap-4 py-10 text-center" role="status">
@@ -180,10 +180,13 @@ export default function Contact() {
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary/10">
                   <c.icon className="h-5 w-5 text-primary" aria-hidden />
                 </span>
-                <div>
+                <div className="min-w-0">
                   <p className="text-sm text-muted">{c.label}</p>
                   {c.href ? (
-                    <a href={c.href} className="font-medium hover:text-primary">
+                    <a
+                      href={c.href}
+                      className="break-words font-medium [overflow-wrap:anywhere] hover:text-primary"
+                    >
                       {c.value}
                     </a>
                   ) : (

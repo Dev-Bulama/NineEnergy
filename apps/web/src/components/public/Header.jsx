@@ -66,8 +66,8 @@ function ServicesMenu({ services, active }) {
                   className="flex items-center gap-3 rounded-input px-3 py-2.5 hover:bg-white/5"
                 >
                   <Icon name={s.icon} className="h-5 w-5 shrink-0 text-primary" />
-                  <span className="text-sm font-medium">{s.title}</span>
-                  {soon(s.slug) && <SoonBadge className="ml-auto" />}
+                  <span className="min-w-0 text-sm font-medium">{s.title}</span>
+                  {soon(s.slug) && <SoonBadge className="ml-auto shrink-0" />}
                 </Link>
               </li>
             ))}
@@ -125,10 +125,16 @@ export default function Header({ heroStyle = 'A' }) {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
           {user ? (
-            <Button as={Link} to="/app" leftIcon={LayoutDashboard}>
-              Dashboard
+            <Button
+              as={Link}
+              to="/app"
+              leftIcon={LayoutDashboard}
+              aria-label="Dashboard"
+              className="max-[399px]:px-3"
+            >
+              <span className="max-[399px]:sr-only">Dashboard</span>
             </Button>
           ) : (
             <>
@@ -137,11 +143,12 @@ export default function Header({ heroStyle = 'A' }) {
                 to="/login"
                 variant="outline"
                 leftIcon={User}
-                className="border-primary/80 text-white sm:px-6"
+                aria-label="Login"
+                className="border-primary/80 text-white max-[399px]:px-3 sm:px-6"
               >
-                Login
+                <span className="max-[399px]:sr-only">Login</span>
               </Button>
-              <Button as={Link} to="/signup" leftIcon={UserPlus} className="hidden lg:inline-flex">
+              <Button as={Link} to="/signup" leftIcon={UserPlus} className="hidden xl:inline-flex">
                 Sign Up
               </Button>
             </>
@@ -183,8 +190,11 @@ export default function Header({ heroStyle = 'A' }) {
                 )
               }
             >
-              <Icon name={s.icon} className="h-5 w-5 text-primary" /> {s.title}
-              {soon(s.slug) && <SoonBadge className="ml-auto" />}
+              <Icon name={s.icon} className="h-5 w-5 shrink-0 text-primary" />
+              <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                {s.title}
+                {soon(s.slug) && <SoonBadge />}
+              </span>
             </NavLink>
           ))}
           <div className="my-3 h-px bg-line" />

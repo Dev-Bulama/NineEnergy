@@ -94,7 +94,7 @@ export default function Inbox() {
       render: (t) => (
         <span className="block">
           {t.sla ? <SlaBadge sla={t.sla} /> : <span className="text-muted">—</span>}
-          <span className="mt-1 block whitespace-nowrap text-xs text-muted">
+          <span className="mt-1 block text-xs text-muted lg:whitespace-nowrap">
             Last message {formatLagos(t.lastMessageAt)}
           </span>
         </span>
@@ -138,7 +138,7 @@ export default function Inbox() {
       <Card padded={false} className="p-4" role="tabpanel" aria-label={queue.label}>
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <Input
-            className="min-w-[14rem] flex-1"
+            className="w-full sm:w-auto sm:min-w-[14rem] sm:flex-1"
             label="Search"
             placeholder="Reference, subject, name or email"
             leftIcon={Search}
@@ -150,7 +150,7 @@ export default function Inbox() {
             onClear={q ? () => setQ('') : undefined}
           />
           <Select
-            className="min-w-0 flex-1 sm:w-40 sm:flex-none"
+            className="min-w-[8rem] flex-1 sm:w-40 sm:flex-none"
             label="Priority"
             options={[
               { value: '', label: 'Any' },
@@ -165,7 +165,7 @@ export default function Inbox() {
             }}
           />
           <Select
-            className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+            className="min-w-[8rem] flex-1 sm:w-44 sm:flex-none"
             label="Topic"
             options={[
               { value: '', label: 'Any topic' },

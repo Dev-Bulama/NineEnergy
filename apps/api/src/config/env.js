@@ -37,7 +37,7 @@ const schema = z.object({
   DB_PASSWORD: z.string().default(''),
   DB_NAME: z.string().default('nine_dev'),
   DB_NAME_TEST: z.string().default('nine_test'),
-  DB_POOL_MAX: z.coerce.number().int().default(10),
+  DB_POOL_MAX: z.coerce.number().int().default(5),
   DB_SSL: z.stringbool().default(false),
   DB_ALLOW_PUBLIC_KEY_RETRIEVAL: z.stringbool().default(false),
   UPLOADS_DIR: z.string().default('./uploads'),
@@ -83,10 +83,23 @@ const schema = z.object({
   PAYSTACK_BASE_URL: z.string().default('https://api.paystack.co'),
 });
 
+/**
+ * Stop on a configuration problem. Scripts (migrate, seed, preflight) exit; the web server sets
+ * `globalThis.__NINE_SOFT_CONFIG__` so it can keep answering with a "being set up" page instead
+ * of crash-looping, which hPanel would show as a bare 503.
+ */
+export class ConfigError extends Error {
+  name = 'ConfigError';
+}
+function fail(message) {
+  console.error(message);
+  if (globalThis.__NINE_SOFT_CONFIG__) throw new ConfigError(message);
+  process.exit(1);
+}
+
 const parsed = schema.safeParse(process.env);
 if (!parsed.success) {
-  console.error('Invalid environment configuration:', z.treeifyError(parsed.error));
-  process.exit(1);
+  fail(`Invalid environment configuration: ${JSON.stringify(z.treeifyError(parsed.error))}`);
 }
 
 const e = parsed.data;
@@ -128,17 +141,14 @@ const SECRET_KEYS = [
 if (e.NODE_ENV === 'production') {
   const missing = SECRET_KEYS.filter((k) => !e[k] || e[k].length < 32);
   if (missing.length) {
-    console.error(`Missing or too-short secrets in production: ${missing.join(', ')}`);
-    process.exit(1);
+    fail(`Missing or too-short secrets in production: ${missing.join(', ')}`);
   }
   const problems = productionProblems(e);
   if (problems.length) {
-    console.error(`Production configuration problems:\n - ${problems.join('\n - ')}`);
-    process.exit(1);
+    fail(`Production configuration problems:\n - ${problems.join('\n - ')}`);
   }
   if (e.MAIL_DRIVER === 'capture' || e.SMS_DRIVER === 'capture') {
-    console.error('MAIL_DRIVER/SMS_DRIVER=capture is for development and tests only.');
-    process.exit(1);
+    fail('MAIL_DRIVER/SMS_DRIVER=capture is for development and tests only.');
   }
 } else {
   // Fixed, public dev-only keys so local dev and tests work without setup. Never used in prod.

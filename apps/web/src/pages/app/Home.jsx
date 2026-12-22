@@ -30,6 +30,7 @@ import {
   EmptyState,
 } from '../../components/ui/index.js';
 import { useAuth } from '../../lib/auth.jsx';
+import InstallApp from '../../components/app/InstallApp.jsx';
 import { api } from '../../lib/api.js';
 import { useCatalogue, CATEGORY_ICONS } from '../../lib/purchases.js';
 import { formatLagos, readHidden, writeHidden } from '../../lib/wallet.js';
@@ -365,6 +366,7 @@ export default function Home() {
       <PopupFlyer />
       <Marquee />
       <SetupTasks user={user} />
+      <InstallApp />
       {q.isError && (
         <Callout tone="danger">We couldn’t load your dashboard. Refresh to try again.</Callout>
       )}

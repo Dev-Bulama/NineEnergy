@@ -162,6 +162,12 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
     }),
   );
   app.use(compression());
+  // Personal API responses must never be stored by a CDN or the host's cache (hPanel/LiteSpeed).
+  // Routes that are safe to cache set their own Cache-Control, which replaces this one.
+  app.use(API_PREFIX, (_req, res, next) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    next();
+  });
 
   // Payment webhooks need the raw body for signature checks, so they're mounted before the
   // JSON parser and outside CSRF (they authenticate by HMAC signature instead).

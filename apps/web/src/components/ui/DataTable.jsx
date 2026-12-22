@@ -31,56 +31,65 @@ export function DataTable({
 
   return (
     <div className={className} aria-busy={loading || undefined}>
-      {/* Desktop / tablet */}
-      <table
-        className={cn('hidden w-full border-collapse text-[15px]', wide ? 'lg:table' : 'md:table')}
+      {/* Desktop / tablet. Scrolls sideways inside itself (never the page) when the sidebar
+          leaves too little room; focusable so keyboard users can scroll it too. */}
+      <div
+        role="group"
+        aria-label={`${caption || 'Table'} (scrolls sideways if needed)`}
+        tabIndex={0}
+        className={cn(
+          'hidden overflow-x-auto rounded-input outline-none focus-visible:ring-2 focus-visible:ring-primary',
+          wide ? 'lg:block' : 'md:block',
+        )}
       >
-        {caption && <caption className="sr-only">{caption}</caption>}
-        <thead>
-          <tr className="border-b border-line">
-            {columns.map((c) => (
-              <th
-                key={c.key}
-                scope="col"
-                className={cn(
-                  'whitespace-nowrap px-4 py-3 font-medium text-white/90',
-                  align(c.align),
-                )}
-              >
-                {c.header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {loading
-            ? Array.from({ length: skeletonRows }, (_, i) => (
-                <tr key={i} className="border-b border-line/60">
-                  {columns.map((c) => (
-                    <td key={c.key} className="px-4 py-3">
-                      <Skeleton className="h-4 w-full max-w-[8rem]" />
-                    </td>
-                  ))}
-                </tr>
-              ))
-            : rows.map((row) => (
-                <tr
-                  key={row[rowKey]}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+        <table className="w-full border-collapse text-[15px]">
+          {caption && <caption className="sr-only">{caption}</caption>}
+          <thead>
+            <tr className="border-b border-line">
+              {columns.map((c) => (
+                <th
+                  key={c.key}
+                  scope="col"
                   className={cn(
-                    'border-b border-line/60 last:border-0',
-                    onRowClick && 'cursor-pointer hover:bg-white/[0.03]',
+                    'whitespace-nowrap px-4 py-3 font-medium text-white/90',
+                    align(c.align),
                   )}
                 >
-                  {columns.map((c) => (
-                    <td key={c.key} className={cn('px-4 py-3', align(c.align))}>
-                      {cell(c, row)}
-                    </td>
-                  ))}
-                </tr>
+                  {c.header}
+                </th>
               ))}
-        </tbody>
-      </table>
+            </tr>
+          </thead>
+          <tbody>
+            {loading
+              ? Array.from({ length: skeletonRows }, (_, i) => (
+                  <tr key={i} className="border-b border-line/60">
+                    {columns.map((c) => (
+                      <td key={c.key} className="px-4 py-3">
+                        <Skeleton className="h-4 w-full max-w-[8rem]" />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              : rows.map((row) => (
+                  <tr
+                    key={row[rowKey]}
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    className={cn(
+                      'border-b border-line/60 last:border-0',
+                      onRowClick && 'cursor-pointer hover:bg-white/[0.03]',
+                    )}
+                  >
+                    {columns.map((c) => (
+                      <td key={c.key} className={cn('px-4 py-3', align(c.align))}>
+                        {cell(c, row)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+          </tbody>
+        </table>
+      </div>
 
       {/* Mobile: stacked cards */}
       <ul className={cn('flex flex-col gap-3', wide ? 'lg:hidden' : 'md:hidden')}>

@@ -33,7 +33,8 @@
     "prepare": "husky || true",
     "check:prod-build": "node scripts/check-prod-build.mjs",
     "preflight": "node scripts/preflight.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "check:responsive": "node scripts/responsive-sweep.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
