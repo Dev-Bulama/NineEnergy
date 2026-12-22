@@ -69,7 +69,10 @@ describe('page policy and injection', () => {
   it('allows exactly the scripts on the page', () => {
     const c = cspAdditions([s(), s({ id: 'b', version: 'b:1' })]);
     expect(c.script).toEqual([sha('x()'), 'https://cdn.x.io', 'https://api.x.io']);
-    expect(c.connect).toEqual(['https://api.x.io']);
+    // The script's own server may also be called (https and wss), framed, and load assets.
+    expect(c.connect).toEqual(['https://cdn.x.io', 'wss://cdn.x.io', 'https://api.x.io']);
+    expect(c.frame).toEqual(['https://cdn.x.io', 'https://api.x.io']);
+    expect(c.font).toEqual(['https://cdn.x.io', 'https://api.x.io']);
     expect(cspAdditions([]).script).toEqual([]);
   });
 

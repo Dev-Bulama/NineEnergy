@@ -305,7 +305,55 @@ function ScriptRow({ s, onEdit, onDelete }) {
   );
 }
 
-function Blocked({ reports, onClear }) {
+/** Addresses that can be allowed with one click (https/wss origins, not "inline" etc.). */
+const allowable = (blocked) => /^(https|wss):\/\/[^/]+$/.test(blocked);
+
+function AllowModal({ address, scripts, onClose, onDone }) {
+  const [id, setId] = useState('');
+  useEffect(() => {
+    if (address)
+      setId((scripts.find((s) => s.kind === 'chatbot' && s.enabled) || scripts[0])?.id || '');
+  }, [address, scripts]);
+  const allow = useSubmit(async () => {
+    const out = await api(`/admin/scripts/${id}/allow`, { method: 'POST', body: { address } });
+    onDone(out);
+    onClose();
+  });
+  return (
+    <Modal
+      open={Boolean(address)}
+      onClose={() => !allow.pending && onClose()}
+      title="Allow this address?"
+      description="The script you choose may then load from or connect to it, on the pages it runs on."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={allow.pending}>
+            Cancel
+          </Button>
+          <Button loading={allow.pending} disabled={!id} onClick={() => allow.run()}>
+            Allow
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {allow.error && <Callout tone="danger">{allow.error.message}</Callout>}
+        <p className="break-all rounded-input bg-surface-2 px-3 py-2 font-mono text-sm">
+          {address}
+        </p>
+        <Select
+          label="For which script"
+          options={scripts.map((s) => ({ value: s.id, label: s.name }))}
+          value={id}
+          onChange={(e) => setId(e.target.value)}
+        />
+        <p className="text-sm text-muted">Only allow addresses that belong to that provider.</p>
+      </div>
+    </Modal>
+  );
+}
+
+function Blocked({ reports, scripts, onAllow, onClear }) {
   return (
     <Card as="section" aria-labelledby="blocked-heading" className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -319,8 +367,9 @@ function Blocked({ reports, onClear }) {
             </h2>
             <p className="text-[15px] text-muted">
               What visitors’ browsers refused to load in the last 30 days. If a script you added
-              doesn’t work, add its address to “Allowed domains”. “inline” means the script tried to
-              add code of its own, which the security policy doesn’t allow.
+              doesn’t work, press Allow next to its provider’s addresses. “inline” or “eval” means
+              the script tried to run code the security policy doesn’t allow: ask the provider for a
+              version without it.
             </p>
           </div>
         </div>
@@ -332,7 +381,7 @@ function Blocked({ reports, onClear }) {
       </div>
       {reports.length ? (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-sm">
+          <table className="w-full min-w-[600px] text-left text-sm">
             <thead className="text-muted">
               <tr>
                 <th scope="col" className="py-2 pr-4 font-medium">
@@ -347,8 +396,11 @@ function Blocked({ reports, onClear }) {
                 <th scope="col" className="py-2 pr-4 text-right font-medium">
                   Times
                 </th>
-                <th scope="col" className="py-2 font-medium">
+                <th scope="col" className="py-2 pr-4 font-medium">
                   Last seen
+                </th>
+                <th scope="col" className="py-2 font-medium">
+                  <span className="sr-only">Action</span>
                 </th>
               </tr>
             </thead>
@@ -359,7 +411,19 @@ function Blocked({ reports, onClear }) {
                   <td className="py-2 pr-4">{r.directive}</td>
                   <td className="py-2 pr-4">{r.page}</td>
                   <td className="py-2 pr-4 text-right tabular-nums">{r.count}</td>
-                  <td className="py-2">{formatLagos(r.lastSeen)}</td>
+                  <td className="py-2 pr-4">{formatLagos(r.lastSeen)}</td>
+                  <td className="py-2 text-right">
+                    {allowable(r.blocked) && scripts.length > 0 && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        aria-label={`Allow ${r.blocked}`}
+                        onClick={() => onAllow(r.blocked)}
+                      >
+                        Allow
+                      </Button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -380,6 +444,7 @@ export default function Scripts() {
   const q = useQuery({ queryKey: QK, queryFn: () => api('/admin/scripts') });
   const [editing, setEditing] = useState(null);
   const [action, setAction] = useState(null);
+  const [allowing, setAllowing] = useState(null);
   const refresh = () => qc.invalidateQueries({ queryKey: QK });
   const d = q.data;
 
@@ -453,6 +518,8 @@ export default function Scripts() {
 
       <Blocked
         reports={d.reports}
+        scripts={d.items}
+        onAllow={setAllowing}
         onClear={() =>
           setAction({
             title: 'Clear the blocked list?',
@@ -463,6 +530,15 @@ export default function Scripts() {
         }
       />
 
+      <AllowModal
+        address={allowing}
+        scripts={d.items}
+        onClose={() => setAllowing(null)}
+        onDone={(out) => {
+          refresh();
+          toast.success(`Allowed for ${out.name}. It takes effect on the next page load.`);
+        }}
+      />
       <ScriptForm
         script={editing}
         onClose={() => setEditing(null)}

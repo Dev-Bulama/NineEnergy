@@ -8,6 +8,7 @@ import {
   createScript,
   updateScript,
   setScriptEnabled,
+  allowAddress,
   deleteScript,
   scriptInput,
   chatSettingsInput,
@@ -52,6 +53,14 @@ export function adminScriptsRouter({ db }) {
 
   r.put('/admin/scripts/:id', async (req, res) => {
     res.json(await updateScript(db, req, req.params.id, scriptInput.parse(req.body)));
+  });
+
+  r.post('/admin/scripts/:id/allow', async (req, res) => {
+    const { address } = z
+      .object({ address: z.string().max(200) })
+      .strict()
+      .parse(req.body);
+    res.json(await allowAddress(db, req, req.params.id, address));
   });
 
   r.post('/admin/scripts/:id/enabled', async (req, res) => {
