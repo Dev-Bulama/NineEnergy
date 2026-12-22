@@ -1,5 +1,6 @@
 import { Link, Outlet } from 'react-router-dom';
 import { ShieldCheck, Zap, Headphones } from 'lucide-react';
+import ThemeToggle from '../ThemeToggle.jsx';
 
 const POINTS = [
   { icon: ShieldCheck, text: 'Bank-grade security: encrypted data, transaction PIN and 2FA' },
@@ -17,7 +18,10 @@ export default function AuthLayout() {
       >
         Skip to content
       </a>
-      <aside className="relative hidden w-[46%] max-w-[720px] overflow-hidden border-r border-line lg:block">
+      <aside
+        data-theme="dark"
+        className="relative hidden w-[46%] max-w-[720px] overflow-hidden border-r border-line lg:block"
+      >
         <img
           src="/img/hero-b.webp"
           alt=""
@@ -51,7 +55,8 @@ export default function AuthLayout() {
           </div>
         </div>
       </aside>
-      <main id="main" className="flex flex-1 flex-col">
+      <main id="main" className="relative flex flex-1 flex-col">
+        <ThemeToggle className="absolute right-6 top-6 hidden lg:grid" />
         <div className="flex items-center justify-between px-5 py-5 sm:px-10 lg:hidden">
           <Link to="/" className="flex items-center gap-2.5" aria-label="The Nine Energy home">
             <img src="/brand/emblem.svg" alt="" className="h-10 w-10" />
@@ -61,6 +66,7 @@ export default function AuthLayout() {
               <span className="text-primary">ENERGY</span>
             </span>
           </Link>
+          <ThemeToggle />
         </div>
         <div className="flex flex-1 items-start justify-center px-5 pb-12 pt-4 sm:px-10 lg:items-center lg:py-12">
           <div className="w-full max-w-[460px]">

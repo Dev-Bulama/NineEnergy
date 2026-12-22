@@ -12,7 +12,11 @@ export default function Hero({ content }) {
       : content.titleHighlight;
 
   return (
-    <section aria-labelledby="hero-title" className="relative isolate overflow-hidden">
+    <section
+      aria-labelledby="hero-title"
+      data-theme="dark"
+      className="relative isolate overflow-hidden bg-bg"
+    >
       {/* backdrop glows */}
       <div aria-hidden className="absolute inset-0 -z-10">
         <div

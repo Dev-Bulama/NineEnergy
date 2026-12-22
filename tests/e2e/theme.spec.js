@@ -13,7 +13,7 @@ async function contrast(page) {
   expect(r.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')))).toEqual([]);
 }
 
-test('customers see their ID and can switch to a light theme, which stays on this device', async ({
+test('customers see their ID and can switch the site to a light theme, kept on this device', async ({
   page,
 }) => {
   const u = await createCustomer({ balance: 500_000 });
@@ -36,9 +36,11 @@ test('customers see their ID and can switch to a light theme, which stays on thi
     await page.waitForTimeout(300);
     await contrast(page);
   }
-  // The public site stays dark; coming back to the app restores the choice.
+  // The website follows the same choice, and has its own switch.
   await page.goto('/faqs');
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.waitForTimeout(300);
+  await contrast(page);
   await page.goto('/app');
   await page.getByRole('button', { name: 'Switch to dark mode' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
@@ -68,4 +70,14 @@ test('an admin gives a user a staff role from the user page', async ({ browser }
     .where('ur.user_id', u.id)
     .pluck('r.name');
   expect(roles.sort()).toEqual(['customer', 'support']);
+});
+
+test('visitors can switch the website to light mode before signing in', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Switch to light mode' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.goto('/login');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: 'Switch to dark mode' }).first().click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
 });

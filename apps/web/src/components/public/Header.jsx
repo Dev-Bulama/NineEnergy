@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import ThemeToggle from '../ThemeToggle.jsx';
 import { ChevronDown, Home, Menu, User, UserPlus, ArrowRight, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '../../lib/auth.jsx';
 import BrandLogo from '../BrandLogo.jsx';
@@ -125,7 +126,8 @@ export default function Header({ heroStyle = 'A' }) {
           ))}
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
+          <ThemeToggle className="max-[359px]:hidden" />
           {user ? (
             <Button
               as={Link}
