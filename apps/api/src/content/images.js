@@ -1,14 +1,36 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import sharp from 'sharp';
 import { HttpError } from '../lib/errors.js';
+import { logger } from '../lib/logger.js';
 import { IMAGE_TYPES, sniff } from '../lib/uploads.js';
 import { MEDIA_DIR } from '../catalogue/importer.js';
 
-// Shared hosting caps threads per account; libvips otherwise starts one per reported CPU core.
-sharp.concurrency(1);
-sharp.cache(false);
+/**
+ * sharp is loaded on first use, not at start-up: it is a native library, and if the host can't
+ * load it (an old system library), only banner uploads stop working, never the whole app.
+ */
+let sharpLoad;
+function loadSharp() {
+  sharpLoad ??= import('sharp').then(
+    ({ default: sharp }) => {
+      // Shared hosting caps threads per account; libvips otherwise starts one per CPU core.
+      sharp.concurrency(1);
+      sharp.cache(false);
+      return sharp;
+    },
+    (err) => {
+      logger.error({ err: err.message }, 'image library (sharp) could not load');
+      sharpLoad = null; // try again next time
+      throw new HttpError(
+        503,
+        'IMAGES_UNAVAILABLE',
+        'Image uploads aren’t available on this server right now.',
+      );
+    },
+  );
+  return sharpLoad;
+}
 
 /**
  * Banner and flyer images are public, so they live in the media folder (served at /media with
@@ -29,6 +51,7 @@ export async function saveBannerImage(contentBase64) {
   const kind = sniff(buf);
   if (!kind || !IMAGE_TYPES.includes(kind.mime)) throw bad('Upload a JPG, PNG or WebP image.');
 
+  const sharp = await loadSharp();
   let meta;
   try {
     meta = await sharp(buf).rotate().metadata();

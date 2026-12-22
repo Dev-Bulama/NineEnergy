@@ -24,6 +24,30 @@ add(
 );
 if (!env.isProd) warn('NODE_ENV is not production', 'set NODE_ENV=production on the server');
 
+// Native libraries must load on this server's system libraries (glibc).
+{
+  const { hashSecret, verifySecret, hashingBackend } =
+    await import('../apps/api/src/lib/passwords.js');
+  const ok = await verifySecret(await hashSecret('preflight-check-1'), 'preflight-check-1');
+  const backend = await hashingBackend();
+  add(
+    ok,
+    'password hashing works',
+    backend === 'native' ? 'native argon2' : 'WebAssembly fallback (slower)',
+  );
+  if (backend !== 'native')
+    warn('native argon2 did not load', 'logins still work, a little slower');
+  try {
+    await import('sharp');
+    add(true, 'image library loads');
+  } catch (err) {
+    warn(
+      'image library (sharp) does not load here',
+      `banner uploads are off: ${err.message.slice(0, 120)}`,
+    );
+  }
+}
+
 const config = (await import('../apps/api/knexfile.js')).default;
 const db = knexLib(config);
 try {
