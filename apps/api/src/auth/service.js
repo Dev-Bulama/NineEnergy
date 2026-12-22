@@ -14,6 +14,7 @@ import { issueCode, consumeCode, consumeResetToken } from './codes.js';
 import { checkTotp, useRecoveryCode } from './totp.js';
 import { captchaEnabled, verifyCaptcha } from './captcha.js';
 import { audit } from './audit.js';
+import { verifyGoogleCredential } from './google.js';
 
 const INVALID = () =>
   new HttpError(401, 'INVALID_CREDENTIALS', 'Incorrect email/phone or password.');
@@ -172,6 +173,14 @@ export async function login(db, input, ctx) {
     throw INVALID();
   }
 
+  return afterFirstFactor(db, user, input, ctx, identifier);
+}
+
+/**
+ * After the first factor (password or Google): account status, then two-step sign-in when
+ * the device isn't trusted, else a session.
+ */
+async function afterFirstFactor(db, user, input, ctx, identifier) {
   if (user.status === 'suspended' || user.status === 'banned') {
     await recordLogin(db, {
       userId: user.id,
@@ -217,6 +226,123 @@ export async function login(db, input, ctx) {
   }
 
   return completeLogin(db, user, { ...ctx, persistent: input.remember });
+}
+
+// ── Google ──────────────────────────────────────────────────────────────────
+
+/** Whether "Continue with Google" is on, and the client ID the browser needs. */
+export async function googleConfig(db) {
+  const cfg = await getSetting(db, 'auth.google');
+  return cfg?.enabled && cfg.clientId ? { clientId: cfg.clientId } : null;
+}
+
+const splitName = (full = '') => {
+  const parts = String(full).trim().split(/\s+/);
+  return [parts[0] || '', parts.slice(1).join(' ')];
+};
+
+/**
+ * Sign in or sign up with a Google ID token. Existing accounts (by Google ID, else by the
+ * same verified email) sign in, with two-step sign-in if they use it. New people get
+ * { needsPhone, profile } first; resending the credential with a phone creates the account.
+ */
+export async function googleSignIn(db, input, ctx) {
+  const cfg = await googleConfig(db);
+  if (!cfg) throw new HttpError(404, 'GOOGLE_DISABLED', 'Google sign-in is turned off.');
+  const g = await verifyGoogleCredential(input.credential, cfg.clientId);
+  if (!g.email || g.email_verified !== true)
+    throw new HttpError(401, 'GOOGLE_EMAIL_UNVERIFIED', 'Your Google email isn’t verified yet.');
+  const email = String(g.email).toLowerCase();
+
+  let user =
+    (await db('users').where({ google_sub: g.sub }).first()) ||
+    (await db('users').where({ email }).first());
+  if (user) {
+    if (user.status === 'deleted') {
+      await recordLogin(db, {
+        userId: user.id,
+        identifier: email,
+        success: false,
+        reason: 'deleted',
+        ctx,
+      });
+      throw new HttpError(
+        403,
+        'ACCOUNT_CLOSED',
+        'This account has been closed. Please contact support.',
+      );
+    }
+    if (user.google_sub && user.google_sub !== g.sub)
+      throw new HttpError(
+        409,
+        'GOOGLE_MISMATCH',
+        'This email is linked to a different Google account. Sign in with your password.',
+      );
+    const link = {};
+    if (!user.google_sub) link.google_sub = g.sub;
+    // Google has verified this address, so ours can be marked verified too.
+    if (!user.email_verified_at) link.email_verified_at = db.fn.now();
+    if (Object.keys(link).length) {
+      await db('users').where({ id: user.id }).update(link);
+      user = await db('users').where({ id: user.id }).first();
+    }
+    return afterFirstFactor(db, user, input, ctx, email);
+  }
+
+  const [given, family] = splitName(g.name);
+  const profile = {
+    email,
+    firstName: g.given_name || given,
+    lastName: g.family_name || family,
+  };
+  if (!input.phone) return { needsPhone: true, profile };
+  if (input.acceptTerms !== true)
+    throw new HttpError(422, 'VALIDATION_ERROR', 'Please accept the Terms and Privacy Policy.', {
+      fields: { acceptTerms: 'You must accept the Terms and Privacy Policy' },
+    });
+  const firstName = input.firstName || profile.firstName;
+  const lastName = input.lastName || profile.lastName;
+  if (!firstName || !lastName)
+    throw new HttpError(422, 'VALIDATION_ERROR', 'Enter your first and last name.', {
+      fields: {
+        ...(firstName ? {} : { firstName: 'Enter your first name' }),
+        ...(lastName ? {} : { lastName: 'Enter your last name' }),
+      },
+    });
+  if (await db('users').where({ phone: input.phone }).first('id'))
+    throw new HttpError(409, 'PHONE_TAKEN', 'An account with this phone number already exists.', {
+      fields: { phone: 'An account with this phone number already exists' },
+    });
+  let referredBy = null;
+  if (input.referralCode) {
+    const ref = await db('users')
+      .where({ referral_code: input.referralCode, status: 'active' })
+      .first('id');
+    if (!ref)
+      throw new HttpError(422, 'INVALID_REFERRAL', 'That referral code isn’t valid.', {
+        fields: { referralCode: 'That referral code isn’t valid' },
+      });
+    referredBy = ref.id;
+  }
+  // No password yet: a long random one nobody knows. "Forgot password" sets a real one.
+  const userId = await createUser(db, {
+    firstName: firstName.slice(0, 80),
+    lastName: lastName.slice(0, 80),
+    email,
+    phone: input.phone,
+    password: randomToken(32),
+    referredBy,
+  });
+  await db('users')
+    .where({ id: userId })
+    .update({ google_sub: g.sub, email_verified_at: db.fn.now() });
+  const created = await db('users').where({ id: userId }).first();
+  const policy = await verificationPolicy(db);
+  if (policy.phone) await sendVerification(db, created, 'phone').catch(() => {});
+  await recordLogin(db, { userId, success: true, reason: 'google_signup', ctx });
+  const session = await createSession(db, created, { ...ctx, persistent: true, staff: false });
+  await touchDevice(db, created, ctx);
+  return { user: created, session, created: true };
 }
 
 function lockedError(until) {

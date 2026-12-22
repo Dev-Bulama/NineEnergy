@@ -45,6 +45,7 @@ const PUBLIC = [
   /^\/api\/v1\/(cms\/blocks\/:group|cms\/pages\/:slug|services\/pages|catalogue\/:code)$/,
   /^\/api\/v1\/content\/(placements|events)$/, // banners for visitors too
   /^\/api\/v1\/auth\/(csrf|config|signup|login|2fa\/verify|2fa\/resend|refresh|logout)$/,
+  /^\/api\/v1\/auth\/google$/, // Google-signed ID token is the proof
   /^\/api\/v1\/auth\/password\/(forgot|reset)$/,
   /^\/api\/v1\/auth\/verify\/(email|phone)$/, // the code itself is the proof
   /^\/api\/v1\/reseller\//, // API key, checked below

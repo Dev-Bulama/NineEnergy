@@ -9,7 +9,8 @@ import { api } from '../../lib/api.js';
 import { useAuth, safeNext } from '../../lib/auth.jsx';
 import { useSubmit } from '../../lib/useSubmit.js';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
-import { useAuthConfig } from './Login.jsx';
+import { useAuthConfig, MfaStep } from './Login.jsx';
+import GoogleSignIn from '../../components/auth/GoogleSignIn.jsx';
 
 function strength(pw) {
   let s = 0;
@@ -30,6 +31,7 @@ export default function Signup() {
   const { setUser } = useAuth();
   const config = useAuthConfig();
   const [captchaToken, setCaptchaToken] = useState('');
+  const [mfa, setMfa] = useState(null);
   const [form, setForm] = useState({
     firstName: '',
     lastName: '',
@@ -54,13 +56,17 @@ export default function Signup() {
       method: 'POST',
       body: { ...form, ...(captchaToken ? { captchaToken } : {}) },
     });
-    setUser(res.user);
+    signedIn(res.user);
+  });
+
+  function signedIn(user) {
+    setUser(user);
     const next = safeNext(params.get('next'));
     // Verification is on only if the site requires it (Admin › Settings › Security).
-    navigate(res.user.needsVerification ? `/verify?next=${encodeURIComponent(next)}` : next, {
+    navigate(user.needsVerification ? `/verify?next=${encodeURIComponent(next)}` : next, {
       replace: true,
     });
-  });
+  }
 
   const set = (k) => (e) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -68,6 +74,8 @@ export default function Signup() {
   };
   const f = submit.fields;
   const pw = strength(form.password);
+
+  if (mfa) return <MfaStep mfa={mfa} onBack={() => setMfa(null)} onDone={signedIn} />;
 
   return (
     <>
@@ -198,6 +206,16 @@ export default function Signup() {
           Create account
         </Button>
       </form>
+      {config.data?.google && (
+        <div className="mt-5">
+          <GoogleSignIn
+            clientId={config.data.google.clientId}
+            referralCode={form.referralCode}
+            onSignedIn={signedIn}
+            onMfa={setMfa}
+          />
+        </div>
+      )}
       <p className="mt-8 text-center text-[15px] text-muted">
         Already have an account?{' '}
         <Link to="/login" className="font-semibold text-primary hover:underline">

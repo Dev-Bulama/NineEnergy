@@ -71,6 +71,8 @@ import { resolveMeta, createHtmlRenderer, buildSitemap, buildRobots } from './se
 export function createApp({ db, logger = defaultLogger, webDistDir = env.webDistDir, limits }) {
   // Turnstile keys can be added in the admin panel at any time, so its origin is always allowed.
   const turnstile = ['https://challenges.cloudflare.com'];
+  // Google Identity Services ("Continue with Google"): its script, button frame and styles.
+  const google = ['https://accounts.google.com'];
   const app = express();
   useMessageLog(db);
   app.disable('x-powered-by');
@@ -140,10 +142,10 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
           'default-src': ["'self'"],
           'img-src': ["'self'", 'data:', 'blob:', extra('img')],
           'font-src': ["'self'", 'data:', extra('font')],
-          'script-src': ["'self'", ...turnstile, extra('script')],
-          'frame-src': ["'self'", ...turnstile, extra('frame')],
-          'style-src': ["'self'", "'unsafe-inline'", extra('style')],
-          'connect-src': ["'self'", extra('connect')],
+          'script-src': ["'self'", ...turnstile, ...google, extra('script')],
+          'frame-src': ["'self'", ...turnstile, ...google, extra('frame')],
+          'style-src': ["'self'", "'unsafe-inline'", ...google, extra('style')],
+          'connect-src': ["'self'", ...google, extra('connect')],
           'media-src': ["'self'", extra('media')],
           'frame-ancestors': [(req) => (framedBySelf(req) ? "'self'" : "'none'")],
           'object-src': ["'none'"],
