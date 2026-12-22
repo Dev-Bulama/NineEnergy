@@ -50,7 +50,7 @@ test.describe('user dashboard', () => {
     await signIn(page, u);
     await expect(page.getByRole('heading', { name: `Welcome, ${u.firstName}` })).toBeVisible();
     await expect(page.getByTestId('dashboard-balance')).toContainText('₦10,000.00');
-    await expect(page.getByRole('heading', { name: 'Our services' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Quick actions' })).toBeVisible();
     await qualityGates(page);
 
     await page.goto('/app/buy/airtime');
