@@ -27,6 +27,21 @@ export const usePage = (slug) =>
 export const useFaqs = () =>
   useQuery({ queryKey: ['faqs'], queryFn: ({ signal }) => api('/faqs', { signal }), ...CONTENT });
 
+export const useCareers = () =>
+  useQuery({
+    queryKey: ['careers'],
+    queryFn: ({ signal }) => api('/careers', { signal }),
+    ...CONTENT,
+  });
+
+export const useCareer = (slug) =>
+  useQuery({
+    queryKey: ['career', slug],
+    queryFn: ({ signal }) => api(`/careers/${slug}`, { signal }),
+    retry: (n, err) => err?.status !== 404 && n < 2,
+    ...CONTENT,
+  });
+
 export const useServicePages = () =>
   useQuery({
     queryKey: ['service-pages'],

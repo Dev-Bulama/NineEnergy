@@ -15,6 +15,9 @@ const ServiceDetail = lazy(() => import('./pages/public/ServiceDetail.jsx'));
 const CmsPage = lazy(() => import('./pages/public/CmsPage.jsx'));
 const Faqs = lazy(() => import('./pages/public/Faqs.jsx'));
 const Contact = lazy(() => import('./pages/public/Contact.jsx'));
+const Careers = lazy(() => import('./pages/public/Careers.jsx'));
+const CareerDetail = lazy(() => import('./pages/public/CareerDetail.jsx'));
+const AdminCareers = lazy(() => import('./pages/admin/content/Careers.jsx'));
 
 const AuthLayout = lazy(() => import('./components/auth/AuthLayout.jsx'));
 const Login = lazy(() => import('./pages/auth/Login.jsx'));
@@ -112,6 +115,8 @@ export default function App() {
           <Route path="refund-policy" element={<CmsPage slug="refund-policy" />} />
           <Route path="faqs" element={<Faqs />} />
           <Route path="contact" element={<Contact />} />
+          <Route path="careers" element={<Careers />} />
+          <Route path="careers/:slug" element={<CareerDetail />} />
           <Route path="developers" element={<ApiDocs />} />
           <Route path="*" element={<NotFound />} />
         </Route>
@@ -187,6 +192,7 @@ export default function App() {
                 <Route path="site" element={<SiteText />} />
                 <Route path="pages" element={<CmsPages />} />
                 <Route path="faqs" element={<AdminFaqs />} />
+                <Route path="careers" element={<AdminCareers />} />
               </Route>
               <Route path="content/new" element={<BannerEditor />} />
               <Route path="content/:id" element={<BannerEditor />} />

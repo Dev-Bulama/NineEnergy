@@ -7,6 +7,7 @@ const TABS = [
   { to: '/admin/content/site', label: 'Site text' },
   { to: '/admin/content/pages', label: 'Pages' },
   { to: '/admin/content/faqs', label: 'FAQs' },
+  { to: '/admin/content/careers', label: 'Careers' },
 ];
 
 /** Admin › Content: banners (pop-ups, slides, ads, marquee, announcements) and site text. */
