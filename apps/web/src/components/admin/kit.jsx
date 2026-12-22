@@ -114,7 +114,17 @@ export function Pagination({ page, pageSize, total, onPage }) {
 }
 
 /** Labelled multi-line input styled like <Input>. */
-export function TextArea({ label, hint, error, required, className, id, rows = 3, ...rest }) {
+export function TextArea({
+  label,
+  hint,
+  error,
+  required,
+  className,
+  inputClassName,
+  id,
+  rows = 3,
+  ...rest
+}) {
   const auto = useId();
   const fid = id || auto;
   return (
@@ -136,6 +146,7 @@ export function TextArea({ label, hint, error, required, className, id, rows = 3
         className={cn(
           'w-full rounded-xl border bg-surface-2 px-4 py-3 text-[15px] text-white placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/60',
           error ? 'border-danger' : 'border-line hover:border-line-strong',
+          inputClassName,
         )}
         {...rest}
       />

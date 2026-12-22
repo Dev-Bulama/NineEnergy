@@ -121,7 +121,7 @@ function ScriptForm({ script, onClose, onSaved }) {
           rows={8}
           spellCheck={false}
           autoComplete="off"
-          className="font-mono"
+          inputClassName="font-mono text-sm"
           placeholder={'<script>\n  …\n</script>'}
           value={f.code}
           error={err.code}
@@ -161,7 +161,7 @@ function ScriptForm({ script, onClose, onSaved }) {
           rows={3}
           spellCheck={false}
           autoComplete="off"
-          className="font-mono"
+          inputClassName="font-mono text-sm"
           placeholder={'https://va.tawk.to\nwss://*.tawk.to'}
           value={f.cspDomains}
           error={err.cspDomains}
@@ -382,9 +382,16 @@ export default function Scripts() {
   return (
     <div className="space-y-5">
       <Callout tone="warning" title="Only add scripts from providers you trust">
-        A script can read and change everything on the pages it runs on. For safety, scripts never
-        load on: {d.scriptFreePages.join('; ')}. Only Super Admins can see this page, and every
-        change is recorded in the audit log.
+        <span>
+          A script can read and change everything on the pages it runs on. Only Super Admins can see
+          this page, and every change is recorded in the audit log. For safety, scripts never load
+          on:
+        </span>
+        <ul className="mt-2 list-disc space-y-0.5 pl-5">
+          {d.scriptFreePages.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
       </Callout>
 
       <ChatCard key={d.chat.url || ''} chat={d.chat} />
