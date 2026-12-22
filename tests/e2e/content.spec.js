@@ -287,6 +287,20 @@ test.describe('content engine', () => {
     await admin.getByRole('button', { name: 'Discard' }).click();
     await expect(admin.getByText('Unsaved changes')).toHaveCount(0);
 
+    // The hero picture is uploaded, not typed; both sizes are filled in (then discarded).
+    await admin.getByLabel('Upload image for Style A').setInputFiles({
+      name: 'hero.png',
+      mimeType: 'image/png',
+      buffer: await flyer(),
+    });
+    const styleA = admin.getByRole('group', { name: 'Style A' });
+    await expect(styleA.getByLabel('Image (WebP)')).toHaveValue(/^\/media\/banners\/.+\.webp$/);
+    await expect(styleA.getByLabel('Image (JPEG fallback)')).toHaveValue(
+      /^\/media\/banners\/.+\.jpg$/,
+    );
+    await expect(admin.getByText('Unsaved changes')).toBeVisible();
+    await admin.getByRole('button', { name: 'Discard' }).click();
+
     await admin.getByRole('link', { name: 'Pages' }).click();
     await admin.getByRole('button', { name: /Terms of Service/ }).click();
     await expect(admin.getByText('Legal text')).toBeVisible();

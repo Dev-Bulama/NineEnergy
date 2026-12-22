@@ -1,6 +1,8 @@
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { Button, Input, Select } from '../../../components/ui/index.js';
+import { ArrowDown, ArrowUp, ImageUp, Plus, Trash2 } from 'lucide-react';
+import { Button, Callout, Input, Select } from '../../../components/ui/index.js';
 import { TextArea } from '../../../components/admin/kit.jsx';
+import { api } from '../../../lib/api.js';
+import { useSubmit } from '../../../lib/useSubmit.js';
 
 /**
  * Form for a CMS block, built from the data itself: text becomes inputs, lists can grow,
@@ -150,6 +152,62 @@ function ListField({ label, value, onChange, path, errors, template, templates, 
   );
 }
 
+const readBase64 = (file) =>
+  new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.onerror = () => reject(new Error('That file couldn’t be read.'));
+    r.readAsDataURL(file);
+  });
+
+/** Upload a picture for an image group ({ src, fallback, alt }) instead of typing paths. */
+function ImageUpload({ value, onChange, label }) {
+  const upload = useSubmit(async (file) => {
+    if (file.size > 8_000_000) throw new Error('Images can be up to 8 MB.');
+    const contentBase64 = await readBase64(file);
+    const { image } = await api('/admin/banners/images', {
+      method: 'POST',
+      body: { contentBase64, fileName: file.name },
+    });
+    onChange({
+      ...value,
+      src: image.urls.web,
+      ...('fallback' in value ? { fallback: image.urls.fallback } : {}),
+    });
+  });
+  const preview = value.src || value.fallback;
+  return (
+    <div className="space-y-3">
+      {preview && (
+        <img
+          src={preview}
+          alt=""
+          className="max-h-40 rounded-input border border-line bg-surface-2 object-contain"
+        />
+      )}
+      <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-primary px-4 text-sm font-semibold text-primary hover:bg-primary/10 focus-within:ring-2 focus-within:ring-primary">
+        <ImageUp className="h-4 w-4" aria-hidden />
+        {upload.pending ? 'Uploading…' : `Upload image for ${label}`}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          disabled={upload.pending}
+          onChange={(e) => {
+            const f = e.target.files[0];
+            e.target.value = '';
+            if (f) upload.run(f);
+          }}
+        />
+      </label>
+      <p className="text-xs text-muted">
+        JPG, PNG or WebP up to 8 MB. We make web and phone sizes for you. Save to publish.
+      </p>
+      {upload.error && <Callout tone="danger">{upload.error.message}</Callout>}
+    </div>
+  );
+}
+
 function Field({ label, name, value, onChange, path, errors, templates, depth = 0, className }) {
   const error = errors[path];
   if (typeof value === 'string') {
@@ -223,6 +281,9 @@ function Field({ label, name, value, onChange, path, errors, templates, depth = 
     return (
       <fieldset className="space-y-4 rounded-card border border-line p-4">
         <legend className="px-1 text-[15px] font-semibold">{label}</legend>
+        {typeof value.src === 'string' && (
+          <ImageUpload value={value} onChange={onChange} label={label} />
+        )}
         <Group
           value={value}
           path={path}
