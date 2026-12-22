@@ -61,6 +61,9 @@ const schema = z.object({
   VTPASS_API_KEY: blankAsUndefined(z.string().optional()),
   VTPASS_PUBLIC_KEY: blankAsUndefined(z.string().optional()),
   VTPASS_SECRET_KEY: blankAsUndefined(z.string().optional()),
+  // On start, bring the database up to date (migrations) and add missing base rows (production
+  // seed: settings, roles, first Super Admin). Safe to repeat; never deletes or overwrites data.
+  AUTO_MIGRATE: z.enum(['on', 'off']).default('on'),
   SCHEDULER: z.enum(['on', 'off']).default('on'), // in-process jobs; turn off if hPanel cron drives them
   VTPASS_TIMEOUT_MS: z.coerce.number().int().positive().default(45_000),
   // Messaging. MAIL_DRIVER/SMS_DRIVER: smtp|termii in production; `capture` keeps messages in

@@ -126,6 +126,12 @@ password. It lists every problem in the app log.
 
 ## 5. First deploy
 
+**The app sets up its own database.** On every start it runs pending migrations and the
+production seed (settings, site text, roles, system ledger accounts, first Super Admin; never
+demo data). Both are safe to repeat and never delete or overwrite data. The log shows
+`database updated: N migration(s) applied` or `database up to date`. Set `AUTO_MIGRATE=off` to
+do it by hand instead with the two commands below.
+
 From the app's **terminal / SSH** (hPanel → Advanced → SSH Access), in the app folder:
 
 ```bash
@@ -232,8 +238,9 @@ Paystack keys entered in the live admin.
 ## 10. Updating
 
 1. Push to the branch hPanel deploys (or redeploy in hPanel). hPanel runs install and build.
-2. In the terminal: `npm run migrate`. Migrations only add or change; they are tested both
-   up and down on every build.
+2. Nothing to run: the app applies new migrations itself when it restarts (unless
+   `AUTO_MIGRATE=off`). Migrations only add or change; they are tested both up and down on
+   every build.
 3. Restart the app. Open tabs pick up the new version on their next page load.
 4. `npm run smoke -- https://…` again.
 
@@ -264,7 +271,7 @@ step can delete data, so take a backup first.
 | **503 on the first visit after a quiet period**                                                                             | hPanel stops idle apps and starts them on the next visit (about 1 s for this app)      | normal; the request retries. An uptime monitor on `/api/v1/health` every 5 minutes keeps the app awake.                                                                                                                                                                                                                                                                                                                                              |
 | **503 that never clears**                                                                                                   | the app crashes on start                                                               | hPanel → the app → **Logs**. Check the Node version is **22**, and run `npm run preflight`. A configuration mistake shows the "being set up" page instead of crashing.                                                                                                                                                                                                                                                                               |
 | **503 that never clears, log says ``version `GLIBC_2.xx' not found``**                                                      | a native module built for a newer Linux than the server's                              | fixed in v0.12.3: password hashing uses a library built for glibc 2.14+ with a WebAssembly fallback, and the image library loads only when used. Redeploy with a clean install. `npm run preflight` shows "password hashing works (native argon2)".                                                                                                                                                                                                  |
-| **`SETUP_INCOMPLETE`, or log says `[ER_NO_SUCH_TABLE]` / `run npm run migrate`, health says `NOT_MIGRATED`**                | the database in `DB_NAME` has no tables yet                                            | run `npm run migrate` then `npm run seed:prod` in SSH, then restart. Check `DB_NAME` is the database you migrated.                                                                                                                                                                                                                                                                                                                                   |
+| **`SETUP_INCOMPLETE`, or log says `[ER_NO_SUCH_TABLE]` / `run npm run migrate`, health says `NOT_MIGRATED`**                | the database in `DB_NAME` has no tables yet                                            | restart the app (v0.12.6+ sets up the database on start; the log shows why if it can't), or run `npm run migrate` then `npm run seed:prod` in SSH. Check `DB_NAME` is the database you migrated.                                                                                                                                                                                                                                                     |
 | **`INTERNAL_ERROR` or `DATABASE_UNAVAILABLE`, log shows `read ECONNRESET`, `scheduler tick failed`, `scripts unavailable`** | the database closed pooled connections that had been idle (or was briefly unreachable) | fixed in v0.12.4: every connection is checked before use and replaced if dead, idle ones are closed after `DB_IDLE_TIMEOUT_MS`, and keep-alive is on. A real outage now answers `DATABASE_UNAVAILABLE` (503) instead of a generic error. Find the request by its `requestId`: the log line with the same `reqId` names the route and the error code. If it continues, check `DB_HOST`/`DB_PORT`/`DB_USER`/`DB_PASSWORD` and run `npm run preflight`. |
 | **503 under load, log shows "Too many connections"**                                                                        | the database's per-user connection limit                                               | keep `DB_POOL_MAX=5` (the default); lower it if hPanel runs several app processes.                                                                                                                                                                                                                                                                                                                                                                   |
 | **403 on the whole site**                                                                                                   | the domain is not attached to the Node.js app yet, so the host serves an empty folder  | in hPanel, make sure the domain points to the Node.js app (not a plain website) and the app is **running**.                                                                                                                                                                                                                                                                                                                                          |
