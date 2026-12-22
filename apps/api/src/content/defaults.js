@@ -23,12 +23,19 @@ export const DEFAULT_SETTINGS = [
   // Feature switches. Gas & oil goes live in a later stage.
   {
     key: 'features',
-    value: { scheduledPurchases: true, promoCodes: true, gasOil: false },
+    value: { scheduledPurchases: true, promoCodes: true, gasOil: false, loyalty: false },
     is_public: true,
   },
   // Chat for the mobile apps (Stage 9): a chat page address set by the admin, and whether the
   // hosted /chat-widget page has a chatbot (kept in step by the scripts manager).
   { key: 'chat', value: { url: null, hosted: false }, is_public: true },
+  // Loyalty points (Stage 11, off by default). Placeholder rates: confirm before switching on.
+  // pointsPer100Naira: points per ₦100 spent; pointValue: kobo each point is worth.
+  {
+    key: 'loyalty',
+    value: { pointsPer100Naira: 1, pointValue: 50, minRedeem: 200 },
+    is_public: false,
+  },
   // Reseller API (Stage 11): on/off and requests per minute per key.
   { key: 'resellerApi', value: { enabled: true, requestsPerMinute: 60 }, is_public: false },
   // Auth policy (admin-editable in Stage 7).

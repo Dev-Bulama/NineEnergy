@@ -1,3 +1,4 @@
+import { newContext } from './helpers/context.js';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { test, expect } from '@playwright/test';
@@ -32,7 +33,7 @@ test('a reseller connects with the API and hears back by webhook', async ({ brow
   test.setTimeout(120_000);
   const business = `Hub ${info.project.name} ${Date.now().toString(36)}`;
   const c = await createCustomer({ balance: 2_000_000 });
-  const page = await (await browser.newContext()).newPage();
+  const page = await (await newContext(browser)).newPage();
   await page.goto('/login?next=%2Fapp%2Fsettings%2Fdevelopers');
   await page.getByLabel('Email or phone number').fill(c.email);
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(c.password);
@@ -49,7 +50,7 @@ test('a reseller connects with the API and hears back by webhook', async ({ brow
 
   // 2. Staff approve it.
   const staff = await createStaff(['admin']);
-  const admin = await (await browser.newContext()).newPage();
+  const admin = await (await newContext(browser)).newPage();
   await adminSignIn(admin, staff, '/admin/users/upgrades');
   const row = admin
     .getByRole('row', { name: new RegExp(business) })

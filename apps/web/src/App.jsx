@@ -75,6 +75,7 @@ const RolesSettings = lazy(() => import('./pages/admin/settings/Roles.jsx'));
 const ScriptsSettings = lazy(() => import('./pages/admin/settings/Scripts.jsx'));
 const ComingSoon = lazy(() => import('./pages/app/ComingSoon.jsx'));
 const Bulk = lazy(() => import('./pages/app/Bulk.jsx'));
+const Rewards = lazy(() => import('./pages/app/Rewards.jsx'));
 const BulkBatch = lazy(() => import('./pages/app/BulkBatch.jsx'));
 const AdminGasOil = lazy(() => import('./pages/admin/GasOil.jsx'));
 const AdminSystem = lazy(() => import('./pages/admin/system/System.jsx'));
@@ -138,6 +139,7 @@ export default function App() {
               <Route path="buy/:category" element={<Buy />} />
               <Route path="soon/:product" element={<ComingSoon />} />
               <Route path="bulk" element={<Bulk />} />
+              <Route path="rewards" element={<Rewards />} />
               <Route path="bulk/:id" element={<BulkBatch />} />
               <Route path="transactions" element={<Transactions />} />
               <Route path="transactions/:reference" element={<TransactionDetail />} />

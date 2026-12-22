@@ -38,6 +38,7 @@ const KOBO = new Set([
   'flat',
   'flatFrom',
   'cap',
+  'pointValue',
 ]);
 const LONG = new Set(['maintenance.message', 'address', 'requirement']);
 const LABELS = {
@@ -76,6 +77,10 @@ const LABELS = {
   scheduledPurchases: 'Scheduled purchases',
   promoCodes: 'Promo codes',
   gasOil: 'Gas & oil orders (coming soon)',
+  loyalty: 'Loyalty points',
+  pointsPer100Naira: 'Points per ₦100 spent',
+  pointValue: 'Each point is worth (₦)',
+  minRedeem: 'Fewest points per redemption',
   enabled: 'Switched on',
   requestsPerMinute: 'Requests per minute, per key',
 };

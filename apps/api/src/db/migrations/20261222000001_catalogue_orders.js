@@ -274,7 +274,19 @@ export async function down(knex) {
   // append-only, so the enum is only narrowed when no settlement journal exists.
   await knex('payment_gateway_events').where({ gateway: 'vtpass' }).del();
   await knex.raw("ALTER TABLE payment_gateway_events MODIFY gateway ENUM('paystack') NOT NULL");
-  const [{ n }] = await knex('ledger_transactions').where({ type: 'settlement' }).count({ n: '*' });
+  // Any row of a type this migration (or a later one) added keeps the wider enum.
+  const [{ n }] = await knex('ledger_transactions')
+    .whereNotIn('type', [
+      'funding',
+      'purchase',
+      'refund',
+      'manual_credit',
+      'manual_debit',
+      'reversal',
+      'bonus',
+      'fee',
+    ])
+    .count({ n: '*' });
   if (Number(n) === 0)
     await knex.raw(
       "ALTER TABLE ledger_transactions MODIFY type ENUM('funding','purchase','refund','manual_credit','manual_debit','reversal','bonus','fee') NOT NULL",

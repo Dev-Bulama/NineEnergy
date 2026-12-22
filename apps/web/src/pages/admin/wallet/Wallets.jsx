@@ -513,6 +513,7 @@ const LEDGER_TYPES = [
   ['cashback', 'Cashback'],
   ['cashback_reversal', 'Cashback clawback'],
   ['referral', 'Referral bonus'],
+  ['loyalty', 'Loyalty points'],
   ['bonus', 'Bonus'],
   ['reversal', 'Reversal'],
 ].map(([value, label]) => ({ value, label }));

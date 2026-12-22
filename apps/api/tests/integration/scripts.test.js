@@ -149,8 +149,24 @@ describe('chatbot and scripts', () => {
     expect(JSON.parse((await lastAudit('script.delete')).before).name).toBe('Old pixel');
   });
 
+  it('holds analytics back until the visitor accepts cookies; chat needs no consent', async () => {
+    for (const cookie of [undefined, 'nine_consent=essential']) {
+      const req = request(app).get('/');
+      const res = cookie ? await req.set('Cookie', cookie) : await req;
+      expect(res.text).not.toContain('googletagmanager');
+      expect(policy(res, 'script-src')).not.toContain('googletagmanager');
+      expect(res.text).toContain('https://embed.tawk.to/abc/default');
+      const note = JSON.parse(
+        res.text.match(/<meta name="nine-scripts" content="([^"]*)"/)[1].replace(/&quot;/g, '"'),
+      );
+      expect(note.consent).toBe(true);
+    }
+    const yes = await request(app).get('/').set('Cookie', 'other=1; nine_consent=all');
+    expect(yes.text).toContain('googletagmanager');
+  });
+
   it('puts scripts on the pages they are switched on for, with a matching security policy', async () => {
-    const home = await request(app).get('/');
+    const home = await request(app).get('/').set('Cookie', 'nine_consent=all');
     expect(home.text).toContain(INLINE); // `$1` kept as typed
     expect(home.text).toContain('https://embed.tawk.to/abc/default');
     // Head scripts in <head>, body scripts before </body>.
@@ -171,7 +187,7 @@ describe('chatbot and scripts', () => {
     expect(note.fp.app).not.toBe(note.fp.public); // the dashboard only has the chatbot
     expect(note.fp.admin).toBe('');
 
-    const dash = await request(app).get('/app/services');
+    const dash = await request(app).get('/app/services').set('Cookie', 'nine_consent=all');
     expect(dash.text).toContain(INLINE);
     expect(dash.text).not.toContain('googletagmanager');
 

@@ -21,6 +21,7 @@ import {
 import { notify } from '../notifications/index.js';
 import { evaluatePromo } from '../promotions/promo.js';
 import { awardCashback, clawbackCashback } from '../promotions/cashback.js';
+import { awardPoints, reversePoints } from '../promotions/loyalty.js';
 import { maybeRewardReferral } from '../promotions/referrals.js';
 import { mirrorResponse } from '../vtpass/mirror.js';
 
@@ -512,6 +513,7 @@ export async function applyOutcome(
         ]),
       });
       await clawbackCashback(trx, t, ids.wallet);
+      await reversePoints(trx, t);
       await trx('promo_redemptions').where({ transaction_id: t.id }).update({ status: 'released' });
       await trx('transactions')
         .where({ id: t.id })
@@ -558,6 +560,7 @@ export async function applyOutcome(
 async function afterSuccess(db, transactionId) {
   try {
     await awardCashback(db, transactionId);
+    await awardPoints(db, transactionId);
     const t = await db('transactions').where({ id: transactionId }).first('user_id', 'total');
     await maybeRewardReferral(db, t.user_id, 'first_purchase', Number(t.total));
   } catch (err) {

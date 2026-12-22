@@ -499,11 +499,16 @@ function WebhookCard({ webhook, events, deliveries, onSecret }) {
           )}
         </fieldset>
         {webhook && (
-          <Toggle
-            checked={f.isActive}
-            onChange={(v) => setF({ ...f, isActive: v })}
-            label="Send events"
-          />
+          <div className="flex items-center gap-3">
+            <Toggle
+              checked={f.isActive}
+              onChange={(v) => setF({ ...f, isActive: v })}
+              label="Send events"
+            />
+            <span className="text-sm" aria-hidden>
+              {f.isActive ? 'Sending events' : 'Paused: no events are sent'}
+            </span>
+          </div>
         )}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" loading={save.pending}>

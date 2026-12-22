@@ -1,3 +1,4 @@
+import { newContext } from './helpers/context.js';
 import { test, expect } from '@playwright/test';
 import { createCustomer, createStaff, db } from './helpers/db.js';
 import { adminSignIn, qualityGates } from './helpers/admin.js';
@@ -36,7 +37,7 @@ test('a pasted chatbot runs where it is switched on, and never on PIN or payment
   test.setTimeout(120_000);
   const name = `${MARK} ${Date.now() % 1e6}`;
   const staff = await createStaff(['super_admin']);
-  const admin = await (await browser.newContext()).newPage();
+  const admin = await (await newContext(browser)).newPage();
   await adminSignIn(admin, staff, '/admin/settings/scripts');
   await expect(admin.getByRole('heading', { name: 'Scripts', exact: true })).toBeVisible();
   await qualityGates(admin);
@@ -66,7 +67,7 @@ test('a pasted chatbot runs where it is switched on, and never on PIN or payment
 
   try {
     // Public site: the chatbot runs, nothing is blocked, and our chat button steps aside.
-    const visitor = await (await browser.newContext()).newPage();
+    const visitor = await (await newContext(browser)).newPage();
     await watchPolicy(visitor);
     await visitor.goto('/faqs');
     await expect.poll(() => chatOn(visitor)).toBe('on');

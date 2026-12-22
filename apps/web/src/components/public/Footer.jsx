@@ -2,10 +2,13 @@ import { Link } from 'react-router-dom';
 import { Mail, Phone, MessageCircle, MapPin } from 'lucide-react';
 import BrandLogo from '../BrandLogo.jsx';
 import { useBlocks, useBootstrap } from '../../lib/queries.js';
+import { useT } from '../../lib/i18n.jsx';
+import { openConsentSettings } from '../../lib/consent.js';
 
 export default function Footer() {
   const { data: footer } = useBlocks('footer');
   const { data: boot } = useBootstrap();
+  const { t } = useT();
   const contact = boot?.site?.contact || {};
   const social = Object.entries(boot?.site?.social || {}).filter(([, url]) => url);
   const links = footer?.links;
@@ -76,6 +79,13 @@ export default function Footer() {
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-muted sm:flex-row sm:px-6 lg:px-12 xl:px-20">
           <p>© {new Date().getFullYear()} The Nine Energy. All rights reserved.</p>
+          <button
+            type="button"
+            onClick={openConsentSettings}
+            className="underline hover:text-primary"
+          >
+            {t('consent.settings')}
+          </button>
           {social.length > 0 && (
             <ul className="flex gap-4">
               {social.map(([name, url]) => (
