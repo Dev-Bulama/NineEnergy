@@ -7,7 +7,7 @@
 set -euo pipefail
 file="${1:?usage: restore.sh <db-backup.sql.gz>}"
 : "${DB_NAME:?set DB_NAME (the database to restore into)}"
-MYSQL="${MYSQL:-mysql}"
+MYSQL="${MYSQL:-$(command -v mariadb || command -v mysql || echo mysql)}"
 
 tables=$("$MYSQL" -N -e "select count(*) from information_schema.tables where table_schema='$DB_NAME'")
 if [ "$tables" != "0" ] && [ "${FORCE:-}" != "1" ]; then

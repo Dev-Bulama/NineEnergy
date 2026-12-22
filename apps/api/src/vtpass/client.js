@@ -18,6 +18,20 @@ export class ProviderNoResponse extends Error {
   }
 }
 
+/**
+ * JSON.parse that keeps whole numbers too large for a JS number as their exact digits. An
+ * electricity token or PIN sent as an unquoted number would otherwise lose its last digits.
+ */
+export function parseProviderJson(text) {
+  return JSON.parse(text, (_key, value, context) =>
+    typeof value === 'number' &&
+    !Number.isSafeInteger(value) &&
+    /^-?\d+$/.test(context?.source || '')
+      ? context.source
+      : value,
+  );
+}
+
 export function resolveBaseUrl(pub = {}) {
   if (pub.preset === 'custom' && pub.baseUrl)
     return pub.baseUrl.endsWith('/') ? pub.baseUrl : `${pub.baseUrl}/`;
@@ -70,7 +84,7 @@ export async function vtpass(db, cfgOverride) {
     const text = await res.text();
     let data;
     try {
-      data = JSON.parse(text);
+      data = parseProviderJson(text);
     } catch {
       logger.warn({ path, status: res.status }, 'vtpass returned non-JSON');
       throw new ProviderNoResponse(`Unexpected response (HTTP ${res.status})`);

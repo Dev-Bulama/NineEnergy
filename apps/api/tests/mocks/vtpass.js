@@ -471,7 +471,10 @@ export async function startMockVtpass({ port = 0, webhookUrl = null, balance = 1
       productName: (state.catalogue.services[category] || []).find((s) => s.serviceID === serviceID)
         ?.name,
       transactionId: `${Date.now()}${Math.floor(Math.random() * 1e6)}`,
-      token: String(Math.floor(1e19 + Math.random() * 8e19)).slice(0, 20),
+      token: Array.from(
+        { length: 20 },
+        (_, i) => (i ? 0 : 1) + Math.floor(Math.random() * (i ? 10 : 9)),
+      ).join(''),
       date: new Date().toISOString(),
       status: 'failed',
     };

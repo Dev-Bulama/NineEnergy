@@ -1,8 +1,9 @@
 # Deploying to Hostinger (hPanel)
 
 The Nine Energy is a single Node.js app: the API serves the built website from
-`apps/web/dist`, so one hPanel **Node.js Web App** runs everything. MySQL is an hPanel
-database on the same plan.
+`apps/web/dist`, so one hPanel **Node.js Web App** runs everything. The database is an
+hPanel "MySQL" database on the same plan. On Hostinger that is MariaDB. The app is tested on
+MySQL 8, MariaDB 10.11 and MariaDB 11.4.
 
 > hPanel menu names change from time to time. If a label below doesn't match, look for the
 > nearest equivalent; the values to enter don't change.
@@ -18,7 +19,7 @@ on the main domain.
 | --------------------------------------------------------- | ------------------------------------ |
 | A Business or Cloud hPanel plan with **Node.js Web Apps** | hPanel → Websites                    |
 | Node.js **20.19 or newer** (22 LTS recommended)           | chosen when you create the app       |
-| A MySQL 8 database and user                               | hPanel → Databases → MySQL Databases |
+| A database and user (MySQL 8 or MariaDB 10.11+)           | hPanel → Databases → MySQL Databases |
 | A mailbox for sending, e.g. `no-reply@thenineenergy.com`  | hPanel → Emails                      |
 | A subdomain `staging` pointing at the plan                | hPanel → Domains → Subdomains        |
 | Access to this GitHub repository (deploy from Git)        | GitHub                               |
@@ -26,6 +27,7 @@ on the main domain.
 Keep these **outside** the app folder, because a redeploy from Git can replace the folder:
 
 ```
+/home/<user>/nine-data/.env      the configuration (section 4)
 /home/<user>/nine-data/uploads   KYC documents, avatars, ticket files (private)
 /home/<user>/nine-data/media     service logos cached from VTpass
 /home/<user>/nine-backups        nightly backups (section 8)
@@ -49,31 +51,44 @@ the live database.
 
 hPanel → **Websites → Add website → Node.js Apps** (or **Node.js** on an existing site):
 
-| Setting                      | Value                                                                        |
-| ---------------------------- | ---------------------------------------------------------------------------- |
-| Source                       | GitHub: this repository, branch `main` (staging: `develop` or a release tag) |
-| Node.js version              | 22.x                                                                         |
-| Root / application directory | repository root                                                              |
-| Install command              | `npm ci`                                                                     |
-| Build command                | `npm run build`                                                              |
-| Start command / entry file   | `npm start` (runs `apps/api/src/server.js`)                                  |
-| Domain                       | `staging.thenineenergy.com`                                                  |
+| Setting                       | Value                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Setting                       | Value                                                                                                                           |
+| ----------------------------  | -----                                                                                                                           |
+| Source                        | GitHub: this repository. Staging: branch `claude/wizardly-thompson-2imlxq` (the latest release), until it is merged into `main` |
+| Node.js version               | **22.x** (not 18: the app needs 20.19 or newer, and `npm run preflight` checks it)                                              |
+| Root / application directory  | repository root                                                                                                                 |
+| Install command               | `npm ci` (works with or without `NODE_ENV=production`)                                                                          |
+| Build command                 | `npm run build`                                                                                                                 |
+| Start command                 | `npm start`                                                                                                                     |
+| Entry file (if asked instead) | `server.js`                                                                                                                     |
+| Output directory (if asked)   | leave empty (the app serves its own build)                                                                                      |
+| Domain                        | `staging.thenineenergy.com`                                                                                                     |
 
 The build only compiles the website (`apps/web/dist`); the API runs from source and needs no
-build step. `npm ci` installs the dev tools the build needs. That is expected.
+build step. Everything the build and the app need is a regular dependency, so a
+production-only install works too.
 
 ---
 
 ## 4. Environment variables
 
-Enter these in the app's **Environment variables** panel (not in a file in the repository).
-Every key is documented in [`.env.example`](../.env.example); this is the production subset.
-
-Generate each secret separately, all different:
+**Recommended: one file outside the app folder.** Generate it with fresh secrets and a strong
+first-admin password:
 
 ```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+node scripts/gen-env.mjs https://staging.thenineenergy.com > staging.env
 ```
+
+Fill every `FILL_ME` (database, mailbox, your home folder, admin email and phone), then upload
+it with File Manager as **`/home/<user>/nine-data/.env`**. The app, and the SSH commands in
+section 5, read it from there automatically. Redeploys don't touch it.
+
+Why not only the hPanel **Environment variables** panel: values typed there reach the running
+app but usually not an SSH terminal, so `npm run migrate` would not find the database. If you
+also use the panel, its values win over the file.
+
+Every key is documented in [`.env.example`](../.env.example); this is the production subset:
 
 | Key                                                                       | Production value                                                        |
 | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -103,9 +118,9 @@ with `APP_ENCRYPTION_KEY`.
 tokens and 2FA secrets. Losing it makes those unreadable, even from a backup. Keep a copy
 in a password manager, separate from the database backups.
 
-The app refuses to start in production if the configuration is unsafe: placeholder or
-repeated secrets, an http `APP_URL`, localhost origins or an empty database password. It
-lists every problem in the app log.
+The app refuses to start in production if the configuration is unsafe: a `FILL_ME` left in,
+placeholder or repeated secrets, an http `APP_URL`, localhost origins or an empty database
+password. It lists every problem in the app log.
 
 ---
 
@@ -125,9 +140,15 @@ npm run seed:prod      # settings, site text, roles, system ledger accounts, fir
 npm run preflight      # checks config, database, admin, build, folders and email login
 ```
 
-Fix anything marked FAIL, then **start (or restart) the app** in hPanel. After the first
-successful sign-in, remove `SUPERADMIN_PASSWORD` from the environment variables. The account
-stays; the variable is only read by `seed:prod`.
+Fix anything marked FAIL, then **start (or restart) the app** in hPanel. Sign in at
+`/admin/login` with `SUPERADMIN_EMAIL` and `SUPERADMIN_PASSWORD`. Staff must set up two-step
+verification on first sign-in, so have an authenticator app ready. Then remove the
+`SUPERADMIN_PASSWORD` line from the file. The account stays; the line is only read by
+`seed:prod`.
+
+**Until an SMS provider (Termii) is connected,** turn off **Admin → Settings → Security →
+"Customers must verify their phone"**. Otherwise new customers wait for a text that never
+comes. Email verification still applies.
 
 `seed:prod` is safe to run again: it only adds what is missing and never creates demo users,
 wallets or transactions in production. Services and prices are not seeded. They arrive when

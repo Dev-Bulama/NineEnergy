@@ -16,8 +16,12 @@ const [major, minor] = process.versions.node.split('.').map(Number);
 add(major > 20 || (major === 20 && minor >= 19), 'Node.js 20.19 or newer', process.versions.node);
 
 // Importing env runs the same validation as the app (exits with the problems listed).
-const { env, REPO_ROOT } = await import('../apps/api/src/config/env.js');
-add(true, `configuration valid (${env.NODE_ENV})`);
+const { env, REPO_ROOT, ENV_FILES } = await import('../apps/api/src/config/env.js');
+add(
+  true,
+  `configuration valid (${env.NODE_ENV})`,
+  ENV_FILES.length ? `from ${ENV_FILES.join(', ')}` : 'from environment variables',
+);
 if (!env.isProd) warn('NODE_ENV is not production', 'set NODE_ENV=production on the server');
 
 const config = (await import('../apps/api/knexfile.js')).default;

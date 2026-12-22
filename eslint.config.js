@@ -49,7 +49,7 @@ export default [
     languageOptions: { globals: { ...globals.browser } },
   },
   {
-    files: ['scripts/**', 'apps/api/src/server.js', 'apps/api/src/db/**'],
+    files: ['scripts/**', 'apps/api/scripts/**', 'apps/api/src/server.js', 'apps/api/src/db/**'],
     rules: { 'no-console': 'off' },
   },
   prettier,

@@ -17,7 +17,8 @@ umask 077
 : "${DB_NAME:?set DB_NAME}"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/nine-backups}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
-MYSQLDUMP="${MYSQLDUMP:-mysqldump}"
+# MariaDB 11+ (hPanel's database server) ships mariadb-dump only; MySQL ships mysqldump.
+MYSQLDUMP="${MYSQLDUMP:-$(command -v mariadb-dump || command -v mysqldump || echo mysqldump)}"
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$BACKUP_DIR"
 

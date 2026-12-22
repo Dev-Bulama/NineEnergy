@@ -8,6 +8,7 @@ import {
   extractReceipt,
   verifyInfo,
 } from '../../src/vtpass/mapping.js';
+import { parseProviderJson } from '../../src/vtpass/client.js';
 import { quoteOrder, pickRule, unitPrice, applyRule } from '../../src/catalogue/pricing.js';
 import { parseCsv, autoMap, normalizeStatus, rowFromSheet } from '../../src/vtpass/reconcile.js';
 
@@ -55,6 +56,19 @@ describe('response mapping', () => {
     expect(nairaToKobo('1,250.50')).toBe(125050);
     expect(nairaToKobo(null)).toBe(null);
     expect(nairaToKobo('abc')).toBe(null);
+  });
+
+  it('never rounds a 20-digit token sent as a bare JSON number', () => {
+    const raw =
+      '{"code":"000","mainToken":11786621902768210244,"purchased_code":"Token : 1178 6621 9027 6821 0244","units":79.9,"n":12}';
+    const res = parseProviderJson(raw);
+    expect(res.mainToken).toBe('11786621902768210244');
+    expect(res.units).toBe(79.9); // ordinary numbers untouched
+    expect(res.n).toBe(12);
+    expect(extractReceipt(res).secrets.token).toBe('11786621902768210244');
+    // Even if a rounded number slipped through, the text field wins over it.
+    const rounded = extractReceipt({ ...res, mainToken: 11786621902768210000 });
+    expect(rounded.secrets.token).toBe('11786621902768210244');
   });
 
   it('separates tokens and PINs from what we store in clear', () => {

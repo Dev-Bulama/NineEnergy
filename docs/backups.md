@@ -38,7 +38,8 @@ What is **not** in any backup and must be kept separately, in a password manager
    DB_NAME=u123_nine UPLOADS_DIR=$HOME/nine-data/uploads BACKUP_DIR=$HOME/nine-backups bash $HOME/<app-folder>/scripts/ops/backup.sh
    ```
 
-The script takes a consistent snapshot without locking tables (`--single-transaction`), so
+The script uses `mariadb-dump` (Hostinger's MariaDB) or `mysqldump`, whichever the server has.
+It takes a consistent snapshot without locking tables (`--single-transaction`), so
 purchases keep working while it runs. It checks that the dump finished: a cut-off dump is
 deleted and the cron run fails, which hPanel emails you. It keeps `KEEP_DAYS` days
 (default 14). Files are readable only by your account.

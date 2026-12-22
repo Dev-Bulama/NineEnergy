@@ -11,7 +11,7 @@
     "migrate:rollback": "knex --knexfile knexfile.js migrate:rollback",
     "migrate:make": "knex --knexfile knexfile.js migrate:make",
     "seed": "knex --knexfile knexfile.js seed:run",
-    "seed:prod": "cross-env SEED_SET=prod knex --knexfile knexfile.js seed:run",
+    "seed:prod": "node scripts/seed-prod.js",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "coverage": "vitest run --coverage"
@@ -40,7 +40,6 @@
     "zod": "^4.1.0"
   },
   "devDependencies": {
-    "cross-env": "^10.0.0",
     "pino-pretty": "^13.1.0",
     "supertest": "^7.1.0",
     "vitest": "^4.0.0"
