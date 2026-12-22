@@ -30,6 +30,7 @@ import { auditCoverage } from './middleware/auditCoverage.js';
 import { contentRouter } from './routes/content.js';
 import { adminCmsRouter } from './routes/adminCms.js';
 import { adminScriptsRouter } from './routes/adminScripts.js';
+import { gasOilRouter } from './routes/gasOil.js';
 import {
   activeScripts,
   scriptsForPath,
@@ -230,6 +231,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(contentRouter({ db }));
   api.use(adminCmsRouter({ db }));
   api.use(adminScriptsRouter({ db }));
+  api.use(gasOilRouter({ db }));
   api.use(authRouter({ db, limits }));
   api.use(accountRouter({ db, limits }));
   api.use(adminRouter({ db }));

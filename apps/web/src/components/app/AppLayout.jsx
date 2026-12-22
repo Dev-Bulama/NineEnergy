@@ -25,6 +25,7 @@ import {
   ScrollText,
   Home,
   Images,
+  Flame,
 } from 'lucide-react';
 import AdminSearch from '../admin/AdminSearch.jsx';
 import { AnnouncementBar } from '../content/Banners.jsx';
@@ -64,6 +65,7 @@ const ADMIN_NAV = [
   },
   { to: '/admin/reports', label: 'Reports', icon: BarChart3, any: ['reports.view'] },
   { to: '/admin/promotions', label: 'Promotions', icon: Gift, any: ['promotions.manage'] },
+  { to: '/admin/gas-oil', label: 'Gas & oil', icon: Flame, any: ['orders.manage'] },
   { to: '/admin/content', label: 'Content', icon: Images, any: ['content.manage'] },
   { to: '/admin/support', label: 'Support', icon: Headphones, any: ['support.manage'] },
   {

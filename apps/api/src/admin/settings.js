@@ -204,7 +204,10 @@ export const SETTINGS = {
       .object({
         scheduledPurchases: z.boolean(),
         promoCodes: z.boolean(),
-        gasOil: z.boolean(),
+        // Coming soon: delivery ordering isn't built yet, so it can't be switched on.
+        gasOil: z.literal(false, {
+          error: 'Gas & oil delivery is coming soon. It can’t be switched on yet.',
+        }),
       })
       .strict(),
   },

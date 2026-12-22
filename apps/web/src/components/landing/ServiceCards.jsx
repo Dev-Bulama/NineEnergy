@@ -2,9 +2,12 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { iconFor } from '../Icon.jsx';
 import { cn } from '../../lib/cn.js';
+import { useComingSoon } from '../../lib/comingSoon.js';
+import SoonBadge from '../public/SoonBadge.jsx';
 
 /** Six service cards under the hero (row cards; 2-column grid on phones). */
 export default function ServiceCards({ items = [], heroStyle = 'A' }) {
+  const soon = useComingSoon();
   return (
     <section
       aria-label="Services"
@@ -34,10 +37,14 @@ export default function ServiceCards({ items = [], heroStyle = 'A' }) {
                   <span className="block font-heading text-sm font-medium leading-snug sm:text-base">
                     {s.title}
                   </span>
-                  {s.subtitle && (
-                    <span className="mt-0.5 hidden text-xs text-muted sm:block xl:hidden 2xl:block">
-                      {s.subtitle}
-                    </span>
+                  {soon(s.slug) ? (
+                    <SoonBadge className="mt-1" />
+                  ) : (
+                    s.subtitle && (
+                      <span className="mt-0.5 hidden text-xs text-muted sm:block xl:hidden 2xl:block">
+                        {s.subtitle}
+                      </span>
+                    )
                   )}
                 </span>
                 <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary sm:h-7 sm:w-7 text-black transition-transform group-hover:translate-x-0.5">

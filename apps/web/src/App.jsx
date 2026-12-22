@@ -70,6 +70,8 @@ const GeneralSettings = lazy(() => import('./pages/admin/settings/General.jsx'))
 const IntegrationsSettings = lazy(() => import('./pages/admin/settings/Integrations.jsx'));
 const RolesSettings = lazy(() => import('./pages/admin/settings/Roles.jsx'));
 const ScriptsSettings = lazy(() => import('./pages/admin/settings/Scripts.jsx'));
+const ComingSoon = lazy(() => import('./pages/app/ComingSoon.jsx'));
+const AdminGasOil = lazy(() => import('./pages/admin/GasOil.jsx'));
 const AdminSystem = lazy(() => import('./pages/admin/system/System.jsx'));
 const AdminContent = lazy(() => import('./pages/admin/content/Content.jsx'));
 const ContentLayout = lazy(() => import('./pages/admin/content/ContentLayout.jsx'));
@@ -128,6 +130,7 @@ export default function App() {
               <Route path="wallet/callback" element={<WalletCallback />} />
               <Route path="services" element={<AppServices />} />
               <Route path="buy/:category" element={<Buy />} />
+              <Route path="soon/:product" element={<ComingSoon />} />
               <Route path="transactions" element={<Transactions />} />
               <Route path="transactions/:reference" element={<TransactionDetail />} />
               <Route path="notifications" element={<Notifications />} />
@@ -156,6 +159,7 @@ export default function App() {
               <Route path="transactions/:reference" element={<AdminTransactionDetail />} />
               <Route path="wallet" element={<Wallets />} />
               <Route path="promotions" element={<Promotions />} />
+              <Route path="gas-oil" element={<AdminGasOil />} />
               <Route path="support" element={<SupportInbox />} />
               <Route path="support/:reference" element={<SupportTicket />} />
               <Route path="notifications" element={<AdminNotifications />} />

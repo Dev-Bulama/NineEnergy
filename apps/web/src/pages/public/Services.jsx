@@ -6,10 +6,13 @@ import { Skeleton } from '../../components/ui/index.js';
 import { iconFor } from '../../components/Icon.jsx';
 import { useServicePages } from '../../lib/queries.js';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
+import { useComingSoon } from '../../lib/comingSoon.js';
+import SoonBadge from '../../components/public/SoonBadge.jsx';
 
 export default function Services() {
   const { data, isPending, isError, refetch } = useServicePages();
   useDocumentMeta('Our Services | The Nine Energy');
+  const soon = useComingSoon();
   return (
     <>
       <PageHeader
@@ -39,7 +42,10 @@ export default function Services() {
                         to={`/services/${s.slug}`}
                         className="group flex h-full flex-col rounded-card border border-line bg-surface-1 bg-card-sheen p-6 shadow-card transition-colors hover:border-primary/60"
                       >
-                        <Icon className="h-10 w-10 text-primary" aria-hidden />
+                        <span className="flex items-start justify-between gap-3">
+                          <Icon className="h-10 w-10 text-primary" aria-hidden />
+                          {soon(s.slug) && <SoonBadge />}
+                        </span>
                         <h2 className="mt-4 font-heading text-xl font-semibold">{s.title}</h2>
                         <p className="mt-2 flex-1 text-sm text-muted">{s.summary}</p>
                         <span className="mt-5 inline-flex items-center gap-1.5 font-semibold text-primary">
