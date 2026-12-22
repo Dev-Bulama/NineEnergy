@@ -6,6 +6,7 @@ import TrustBar from '../../components/landing/TrustBar.jsx';
 import StepsStrip from '../../components/landing/StepsStrip.jsx';
 import WhyChoose from '../../components/landing/WhyChoose.jsx';
 import Testimonials from '../../components/landing/Testimonials.jsx';
+import ReviewsSection from '../../components/reviews/ReviewsSection.jsx';
 import { Skeleton } from '../../components/ui/index.js';
 import ErrorState from '../../components/public/ErrorState.jsx';
 
@@ -48,6 +49,7 @@ export default function Landing() {
       <StepsStrip content={data.steps} />
       <WhyChoose content={data.why} />
       <Testimonials content={data.testimonials} />
+      <ReviewsSection />
     </>
   );
 }

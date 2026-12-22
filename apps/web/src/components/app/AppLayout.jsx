@@ -28,6 +28,7 @@ import {
   Flame,
   Layers,
   Sparkles,
+  Star,
 } from 'lucide-react';
 import AdminSearch from '../admin/AdminSearch.jsx';
 import { AnnouncementBar } from '../content/Banners.jsx';
@@ -46,6 +47,7 @@ const NAV = [
   { to: '/app/scheduled', label: 'Scheduled', icon: CalendarClock },
   { to: '/app/bulk', label: 'Bulk purchase', icon: Layers, resellers: true },
   { to: '/app/referrals', label: 'Refer & earn', icon: Gift },
+  { to: '/app/review', label: 'Write a review', icon: Star },
   { to: '/app/rewards', label: 'Rewards', icon: Sparkles, feature: 'loyalty' },
   { to: '/app/notifications', label: 'Notifications', icon: Bell, badge: true },
   { to: '/app/support', label: 'Support', icon: Headphones },

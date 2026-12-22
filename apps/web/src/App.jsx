@@ -16,6 +16,9 @@ const CmsPage = lazy(() => import('./pages/public/CmsPage.jsx'));
 const Faqs = lazy(() => import('./pages/public/Faqs.jsx'));
 const Contact = lazy(() => import('./pages/public/Contact.jsx'));
 const Careers = lazy(() => import('./pages/public/Careers.jsx'));
+const Reviews = lazy(() => import('./pages/public/Reviews.jsx'));
+const Review = lazy(() => import('./pages/app/Review.jsx'));
+const AdminReviews = lazy(() => import('./pages/admin/content/Reviews.jsx'));
 const CareerDetail = lazy(() => import('./pages/public/CareerDetail.jsx'));
 const AdminCareers = lazy(() => import('./pages/admin/content/Careers.jsx'));
 
@@ -116,6 +119,7 @@ export default function App() {
           <Route path="faqs" element={<Faqs />} />
           <Route path="contact" element={<Contact />} />
           <Route path="careers" element={<Careers />} />
+          <Route path="reviews" element={<Reviews />} />
           <Route path="careers/:slug" element={<CareerDetail />} />
           <Route path="developers" element={<ApiDocs />} />
           <Route path="*" element={<NotFound />} />
@@ -151,6 +155,7 @@ export default function App() {
               <Route path="notifications" element={<Notifications />} />
               <Route path="scheduled" element={<Scheduled />} />
               <Route path="referrals" element={<Referrals />} />
+              <Route path="review" element={<Review />} />
               <Route path="support" element={<Support />} />
               <Route path="support/new" element={<NewTicket />} />
               <Route path="support/:reference" element={<TicketThread />} />
@@ -193,6 +198,7 @@ export default function App() {
                 <Route path="pages" element={<CmsPages />} />
                 <Route path="faqs" element={<AdminFaqs />} />
                 <Route path="careers" element={<AdminCareers />} />
+                <Route path="reviews" element={<AdminReviews />} />
               </Route>
               <Route path="content/new" element={<BannerEditor />} />
               <Route path="content/:id" element={<BannerEditor />} />

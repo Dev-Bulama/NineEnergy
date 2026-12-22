@@ -428,15 +428,17 @@ export async function allowAddress(db, req, publicId, raw) {
       .where({ id: row.id })
       .update({ csp_domains: JSON.stringify([...domains, address]), updated_by: req.user.id });
     await changed(db);
-    await audit(db, req, {
-      action: 'script.allow',
-      entityType: 'script',
-      entityId: row.id,
-      before: { cspDomains: domains },
-      after: { cspDomains: [...domains, address] },
-    });
   }
   await db('csp_reports').where({ blocked: address }).del();
+  // Logged even when the address was already allowed: its blocked reports are cleared.
+  const after = domains.includes(address) ? domains : [...domains, address];
+  await audit(db, req, {
+    action: 'script.allow',
+    entityType: 'script',
+    entityId: row.id,
+    before: { cspDomains: domains },
+    after: { cspDomains: after },
+  });
   return getScript(db, publicId);
 }
 
