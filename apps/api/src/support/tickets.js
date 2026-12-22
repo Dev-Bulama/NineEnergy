@@ -108,8 +108,10 @@ export async function getTicket(db, user, reference, { staff = false } = {}) {
   const messages = await db('ticket_messages as m')
     .join('users as u', 'u.id', 'm.author_id')
     .where('m.ticket_id', k.id)
+    // Internal notes are for staff only.
+    .modify((q) => staff || q.where('m.internal', false))
     .orderBy('m.id')
-    .select('m.*', 'u.first_name');
+    .select('m.*', 'u.first_name', 'u.last_name', 'u.public_id as author_public_id');
   return {
     ...serializeTicket(k),
     messages: messages.map((m) => ({
@@ -117,6 +119,11 @@ export async function getTicket(db, user, reference, { staff = false } = {}) {
       fromStaff: Boolean(m.from_staff),
       // Customers see "Support" for staff replies, not the agent's name.
       author: m.from_staff && !staff ? 'Support team' : m.first_name,
+      ...(staff && {
+        internal: Boolean(m.internal),
+        authorName: `${m.first_name} ${m.last_name}`.trim(),
+        authorId: m.author_public_id,
+      }),
       body: m.body,
       attachments: parseJson(m.attachments, []),
       createdAt: m.created_at,
@@ -201,6 +208,7 @@ export async function canReadUpload(db, user, upload, { isStaff, permissions = [
   const msg = await db('ticket_messages as m')
     .join('support_tickets as k', 'k.id', 'm.ticket_id')
     .where('k.user_id', user.id)
+    .where('m.internal', false)
     .where('m.attachments', 'like', `%${upload.public_id}%`)
     .first('m.id');
   return Boolean(msg);

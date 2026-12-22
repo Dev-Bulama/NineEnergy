@@ -29,6 +29,7 @@ import {
   Layers,
   Sparkles,
   Star,
+  MessagesSquare,
 } from 'lucide-react';
 import AdminSearch from '../admin/AdminSearch.jsx';
 import { AnnouncementBar } from '../content/Banners.jsx';
@@ -37,6 +38,7 @@ import { useBootstrap } from '../../lib/queries.js';
 import { cn } from '../../lib/cn.js';
 import { Drawer, Badge, useToast } from '../ui/index.js';
 import { useNotificationStream, useUnread } from '../../lib/notifications.js';
+import { useStaffUnread } from '../../lib/staffMessages.js';
 import ThemeToggle from '../ThemeToggle.jsx';
 
 const NAV = [
@@ -77,6 +79,13 @@ const ADMIN_NAV = [
   { to: '/admin/content', label: 'Content', icon: Images, any: ['content.manage'] },
   { to: '/admin/support', label: 'Support', icon: Headphones, any: ['support.manage'] },
   {
+    to: '/admin/messages',
+    label: 'Messages',
+    icon: MessagesSquare,
+    staff: true,
+    badge: 'messages',
+  },
+  {
     to: '/admin/notifications',
     label: 'Notifications',
     icon: Megaphone,
@@ -93,7 +102,7 @@ const ADMIN_NAV = [
 
 export const adminNavFor = (permissions = []) => {
   const have = new Set(permissions);
-  return ADMIN_NAV.filter((n) => n.any.some((p) => have.has(p)));
+  return ADMIN_NAV.filter((n) => n.staff || n.any.some((p) => have.has(p)));
 };
 
 export function Avatar({ user, className }) {
@@ -121,7 +130,7 @@ export function Avatar({ user, className }) {
   );
 }
 
-function NavItems({ items, admin, unread, isStaff, onNavigate, onLogout }) {
+function NavItems({ items, admin, unread, messages = 0, isStaff, onNavigate, onLogout }) {
   const item = ({ isActive }) =>
     cn(
       'flex items-center gap-3.5 rounded-input px-4 py-3 font-heading text-[16px] font-medium transition-colors',
@@ -130,19 +139,22 @@ function NavItems({ items, admin, unread, isStaff, onNavigate, onLogout }) {
   return (
     <nav aria-label={admin ? 'Admin' : 'Account'}>
       <ul className="space-y-1">
-        {items.map(({ to, end, label, icon: Icon, badge }) => (
-          <li key={to}>
-            <NavLink to={to} end={end} className={item} onClick={onNavigate}>
-              <Icon className="h-5 w-5 shrink-0" aria-hidden />
-              <span className="flex-1">{label}</span>
-              {badge && unread > 0 && (
-                <Badge tone="count" aria-label={`${unread} unread`}>
-                  {unread > 99 ? '99+' : unread}
-                </Badge>
-              )}
-            </NavLink>
-          </li>
-        ))}
+        {items.map(({ to, end, label, icon: Icon, badge }) => {
+          const n = badge === 'messages' ? messages : badge ? unread : 0;
+          return (
+            <li key={to}>
+              <NavLink to={to} end={end} className={item} onClick={onNavigate}>
+                <Icon className="h-5 w-5 shrink-0" aria-hidden />
+                <span className="flex-1">{label}</span>
+                {n > 0 && (
+                  <Badge tone="count" aria-label={`${n} unread`}>
+                    {n > 99 ? '99+' : n}
+                  </Badge>
+                )}
+              </NavLink>
+            </li>
+          );
+        })}
         {admin ? (
           <li>
             <NavLink to="/app" end className={item} onClick={onNavigate}>
@@ -199,6 +211,7 @@ export default function AppLayout({ variant = 'app' }) {
   const menuRef = useRef(null);
   const live = useNotificationStream((n) => toast.info(n.title));
   const unread = useUnread(live).data ?? 0;
+  const messages = useStaffUnread(admin, live);
 
   useEffect(() => setMenu(false), [location.pathname]);
   useEffect(() => {
@@ -249,6 +262,7 @@ export default function AppLayout({ variant = 'app' }) {
           items={items}
           admin={admin}
           unread={unread}
+          messages={messages}
           isStaff={user.isStaff}
           onLogout={signOut}
         />
@@ -365,6 +379,7 @@ export default function AppLayout({ variant = 'app' }) {
           items={items}
           admin={admin}
           unread={unread}
+          messages={messages}
           isStaff={user.isStaff}
           onNavigate={() => setDrawer(false)}
           onLogout={signOut}

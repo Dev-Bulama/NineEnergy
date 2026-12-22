@@ -34,7 +34,7 @@ export async function supportAgents(db) {
   return rows.map((u) => ({ id: u.public_id, name: name(u.first_name, u.last_name), _id: u.id }));
 }
 
-function inboxQuery(db, me, { status, assignee, priority, category, q }) {
+function inboxQuery(db, me, { status, assignee, priority, category, q, repliedBy }) {
   const query = db('support_tickets as k')
     .join('users as u', 'u.id', 'k.user_id')
     .leftJoin('users as a', 'a.id', 'k.assigned_to');
@@ -45,6 +45,16 @@ function inboxQuery(db, me, { status, assignee, priority, category, q }) {
   else if (assignee) query.where('a.public_id', assignee);
   if (priority) query.where('k.priority', priority);
   if (category) query.where('k.category', category);
+  // Supervisors: tickets a given staff member wrote on (replies or internal notes).
+  if (repliedBy)
+    query.whereExists(
+      db('ticket_messages as rm')
+        .join('users as ru', 'ru.id', 'rm.author_id')
+        .whereRaw('rm.ticket_id = k.id')
+        .where('rm.from_staff', true)
+        .where('ru.public_id', repliedBy)
+        .select(db.raw('1')),
+    );
   if (q) {
     const like = escapeLike(q);
     query.where((w) =>
@@ -154,8 +164,10 @@ export async function ticketDetail(db, me, reference) {
       .limit(5)
       .select('reference', 'subject', 'status', 'created_at'),
   ]);
+  const timeline = await ticketTimeline(db, k);
   return {
     ...ticket,
+    timeline,
     priority: k.priority,
     sla: slaFor(k, hours),
     assignee: assignee
@@ -176,6 +188,219 @@ export async function ticketDetail(db, me, reference) {
       subject: t.subject,
       status: t.status,
       createdAt: t.created_at,
+    })),
+  };
+}
+
+const STATUS_LABEL = {
+  open: 'Open',
+  awaiting_customer: 'Waiting on customer',
+  awaiting_support: 'Waiting on support',
+  resolved: 'Resolved',
+  closed: 'Closed',
+};
+
+/**
+ * Who did what on a ticket, from the audit log: assignments, status and priority changes,
+ * replies and internal notes, with the staff member's name. Newest last.
+ */
+async function ticketTimeline(db, k) {
+  const rows = await db('audit_logs as l')
+    .leftJoin('users as u', 'u.id', 'l.actor_id')
+    .where({ 'l.entity_type': 'support_ticket', 'l.entity_id': k.reference })
+    .orderBy('l.id')
+    .limit(200)
+    .select('l.action', 'l.before', 'l.after', 'l.created_at', 'u.first_name', 'u.last_name');
+  const ids = new Set();
+  const parsed = rows.map((r) => {
+    const before = parseJson(r.before);
+    const after = parseJson(r.after);
+    for (const x of [before?.assignedTo, after?.assignedTo]) if (x) ids.add(Number(x));
+    return { ...r, before, after };
+  });
+  const people = Object.fromEntries(
+    (
+      await db('users')
+        .whereIn('id', [...ids])
+        .select('id', 'first_name', 'last_name')
+    ).map((u) => [Number(u.id), name(u.first_name, u.last_name)]),
+  );
+  const out = [{ at: k.created_at, actor: null, text: 'Customer opened the ticket' }];
+  for (const r of parsed) {
+    const actor = name(r.first_name, r.last_name) || 'System';
+    const b = r.before || {};
+    const a = r.after || {};
+    const changes = [];
+    if (r.action === 'tickets.reply') changes.push('replied to the customer');
+    if (r.action === 'tickets.note') changes.push('added an internal note');
+    if (b.assignedTo !== a.assignedTo && a.assignedTo !== undefined)
+      changes.push(
+        a.assignedTo
+          ? `assigned it to ${people[a.assignedTo] || 'a staff member'}`
+          : 'unassigned it',
+      );
+    if (b.status !== a.status && a.status) changes.push(`set status to ${STATUS_LABEL[a.status]}`);
+    if (b.priority !== a.priority && a.priority) changes.push(`set priority to ${a.priority}`);
+    if (changes.length) out.push({ at: r.created_at, actor, text: changes.join(', ') });
+  }
+  return out;
+}
+
+function parseJson(v) {
+  if (v == null) return null;
+  if (typeof v === 'object') return v;
+  try {
+    return JSON.parse(v);
+  } catch {
+    return null;
+  }
+}
+
+/** A staff-only note on a ticket: the customer isn't told and never sees it. */
+export async function addInternalNote(db, req, reference, { message }) {
+  const k = await loadTicket(db, reference);
+  await db('ticket_messages').insert({
+    ticket_id: k.id,
+    author_id: req.user.id,
+    from_staff: true,
+    internal: true,
+    body: message,
+  });
+  await audit(db, req, {
+    action: 'tickets.note',
+    entityType: 'support_ticket',
+    entityId: k.reference,
+    before: snapshot(k),
+    after: snapshot(k),
+  });
+  return ticketDetail(db, req.user, reference);
+}
+
+/**
+ * Supervisors: each staff member's ticket work over a period — replies, internal notes,
+ * tickets touched, average first response, what's assigned to them now — and their latest
+ * replies word for word.
+ */
+export async function staffActivity(db, { days = 30 } = {}) {
+  const since = new Date(Date.now() - days * 86_400_000);
+  const agents = await supportAgents(db);
+  const authors = await db('ticket_messages as m')
+    .join('users as u', 'u.id', 'm.author_id')
+    .where('m.from_staff', true)
+    .where('m.created_at', '>=', since)
+    .groupBy('m.author_id', 'u.public_id', 'u.first_name', 'u.last_name')
+    .select(
+      'm.author_id',
+      'u.public_id',
+      'u.first_name',
+      'u.last_name',
+      db.raw('SUM(CASE WHEN m.internal THEN 0 ELSE 1 END) as replies'),
+      db.raw('SUM(CASE WHEN m.internal THEN 1 ELSE 0 END) as notes'),
+      db.raw('COUNT(DISTINCT m.ticket_id) as tickets'),
+    );
+  // First response: the first staff reply on tickets opened in the period, and who sent it.
+  const firsts = await db('support_tickets as k')
+    .join('ticket_messages as m', 'm.ticket_id', 'k.id')
+    .where('k.created_at', '>=', since)
+    .where('m.from_staff', true)
+    .where('m.internal', false)
+    .groupBy('k.id', 'k.created_at')
+    .select('k.id', 'k.created_at', db.raw('MIN(m.id) as first_id'));
+  const firstRows = firsts.length
+    ? await db('ticket_messages')
+        .whereIn(
+          'id',
+          firsts.map((f) => f.first_id),
+        )
+        .select('id', 'author_id', 'created_at')
+    : [];
+  const opened = Object.fromEntries(firsts.map((f) => [Number(f.first_id), f.created_at]));
+  const firstBy = {};
+  for (const m of firstRows) {
+    const mins = (new Date(m.created_at) - new Date(opened[Number(m.id)])) / 60_000;
+    (firstBy[Number(m.author_id)] ||= []).push(mins);
+  }
+  const assigned = await db('support_tickets')
+    .whereIn('status', OPEN)
+    .whereNotNull('assigned_to')
+    .groupBy('assigned_to')
+    .select('assigned_to')
+    .count({ n: '*' });
+  const assignedBy = Object.fromEntries(assigned.map((a) => [Number(a.assigned_to), Number(a.n)]));
+
+  const byId = new Map();
+  for (const a of agents)
+    byId.set(Number(a._id), { id: a.id, name: a.name, replies: 0, notes: 0, tickets: 0 });
+  for (const r of authors) {
+    const row = byId.get(Number(r.author_id)) || {
+      id: r.public_id,
+      name: name(r.first_name, r.last_name),
+    };
+    Object.assign(row, {
+      replies: Number(r.replies),
+      notes: Number(r.notes),
+      tickets: Number(r.tickets),
+    });
+    byId.set(Number(r.author_id), row);
+  }
+  const staff = [...byId.entries()].map(([uid, row]) => {
+    const f = firstBy[uid] || [];
+    return {
+      ...row,
+      openAssigned: assignedBy[uid] || 0,
+      firstResponses: f.length,
+      avgFirstResponseMinutes: f.length
+        ? Math.round(f.reduce((s, x) => s + x, 0) / f.length)
+        : null,
+    };
+  });
+  staff.sort((a, b) => b.replies - a.replies || a.name.localeCompare(b.name));
+  return { days, since, staff };
+}
+
+/** One staff member's latest ticket messages (replies and notes), newest first. */
+export async function staffMessages(db, staffPublicId, { page = 1, pageSize = 20 } = {}) {
+  const who = await db('users')
+    .where({ public_id: staffPublicId })
+    .first('id', 'first_name', 'last_name');
+  if (!who) throw new HttpError(404, 'NOT_FOUND', 'Staff member not found.');
+  const base = db('ticket_messages as m')
+    .join('support_tickets as k', 'k.id', 'm.ticket_id')
+    .join('users as c', 'c.id', 'k.user_id')
+    .where('m.author_id', who.id)
+    .where('m.from_staff', true);
+  const [{ n }] = await base.clone().count({ n: '*' });
+  const rows = await base
+    .orderBy('m.id', 'desc')
+    .offset((page - 1) * pageSize)
+    .limit(pageSize)
+    .select(
+      'm.id',
+      'm.body',
+      'm.internal',
+      'm.created_at',
+      'k.reference',
+      'k.subject',
+      'k.status',
+      'c.first_name',
+      'c.last_name',
+    );
+  return {
+    staff: { id: staffPublicId, name: name(who.first_name, who.last_name) },
+    total: Number(n),
+    page,
+    pageSize,
+    items: rows.map((m) => ({
+      id: Number(m.id),
+      body: m.body,
+      internal: Boolean(m.internal),
+      createdAt: m.created_at,
+      ticket: {
+        reference: m.reference,
+        subject: m.subject,
+        status: m.status,
+        customer: name(m.first_name, m.last_name),
+      },
     })),
   };
 }

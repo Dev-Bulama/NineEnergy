@@ -7,6 +7,9 @@ import {
   staffReply,
   updateTicket,
   supportAgents,
+  addInternalNote,
+  staffActivity,
+  staffMessages,
   listCanned,
   createCanned,
   updateCanned,
@@ -44,6 +47,7 @@ export function adminSupportRouter({ db }) {
         priority: z.enum(['low', 'normal', 'high']).optional(),
         category: z.enum(['transaction', 'wallet', 'account', 'kyc', 'other']).optional(),
         q: z.string().trim().max(80).optional(),
+        repliedBy: z.string().uuid().optional(),
         page: z.coerce.number().int().min(1).default(1),
         pageSize: z.coerce.number().int().min(5).max(100).default(25),
       })
@@ -69,6 +73,36 @@ export function adminSupportRouter({ db }) {
       })
       .parse(req.body);
     res.json(await staffReply(db, req, ref.parse(req.params.ref), body));
+  });
+
+  r.post('/admin/tickets/:ref/notes', manage, async (req, res) => {
+    const body = z
+      .object({ message: z.string().trim().min(1).max(5000) })
+      .strict()
+      .parse(req.body);
+    res.status(201).json(await addInternalNote(db, req, ref.parse(req.params.ref), body));
+  });
+
+  // Supervisors (support.oversee): what each agent is saying to customers.
+  const oversee = requirePermission('support.oversee');
+  r.get('/admin/support/activity', oversee, async (req, res) => {
+    const { days } = z
+      .object({
+        days: z.coerce
+          .number()
+          .int()
+          .refine((d) => [7, 30, 90].includes(d))
+          .default(30),
+      })
+      .parse(req.query);
+    noStore(res).json(await staffActivity(db, { days }));
+  });
+  r.get('/admin/support/activity/:staffId', oversee, async (req, res) => {
+    const { page } = z
+      .object({ page: z.coerce.number().int().min(1).max(1000).default(1) })
+      .parse(req.query);
+    const staffId = z.string().uuid().parse(req.params.staffId);
+    noStore(res).json(await staffMessages(db, staffId, { page }));
   });
 
   r.patch('/admin/tickets/:ref', manage, async (req, res) => {
