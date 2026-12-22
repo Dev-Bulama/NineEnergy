@@ -49,7 +49,9 @@ export function authRouter({ db, limits }) {
 
   /** CSRF cookie for the web client (also set whenever a session is issued). */
   r.get('/auth/csrf', (req, res) => {
-    res.set('Cache-Control', 'no-store').json({ csrfToken: ensureCsrfCookie(req, res) });
+    res
+      .set('Cache-Control', 'no-store')
+      .json({ csrfToken: ensureCsrfCookie(req, res, { renew: req.query.renew === '1' }) });
   });
 
   r.get('/auth/config', async (_req, res) => {

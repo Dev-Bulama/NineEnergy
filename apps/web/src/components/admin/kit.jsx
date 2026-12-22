@@ -144,7 +144,7 @@ export function TextArea({
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={error ? `${fid}-error` : hint ? `${fid}-hint` : undefined}
         className={cn(
-          'w-full rounded-xl border bg-surface-2 px-4 py-3 text-[15px] text-white placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/60',
+          'w-full rounded-xl border bg-surface-2 px-4 py-3 text-base text-white placeholder:text-muted md:text-[15px] focus:outline-none focus:ring-2 focus:ring-primary/60',
           error ? 'border-danger' : 'border-line hover:border-line-strong',
           inputClassName,
         )}

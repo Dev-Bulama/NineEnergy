@@ -16,6 +16,7 @@ import { AuthProvider } from './lib/auth.jsx';
 import { ScriptBoundary } from './lib/scripts.jsx';
 import { I18nProvider } from './lib/i18n.jsx';
 import CookieConsent from './components/CookieConsent.jsx';
+import './lib/install.js'; // captures the browser's install prompt as early as possible
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } },

@@ -3,6 +3,11 @@
 @tailwind utilities;
 
 @layer base {
+  /* Icons keep their size in tight flex rows (long labels wrap instead of squashing them). */
+  svg.lucide {
+    flex-shrink: 0;
+  }
+
   html {
     color-scheme: dark;
   }

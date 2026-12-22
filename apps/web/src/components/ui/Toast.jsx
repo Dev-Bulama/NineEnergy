@@ -45,7 +45,7 @@ export function ToastProvider({ children, duration = 4500 }) {
       <div
         aria-live="polite"
         aria-relevant="additions"
-        className="pointer-events-none fixed inset-x-0 top-4 z-[60] flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-4 sm:items-end"
+        className="pointer-events-none fixed inset-x-0 top-4 z-[60] flex max-w-[100vw] flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-4 sm:items-end"
       >
         {toasts.map((t) => {
           const { icon: Icon, cls } = TONES[t.tone];
@@ -59,7 +59,7 @@ export function ToastProvider({ children, duration = 4500 }) {
               )}
             >
               <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
-              <div className="flex-1 text-sm">
+              <div className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
                 {t.title && <p className="font-semibold">{t.title}</p>}
                 <p className="text-white/90">{t.message}</p>
               </div>

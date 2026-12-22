@@ -32,6 +32,24 @@ const totpNow = (secret, offset = 0) =>
     timestamp: Date.now() + offset * 30_000,
   });
 
+describe('caching and CSRF renewal', () => {
+  it('marks API responses private and never stored, unless a route says otherwise', async () => {
+    const api = request(app);
+    for (const path of ['/auth/csrf', '/account', '/wallet', '/nope'])
+      expect((await api.get(`${A}${path}`)).headers['cache-control']).toMatch(/no-store/);
+    expect((await api.get(`${A}/bootstrap`)).headers['cache-control']).toBe('no-cache');
+  });
+
+  it('issues a fresh CSRF token on ?renew=1, so the web app can recover from a stale one', async () => {
+    const c = browser(app);
+    const first = (await c.get(`${A}/auth/csrf`)).body.csrfToken;
+    expect((await c.get(`${A}/auth/csrf`)).body.csrfToken).toBe(first);
+    const renewed = (await c.get(`${A}/auth/csrf?renew=1`)).body.csrfToken;
+    expect(renewed).not.toBe(first);
+    expect(renewed.length).toBeGreaterThanOrEqual(20);
+  });
+});
+
 describe('signup & verification', () => {
   it('creates an account, signs in with cookies and requires verification', async () => {
     const c = browser(app);

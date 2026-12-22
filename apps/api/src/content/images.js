@@ -6,6 +6,10 @@ import { HttpError } from '../lib/errors.js';
 import { IMAGE_TYPES, sniff } from '../lib/uploads.js';
 import { MEDIA_DIR } from '../catalogue/importer.js';
 
+// Shared hosting caps threads per account; libvips otherwise starts one per reported CPU core.
+sharp.concurrency(1);
+sharp.cache(false);
+
 /**
  * Banner and flyer images are public, so they live in the media folder (served at /media with
  * a long cache; every upload gets a new name). Each upload is checked by its content, has

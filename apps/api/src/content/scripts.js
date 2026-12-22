@@ -113,7 +113,18 @@ const surfacesSchema = z
   })
   .strict();
 
-export const scriptInput = z
+/**
+ * The admin page sends the snippet base64-encoded (`codeBase64`): hosting firewalls
+ * (ModSecurity / Imunify on hPanel) answer 403 to request bodies that contain a raw <script> tag.
+ * Plain `code` is still accepted (API clients, tests).
+ */
+const decodeCode = (v) => {
+  if (!v || typeof v !== 'object' || typeof v.codeBase64 !== 'string') return v;
+  const { codeBase64, ...rest } = v;
+  return { ...rest, code: Buffer.from(codeBase64, 'base64').toString('utf8') };
+};
+
+const scriptFields = z
   .object({
     name: z.string().trim().min(1, 'Required').max(80),
     kind: z.enum(['chatbot', 'analytics', 'other']),
@@ -124,6 +135,7 @@ export const scriptInput = z
     enabled: z.boolean(),
   })
   .strict();
+export const scriptInput = z.preprocess(decodeCode, scriptFields);
 
 /** Validate beyond the schema: the snippet itself and the allow-list. Returns clean input. */
 function checkInput(input) {
