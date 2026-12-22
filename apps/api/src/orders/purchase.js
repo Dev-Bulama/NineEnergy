@@ -69,7 +69,7 @@ export async function verifyBeneficiary(db, user, { service: code, beneficiary, 
 
 // ── Building and validating an order ──────────────────────────────────────────────────
 
-function toLocalPhone(input) {
+export function toLocalPhone(input) {
   const e164 = normalizeNgPhone(input || '');
   return e164 ? `0${e164.slice(4)}` : null;
 }
@@ -235,6 +235,7 @@ export async function createPurchase(
     scheduledId = null,
     skipPin = false,
     clientReference = null,
+    bulkBatchId = null,
   } = {},
 ) {
   if (idempotencyKey) {
@@ -292,6 +293,7 @@ export async function createPurchase(
         channel,
         idempotency_key: idempotencyKey,
         client_reference: clientReference,
+        bulk_batch_id: bulkBatchId,
         // Safety net: if the process dies before calling VTpass, the requery job settles it.
         next_requery_at: new Date(Date.now() + UNKNOWN_REQUEST_GRACE_MS),
       });
@@ -620,6 +622,8 @@ async function sendOutcome(db, transactionId, n) {
     amount: formatNaira(Number(t.total)),
     reference: t.reference,
   };
+  // Bulk orders get one summary when the batch finishes, not a message per row.
+  if (t.channel === 'bulk') return;
   const link = `/app/transactions/${t.reference}`;
   if (n.kind === 'success') {
     await notify(

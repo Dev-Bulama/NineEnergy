@@ -26,6 +26,7 @@ import {
   Home,
   Images,
   Flame,
+  Layers,
 } from 'lucide-react';
 import AdminSearch from '../admin/AdminSearch.jsx';
 import { AnnouncementBar } from '../content/Banners.jsx';
@@ -40,6 +41,7 @@ const NAV = [
   { to: '/app/transactions', label: 'Transactions', icon: ReceiptText },
   { to: '/app/wallet', label: 'Wallet', icon: Wallet },
   { to: '/app/scheduled', label: 'Scheduled', icon: CalendarClock },
+  { to: '/app/bulk', label: 'Bulk purchase', icon: Layers, resellers: true },
   { to: '/app/referrals', label: 'Refer & earn', icon: Gift },
   { to: '/app/notifications', label: 'Notifications', icon: Bell, badge: true },
   { to: '/app/support', label: 'Support', icon: Headphones },
@@ -216,7 +218,9 @@ export default function AppLayout({ variant = 'app' }) {
         .map((r) => r.replace('_', ' '))
         .join(', ') || 'Staff'
     : `Tier ${user.kycTier || 1} account`;
-  const items = admin ? adminNavFor(user.permissions) : NAV;
+  const items = admin
+    ? adminNavFor(user.permissions)
+    : NAV.filter((n) => !n.resellers || ['agent', 'reseller'].includes(user.pricingTier));
 
   return (
     <div className="min-h-dvh bg-bg lg:flex">

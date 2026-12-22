@@ -52,7 +52,7 @@ const txnFilters = z
       .string()
       .regex(/^[a-z0-9-]{2,60}$/)
       .optional(),
-    channel: z.enum(['web', 'ios', 'android', 'api', 'admin']).optional(),
+    channel: z.enum(['web', 'ios', 'android', 'api', 'admin', 'schedule', 'bulk']).optional(),
     needsReview: z
       .enum(['1', 'true'])
       .transform(() => true)

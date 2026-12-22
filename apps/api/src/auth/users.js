@@ -110,6 +110,7 @@ export async function serializeUser(db, user, { requirePhone = true } = {}) {
     hasPin: Boolean(pin),
     referralCode: user.referral_code,
     kycTier: Number(user.kyc_tier || 1),
+    pricingTier: user.tier || 'customer',
     avatarUrl: profile?.avatar_url || null,
     deletionRequestedAt: user.deletion_requested_at || null,
     status: user.status,

@@ -33,6 +33,7 @@ import { adminScriptsRouter } from './routes/adminScripts.js';
 import { resellerRouter } from './routes/reseller.js';
 import { developerRouter } from './routes/developer.js';
 import { adminResellersRouter } from './routes/adminResellers.js';
+import { bulkRouter } from './routes/bulk.js';
 import { gasOilRouter } from './routes/gasOil.js';
 import {
   activeScripts,
@@ -249,6 +250,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(walletRouter({ db, limits }));
   api.use(adminWalletRouter({ db }));
   api.use(purchasesRouter({ db, limits }));
+  api.use(bulkRouter({ db, limits }));
   api.use(adminVtpassRouter({ db }));
   api.use(adminReportsRouter({ db }));
   api.use(adminSystemRouter({ db }));
