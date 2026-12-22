@@ -1,16 +1,29 @@
-import { describe, it, expect, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, afterAll, beforeAll, beforeEach } from 'vitest';
 import request from 'supertest';
 import { TOTP, Secret } from 'otpauth';
 import { createApp } from '../../src/app.js';
 import { createDb } from '../../src/db/knex.js';
 import { decrypt } from '../../src/lib/crypto.js';
+import { setSetting } from '../../src/services/settings.js';
 import { browser, mobile, lastCode, lastMessage, clearOutbox, newUser } from './helpers/client.js';
+import { fixtures } from './helpers/fixtures.js';
 
 const db = createDb();
 const app = createApp({ db, webDistDir: '/nonexistent' });
 const A = '/api/v1';
+const { staff } = fixtures(db, app);
 
-afterAll(() => db.destroy());
+// These tests cover sign-up verification, which sites turn on in Admin › Settings › Security
+// (off by default); the switched-off case is tested at the end.
+beforeAll(async () => {
+  await setSetting(db, 'auth.requireEmailVerification', true);
+  await setSetting(db, 'auth.requirePhoneVerification', true);
+});
+afterAll(async () => {
+  await setSetting(db, 'auth.requireEmailVerification', false);
+  await setSetting(db, 'auth.requirePhoneVerification', false);
+  await db.destroy();
+});
 beforeEach(() => clearOutbox());
 
 async function signupVerified(client, overrides) {
@@ -606,5 +619,76 @@ describe('RBAC & admin', () => {
 describe('dev outbox', () => {
   it('is available outside production', async () => {
     expect((await request(app).get(`${A}/dev/outbox`)).status).toBe(200);
+  });
+});
+
+describe('sign-up verification settings', () => {
+  const signup = async () => {
+    const c = browser(app);
+    const u = newUser();
+    const res = await c.post(`${A}/auth/signup`, u);
+    return { c, u, res };
+  };
+
+  it('off: no codes are sent and the account works straight away', async () => {
+    await setSetting(db, 'auth.requireEmailVerification', false);
+    await setSetting(db, 'auth.requirePhoneVerification', false);
+    clearOutbox();
+    const { c, u, res } = await signup();
+    expect(res.status).toBe(201);
+    expect(res.body.user).toMatchObject({
+      needsVerification: false,
+      verificationRequired: { email: false, phone: false },
+    });
+    expect(lastMessage(u.email, 'verify_email')).toBeFalsy();
+    expect((await c.get(`${A}/wallet`)).status).toBe(200);
+    expect((await request(app).get(`${A}/auth/config`)).body).toMatchObject({
+      requireEmailVerification: false,
+      requirePhoneVerification: false,
+    });
+  });
+
+  it('phone only: just the SMS code, and the message names the phone', async () => {
+    await setSetting(db, 'auth.requirePhoneVerification', true);
+    clearOutbox();
+    const { c, u, res } = await signup();
+    expect(res.body.user).toMatchObject({
+      needsVerification: true,
+      verificationRequired: { email: false, phone: true },
+    });
+    expect(lastMessage(u.email, 'verify_email')).toBeFalsy();
+    const blocked = await c.get(`${A}/wallet`);
+    expect(blocked.body.error).toMatchObject({
+      code: 'VERIFICATION_REQUIRED',
+      message: 'Verify your phone number first.',
+    });
+    // Turning it off frees accounts that were waiting.
+    await setSetting(db, 'auth.requirePhoneVerification', false);
+    expect((await c.get(`${A}/wallet`)).status).toBe(200);
+  });
+
+  it('email only: the email code is enough', async () => {
+    await setSetting(db, 'auth.requireEmailVerification', true);
+    clearOutbox();
+    const { c, u } = await signup();
+    const v = await c.post(`${A}/auth/verify/email`, { code: lastCode(u.email, 'verify_email') });
+    expect(v.body.user).toMatchObject({ emailVerified: true, needsVerification: false });
+    expect((await c.get(`${A}/wallet`)).status).toBe(200);
+    await setSetting(db, 'auth.requireEmailVerification', true);
+    await setSetting(db, 'auth.requirePhoneVerification', true);
+  });
+
+  it('admins switch each one in Settings › Security, audited', async () => {
+    const admin = await staff(['super_admin']);
+    const list = (await admin.c.get(`${A}/admin/settings`)).body;
+    const keys = JSON.stringify(list);
+    expect(keys).toContain('auth.requireEmailVerification');
+    expect(keys).toContain('auth.requirePhoneVerification');
+    const put = await admin.c.put(`${A}/admin/settings/auth.requireEmailVerification`, {
+      value: false,
+    });
+    expect(put.status).toBe(200);
+    expect((await request(app).get(`${A}/auth/config`)).body.requireEmailVerification).toBe(false);
+    await setSetting(db, 'auth.requireEmailVerification', true);
   });
 });

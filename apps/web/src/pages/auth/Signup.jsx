@@ -55,7 +55,11 @@ export default function Signup() {
       body: { ...form, ...(captchaToken ? { captchaToken } : {}) },
     });
     setUser(res.user);
-    navigate(`/verify?next=${encodeURIComponent(safeNext(params.get('next')))}`, { replace: true });
+    const next = safeNext(params.get('next'));
+    // Verification is on only if the site requires it (Admin › Settings › Security).
+    navigate(res.user.needsVerification ? `/verify?next=${encodeURIComponent(next)}` : next, {
+      replace: true,
+    });
   });
 
   const set = (k) => (e) => {
@@ -69,7 +73,15 @@ export default function Signup() {
     <>
       <AuthHeading
         title="Create your account"
-        subtitle="It takes a minute. You’ll verify your email and phone next."
+        subtitle={
+          config.data?.requireEmailVerification && config.data?.requirePhoneVerification
+            ? 'It takes a minute. You’ll verify your email and phone next.'
+            : config.data?.requireEmailVerification
+              ? 'It takes a minute. You’ll verify your email next.'
+              : config.data?.requirePhoneVerification
+                ? 'It takes a minute. You’ll verify your phone next.'
+                : 'It takes a minute.'
+        }
       />
       {submit.error && !Object.keys(f).filter((k) => f[k]).length && (
         <Callout tone="danger" className="mb-6">
@@ -117,7 +129,11 @@ export default function Signup() {
           value={form.phone}
           onChange={set('phone')}
           error={f.phone}
-          hint="Nigerian mobile number. We’ll send a code to verify it."
+          hint={
+            config.data?.requirePhoneVerification
+              ? 'Nigerian mobile number. We’ll send a code to verify it.'
+              : 'Nigerian mobile number.'
+          }
           required
         />
         <div>

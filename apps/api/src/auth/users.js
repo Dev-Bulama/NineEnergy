@@ -1,3 +1,4 @@
+import { verificationPolicy, needsVerification } from '../services/settings.js';
 import crypto from 'node:crypto';
 import { normalizeNgPhone } from '@nine/shared';
 import { hashSecret } from '../lib/passwords.js';
@@ -90,7 +91,8 @@ export async function getAccess(db, userId) {
 }
 
 /** Safe public shape of a user (never hashes, secrets or internal ids). */
-export async function serializeUser(db, user, { requirePhone = true } = {}) {
+export async function serializeUser(db, user) {
+  const policy = await verificationPolicy(db);
   const access = await getAccess(db, user.id);
   const pin = await db('transaction_pins').where({ user_id: user.id }).first('user_id');
   const profile = await db('user_profiles').where({ user_id: user.id }).first('avatar_url');
@@ -104,7 +106,9 @@ export async function serializeUser(db, user, { requirePhone = true } = {}) {
     phone: user.phone,
     emailVerified,
     phoneVerified,
-    needsVerification: !emailVerified || (requirePhone && !phoneVerified),
+    needsVerification: needsVerification(user, policy),
+    // What this site asks customers to verify (the Verify page shows only these).
+    verificationRequired: policy,
     twoFactorMethod: user.two_factor_method,
     recoveryCodesLeft: (parseJson(user.recovery_codes) || []).length,
     hasPin: Boolean(pin),

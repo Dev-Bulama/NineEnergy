@@ -311,11 +311,20 @@ describe('wallet funding (Paystack checkout)', () => {
     await setSetting(db, 'wallet.feeBearer', 'customer');
   });
 
-  it('requires verification and sign-in', async () => {
+  it('requires sign-in, and verification when the site turns it on', async () => {
     expect((await request(app).get(`${A}/wallet`)).status).toBe(401);
-    const c = browser(app);
-    await c.post(`${A}/auth/signup`, newUser());
-    expect((await c.get(`${A}/wallet`)).body.error.code).toBe('VERIFICATION_REQUIRED');
+    await setSetting(db, 'auth.requireEmailVerification', true);
+    try {
+      const c = browser(app);
+      await c.post(`${A}/auth/signup`, newUser());
+      expect((await c.get(`${A}/wallet`)).body.error.code).toBe('VERIFICATION_REQUIRED');
+    } finally {
+      await setSetting(db, 'auth.requireEmailVerification', false);
+    }
+    // Off (the default): a new account can use its wallet straight away.
+    const d = browser(app);
+    await d.post(`${A}/auth/signup`, newUser());
+    expect((await d.get(`${A}/wallet`)).status).toBe(200);
   });
 });
 

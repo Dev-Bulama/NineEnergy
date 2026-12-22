@@ -11,41 +11,91 @@ import { useSubmit } from '../../lib/useSubmit.js';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
 import { cn } from '../../lib/cn.js';
 
-/** Verify email, then phone (codes were sent at signup). */
+/**
+ * Verify the contact details this site requires (Admin › Settings › Security): one tab each,
+ * in any order. A verified tab shows a tick; the next one opens by itself.
+ */
 export default function Verify() {
   useDocumentMeta('Verify your account | The Nine Energy');
   const { user, setUser, logout } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const next = safeNext(params.get('next'));
+  const [chosen, setChosen] = useState(null);
+  // The code box takes focus when the page opens or a step finishes, not on a tab switch
+  // (keyboard users stay on the tabs).
+  const [focusCode, setFocusCode] = useState(true);
 
   useEffect(() => {
     if (user && !user.needsVerification) navigate(next, { replace: true });
   }, [user, next, navigate]);
   if (!user) return null;
 
-  const step = user.emailVerified ? 'phone' : 'email';
+  const required = user.verificationRequired || { email: true, phone: true };
+  const done = { email: user.emailVerified, phone: user.phoneVerified };
+  const kinds = ['email', 'phone'].filter((k) => required[k]);
+  const firstOpen = kinds.find((k) => !done[k]) || kinds[0];
+  const tab = chosen && kinds.includes(chosen) && !done[chosen] ? chosen : firstOpen;
+  if (!tab) return null;
+  const onKey = (e) => {
+    const i = kinds.indexOf(tab);
+    const to =
+      e.key === 'ArrowRight'
+        ? kinds[(i + 1) % kinds.length]
+        : e.key === 'ArrowLeft'
+          ? kinds[(i - 1 + kinds.length) % kinds.length]
+          : null;
+    if (!to) return;
+    e.preventDefault();
+    setFocusCode(false);
+    setChosen(to);
+    document.getElementById(`verify-tab-${to}`)?.focus();
+  };
+
   return (
     <>
       <AuthHeading
         title="Verify your account"
         subtitle="This keeps your wallet safe and lets us send your receipts and tokens."
       />
-      <ol className="mb-8 grid grid-cols-2 gap-3" aria-label="Verification steps">
-        <StepPill done={user.emailVerified} active={step === 'email'} icon={Mail} label="Email" />
-        <StepPill
-          done={user.phoneVerified}
-          active={step === 'phone'}
-          icon={Smartphone}
-          label="Phone"
+      {kinds.length > 1 && (
+        <div
+          role="tablist"
+          aria-label="What to verify"
+          className="mb-8 grid grid-cols-2 gap-3"
+          onKeyDown={onKey}
+        >
+          {kinds.map((k) => (
+            <VerifyTab
+              key={k}
+              kind={k}
+              selected={tab === k}
+              done={done[k]}
+              onSelect={() => {
+                setFocusCode(false);
+                setChosen(k);
+              }}
+            />
+          ))}
+        </div>
+      )}
+      <div
+        role={kinds.length > 1 ? 'tabpanel' : undefined}
+        id={`verify-panel-${tab}`}
+        aria-labelledby={kinds.length > 1 ? `verify-tab-${tab}` : undefined}
+      >
+        <CodeStep
+          key={tab}
+          kind={tab}
+          destination={tab === 'email' ? maskEmail(user.email) : maskPhone(user.phone)}
+          autoFocus={focusCode}
+          onVerified={(u) => {
+            setFocusCode(true);
+            setChosen(null);
+            setUser(u);
+          }}
         />
-      </ol>
-      <CodeStep
-        key={step}
-        kind={step}
-        destination={step === 'email' ? maskEmail(user.email) : maskPhone(user.phone)}
-        onVerified={setUser}
-      />
+      </div>
       <button
         type="button"
         onClick={async () => {
@@ -60,17 +110,27 @@ export default function Verify() {
   );
 }
 
-function StepPill({ done, active, icon: Icon, label }) {
+const TAB = { email: ['Email', Mail], phone: ['Phone', Smartphone] };
+
+function VerifyTab({ kind, selected, done, onSelect }) {
+  const [label, Icon] = TAB[kind];
   return (
-    <li
-      aria-current={active ? 'step' : undefined}
+    <button
+      type="button"
+      role="tab"
+      id={`verify-tab-${kind}`}
+      aria-selected={selected}
+      aria-controls={`verify-panel-${kind}`}
+      tabIndex={selected ? 0 : -1}
+      disabled={done}
+      onClick={onSelect}
       className={cn(
-        'flex items-center gap-2.5 rounded-input border px-4 py-3 font-heading text-[15px] font-medium',
+        'flex items-center gap-2.5 rounded-input border px-4 py-3 text-left font-heading text-[15px] font-medium transition-colors',
         done
-          ? 'border-success/40 bg-success/10 text-white'
-          : active
+          ? 'cursor-default border-success/40 bg-success/10 text-white'
+          : selected
             ? 'border-primary bg-primary/10 text-white'
-            : 'border-line text-muted',
+            : 'border-line text-muted hover:border-line-strong hover:text-white',
       )}
     >
       {done ? (
@@ -79,12 +139,12 @@ function StepPill({ done, active, icon: Icon, label }) {
         <Icon className="h-5 w-5 text-primary" aria-hidden />
       )}
       {label}
-      <span className="sr-only">{done ? '(verified)' : active ? '(current step)' : ''}</span>
-    </li>
+      {done && <span className="sr-only">(verified)</span>}
+    </button>
   );
 }
 
-function CodeStep({ kind, destination, onVerified }) {
+function CodeStep({ kind, destination, onVerified, autoFocus = true }) {
   const [code, setCode] = useState('');
   const [left, setLeft] = useCountdown(60);
   const [sent, setSent] = useState(false);
@@ -111,7 +171,7 @@ function CodeStep({ kind, destination, onVerified }) {
         label={kind === 'email' ? 'Email code' : 'SMS code'}
         value={code}
         onChange={setCode}
-        autoFocus
+        autoFocus={autoFocus}
       />
       <Button
         type="submit"

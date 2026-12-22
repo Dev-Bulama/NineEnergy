@@ -41,7 +41,9 @@ export const DEFAULT_SETTINGS = [
   // Auth policy (admin-editable in Stage 7).
   { key: 'auth.lockout', value: { maxAttempts: 5, minutes: 15 }, is_public: false },
   { key: 'auth.pinLockout', value: { maxAttempts: 5, minutes: 30 }, is_public: false },
-  { key: 'auth.requirePhoneVerification', value: true, is_public: true },
+  // Sign-up verification codes: off by default; turn on in Admin › Settings › Security.
+  { key: 'auth.requireEmailVerification', value: false, is_public: true },
+  { key: 'auth.requirePhoneVerification', value: false, is_public: true },
   { key: 'auth.staffRequire2fa', value: true, is_public: false },
   { key: 'auth.captchaAfterFailures', value: 3, is_public: false },
   // Sessions: "remember me" length, browser-session length, and staff idle sign-out.

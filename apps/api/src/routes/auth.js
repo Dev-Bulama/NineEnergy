@@ -42,10 +42,7 @@ const ctxOf = (req, res) => ({
 
 export function authRouter({ db, limits }) {
   const r = express.Router();
-  const me = async (user) =>
-    serializeUser(db, user, {
-      requirePhone: await getSetting(db, 'auth.requirePhoneVerification'),
-    });
+  const me = (user) => serializeUser(db, user);
 
   /** CSRF cookie for the web client (also set whenever a session is issued). */
   r.get('/auth/csrf', (req, res) => {
@@ -57,6 +54,7 @@ export function authRouter({ db, limits }) {
   r.get('/auth/config', async (_req, res) => {
     res.json({
       captchaSiteKey: (await captchaConfig(db)).siteKey,
+      requireEmailVerification: await getSetting(db, 'auth.requireEmailVerification'),
       requirePhoneVerification: await getSetting(db, 'auth.requirePhoneVerification'),
     });
   });
