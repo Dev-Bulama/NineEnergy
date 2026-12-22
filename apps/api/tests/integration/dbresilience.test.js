@@ -130,7 +130,9 @@ describe('database connection resets (Hostinger idle drops)', () => {
     const id = res.body.error.requestId;
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
 
-    const entry = lines.map((l) => JSON.parse(l)).find((l) => l.msg === 'database unavailable');
+    const entry = lines
+      .map((l) => JSON.parse(l))
+      .find((l) => l.msg.startsWith('database unavailable ['));
     expect(entry).toBeTruthy();
     expect(entry.reqId).toBe(id); // trace by request id
     expect(entry.route).toBe('/api/v1/auth/login');
@@ -152,5 +154,36 @@ describe('database connection resets (Hostinger idle drops)', () => {
     proxy.up();
     const res = await login();
     expect(res.status).toBe(401);
+  });
+});
+
+describe('database reachable but not migrated (empty DB_NAME database)', () => {
+  const EMPTY = 'nine_empty_check';
+  let empty;
+  let app2;
+  const lines2 = [];
+  beforeAll(async () => {
+    await db.raw(`CREATE DATABASE IF NOT EXISTS \`${EMPTY}\``);
+    empty = createDb({ connection: mysqlConnection({ database: EMPTY }) });
+    const log2 = pino({ serializers: { err: serializeErr } }, { write: (l) => lines2.push(l) });
+    app2 = createApp({ db: empty, logger: log2, webDistDir: '/nonexistent' });
+  });
+  afterAll(async () => {
+    await empty.destroy();
+    await db.raw(`DROP DATABASE IF EXISTS \`${EMPTY}\``);
+  });
+
+  it('answers SETUP_INCOMPLETE, logs the code in the message, and health says NOT_MIGRATED', async () => {
+    const r = await request(app2)
+      .post(`${A}/auth/login`)
+      .set('X-Client', 'mobile')
+      .send({ identifier: 'x@example.test', password: 'Secret-Pass-123' });
+    expect(r.status).toBe(503);
+    expect(r.body.error.code).toBe('SETUP_INCOMPLETE');
+    const msgs = lines2.map((l) => JSON.parse(l).msg);
+    expect(msgs).toContain('database tables missing: run npm run migrate [ER_NO_SUCH_TABLE]');
+    const h = await request(app2).get(`${A}/health`);
+    expect(h.status).toBe(503);
+    expect(h.body.checks.database).toMatchObject({ status: 'down', error: 'NOT_MIGRATED' });
   });
 });

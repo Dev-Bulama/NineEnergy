@@ -20,6 +20,13 @@ const CONNECTION_CODES = new Set([
   'ER_SERVER_SHUTDOWN',
 ]);
 
+/** The database answers but its tables are missing or old: migrations have not been run. */
+const SCHEMA_CODES = new Set(['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR', 'ER_BAD_TABLE_ERROR']);
+export const isSchemaMissing = (err) => SCHEMA_CODES.has(err?.code);
+
+/** "[ER_NO_SUCH_TABLE]" for log messages: hosting log viewers often show only the message. */
+export const errTag = (err) => (err?.code || err?.name ? ` [${err.code || err.name}]` : '');
+
 export function isDbUnavailable(err) {
   if (!err) return false;
   if (CONNECTION_CODES.has(err.code)) return true;

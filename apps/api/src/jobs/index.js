@@ -11,7 +11,7 @@ import { runDueBroadcasts } from '../admin/broadcasts.js';
 import { deliverDue } from '../reseller/webhooks.js';
 import { resumeBatches } from '../orders/bulk.js';
 import { runJob, lastRun, logJobError } from './runner.js';
-import { isDbUnavailable } from '../lib/dbErrors.js';
+import { isDbUnavailable, isSchemaMissing, errTag } from '../lib/dbErrors.js';
 
 /** Jobs runnable by the in-process scheduler, hPanel Cron Jobs (/internal/cron/:job) or admins. */
 export const JOBS = {
@@ -89,7 +89,7 @@ export function startScheduler(db) {
       (failures >= 3 ? logger.error : logger.warn).call(
         logger,
         { err, consecutiveFailures: failures, database: isDbUnavailable(err) },
-        'scheduler tick failed',
+        `scheduler tick failed${errTag(err)}${isSchemaMissing(err) ? ': run npm run migrate' : ''}`,
       );
     } finally {
       busy = false;
