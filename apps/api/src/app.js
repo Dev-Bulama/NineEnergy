@@ -9,7 +9,7 @@ import { rateLimit } from 'express-rate-limit';
 import pinoHttp from 'pino-http';
 import { API_PREFIX } from '@nine/shared';
 import { env } from './config/env.js';
-import { logger as defaultLogger } from './lib/logger.js';
+import { logger as defaultLogger, redactUrl } from './lib/logger.js';
 import { requestId } from './middleware/requestId.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { healthRouter } from './routes/health.js';
@@ -72,7 +72,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   const app = express();
   useMessageLog(db);
   app.disable('x-powered-by');
-  app.set('trust proxy', 1); // hPanel / reverse proxy in front
+  app.set('trust proxy', env.TRUST_PROXY); // proxy hops in front (hPanel: 1)
 
   app.use(requestId());
   app.use(
@@ -80,6 +80,18 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
       logger,
       genReqId: (req) => req.id,
       autoLogging: { ignore: (req) => req.url === `${API_PREFIX}/health` },
+      // One compact line per request: no response headers (the CSP alone is ~1 KB) and only
+      // the request headers worth keeping. Secrets are redacted in lib/logger.js regardless.
+      serializers: {
+        req: (req) => ({
+          id: req.id,
+          method: req.method,
+          url: redactUrl(req.url),
+          ip: req.remoteAddress,
+          userAgent: req.headers?.['user-agent'],
+        }),
+        res: (res) => ({ statusCode: res.statusCode }),
+      },
     }),
   );
   // Admin › Content previews banners in an iframe of the app's own /preview/banner page; that
@@ -304,7 +316,12 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
     const render = createHtmlRenderer(indexHtml, { appUrl: env.APP_URL });
     app.use(
       '/assets',
-      express.static(path.join(webDistDir, 'assets'), { immutable: true, maxAge: '1y' }),
+      // A missing build file is a 404, never the app page (old chunk names after a redeploy).
+      express.static(path.join(webDistDir, 'assets'), {
+        immutable: true,
+        maxAge: '1y',
+        fallthrough: false,
+      }),
     );
     app.use(
       express.static(webDistDir, {
@@ -319,6 +336,8 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
     );
     app.get('/{*splat}', async (req, res, next) => {
       if (req.path.startsWith('/api/') || req.path.startsWith('/internal/')) return next();
+      // Files that don't exist (anything with an extension) are 404s, not the app page.
+      if (/\.[a-z0-9]{1,8}$/i.test(req.path)) return next();
       const meta = await resolveMeta(db, req.path);
       res.setHeader('Cache-Control', 'no-cache');
       const { list, here, consent } = res.locals.scripts;

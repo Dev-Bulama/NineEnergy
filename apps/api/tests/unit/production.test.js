@@ -4,15 +4,19 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const apiRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const secret = Buffer.alloc(32, 7).toString('base64');
+const secret = (n) => Buffer.alloc(32, n).toString('base64');
 const prodEnv = {
   ...process.env,
   NODE_ENV: 'production',
-  APP_ENCRYPTION_KEY: secret,
-  JWT_ACCESS_SECRET: secret,
-  JWT_REFRESH_SECRET: secret,
-  COOKIE_SECRET: secret,
-  CRON_SECRET: secret,
+  APP_ENCRYPTION_KEY: secret(1),
+  JWT_ACCESS_SECRET: secret(2),
+  JWT_REFRESH_SECRET: secret(3),
+  COOKIE_SECRET: secret(4),
+  CRON_SECRET: secret(5),
+  APP_URL: 'https://staging.thenineenergy.com',
+  CORS_ORIGINS: 'https://staging.thenineenergy.com',
+  DB_PASSWORD: 'not-empty',
+  DB_ALLOW_PUBLIC_KEY_RETRIEVAL: 'false',
   LOG_LEVEL: 'silent',
 };
 

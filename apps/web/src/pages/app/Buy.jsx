@@ -99,6 +99,7 @@ export default function Buy() {
   if (!category)
     return (
       <EmptyState
+        as="h1"
         title="Service unavailable"
         description="This service isn’t available right now."
         action={

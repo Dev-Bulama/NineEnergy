@@ -19,7 +19,7 @@
   "shortcuts": [
     {
       "name": "Buy electricity",
-      "url": "/app/buy/electricity",
+      "url": "/app/buy/electricity-bill",
       "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }]
     },
     {
