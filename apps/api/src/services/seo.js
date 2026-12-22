@@ -37,6 +37,11 @@ const STATIC_PAGES = {
     description:
       'Join The Nine Energy and help millions of Nigerians pay for power, data and fuel with ease. See our open roles.',
   },
+  '/reviews': {
+    title: 'Customer reviews | The Nine Energy',
+    description:
+      'What customers say about paying for electricity, data, airtime and TV with The Nine Energy.',
+  },
   '/contact': {
     title: 'Contact Us | The Nine Energy',
     description:
@@ -235,6 +240,7 @@ export async function buildSitemap(db, appUrl) {
     '/about',
     '/faqs',
     '/careers',
+    '/reviews',
     ...(await getOpenings(db)).map((o) => `/careers/${o.slug}`),
     '/contact',
     '/developers',
