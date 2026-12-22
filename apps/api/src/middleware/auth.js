@@ -3,7 +3,7 @@ import { HttpError } from '../lib/errors.js';
 import { COOKIES } from '../auth/transport.js';
 import { isSessionActive } from '../auth/sessions.js';
 import { getAccess } from '../auth/users.js';
-import { getSetting } from '../services/settings.js';
+import { getSetting, verificationPolicy, needsVerification } from '../services/settings.js';
 
 /**
  * Resolve req.user from a Bearer token (mobile) or the access cookie (web). Never throws for
@@ -47,15 +47,19 @@ export function requireAuth(req, _res, next) {
   next();
 }
 
-/** Email (and phone, unless disabled in settings) must be verified. */
+/** Email and/or phone must be verified, as Admin › Settings › Security requires. */
 export function requireVerified({ db }) {
   return async (req, _res, next) => {
     if (!req.user) return requireAuth(req, _res, next);
-    const needPhone = await getSetting(db, 'auth.requirePhoneVerification');
-    if (!req.user.email_verified_at || (needPhone && !req.user.phone_verified_at)) {
-      return next(
-        new HttpError(403, 'VERIFICATION_REQUIRED', 'Verify your email and phone number first.'),
-      );
+    const policy = await verificationPolicy(db);
+    if (needsVerification(req.user, policy)) {
+      const what = [
+        policy.email && !req.user.email_verified_at && 'email',
+        policy.phone && !req.user.phone_verified_at && 'phone number',
+      ]
+        .filter(Boolean)
+        .join(' and ');
+      return next(new HttpError(403, 'VERIFICATION_REQUIRED', `Verify your ${what} first.`));
     }
     next();
   };

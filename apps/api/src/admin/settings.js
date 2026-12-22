@@ -167,9 +167,14 @@ export const SETTINGS = {
     label: 'Staff must use two-step sign-in',
     schema: z.boolean(),
   },
+  'auth.requireEmailVerification': {
+    group: 'security',
+    label: 'Customers must verify their email (code at sign-up)',
+    schema: z.boolean(),
+  },
   'auth.requirePhoneVerification': {
     group: 'security',
-    label: 'Customers must verify their phone',
+    label: 'Customers must verify their phone (SMS code at sign-up)',
     schema: z.boolean(),
   },
   'auth.sessions': {

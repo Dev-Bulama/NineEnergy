@@ -26,3 +26,15 @@ export async function setSetting(db, key, value) {
   cache.delete(key);
   invalidateContentCache();
 }
+
+/** Which contact details customers must verify before using their account (admin settings). */
+export async function verificationPolicy(db) {
+  return {
+    email: Boolean(await getSetting(db, 'auth.requireEmailVerification')),
+    phone: Boolean(await getSetting(db, 'auth.requirePhoneVerification')),
+  };
+}
+
+/** True while a user still has a required contact detail to verify. */
+export const needsVerification = (user, policy) =>
+  (policy.email && !user.email_verified_at) || (policy.phone && !user.phone_verified_at);

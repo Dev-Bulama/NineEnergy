@@ -2,7 +2,7 @@ import { clearSessionCookies } from './helpers/context.js';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { TOTP, Secret } from 'otpauth';
-import { createVerifiedUser, randomUser } from './helpers/db.js';
+import { createVerifiedUser, randomUser, db } from './helpers/db.js';
 
 /** Latest code sent to an address (dev/test capture outbox). */
 async function codeFor(request, to, template) {
@@ -27,6 +27,16 @@ async function signIn(page, identifier, password) {
 }
 
 test.describe('customer account journey', () => {
+  // Sign-up verification is off by default; this journey covers a site that turns both on.
+  // (Never turned back off here: tests run in parallel. The off case is an API test.)
+  test.beforeAll(async () => {
+    for (const key of ['auth.requireEmailVerification', 'auth.requirePhoneVerification'])
+      await db('settings')
+        .insert({ key, value: 'true', is_public: true })
+        .onConflict('key')
+        .merge(['value']);
+  });
+
   test('sign up, verify email and phone, set a PIN, sign out and back in', async ({
     page,
     request,
@@ -55,11 +65,27 @@ test.describe('customer account journey', () => {
 
     await expect(page).toHaveURL(/\/verify/);
     await expect(page.getByRole('heading', { name: 'Verify your account' })).toBeVisible();
-    await page.getByLabel('Email code').fill(await codeFor(request, u.email, 'verify_email'));
-    await page.getByRole('button', { name: 'Verify email' }).click();
+    const tabs = page.getByRole('tablist', { name: 'What to verify' });
+    await expect(tabs.getByRole('tab', { name: 'Email' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByLabel('Email code')).toBeVisible();
+    // Phone first: the tab switches the form.
+    await tabs.getByRole('tab', { name: 'Phone' }).click();
+    await expect(tabs.getByRole('tab', { name: 'Phone' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByLabel('SMS code')).toBeVisible();
+    await expect(page.getByLabel('Email code')).toBeHidden();
+    // Arrow keys move between tabs too.
+    await tabs.getByRole('tab', { name: 'Phone' }).focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(tabs.getByRole('tab', { name: 'Email' })).toBeFocused();
+    await expect(page.getByLabel('Email code')).toBeVisible();
+    await tabs.getByRole('tab', { name: 'Phone' }).click();
     const phone = '+234' + u.phone.slice(1);
     await page.getByLabel('SMS code').fill(await codeFor(request, phone, 'verify_phone'));
     await page.getByRole('button', { name: 'Verify phone' }).click();
+    // Phone done: ticked, and the email step opens by itself.
+    await expect(tabs.getByRole('tab', { name: /Phone/ })).toBeDisabled();
+    await page.getByLabel('Email code').fill(await codeFor(request, u.email, 'verify_email'));
+    await page.getByRole('button', { name: 'Verify email' }).click();
 
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByRole('heading', { name: `Welcome, ${u.firstName}` })).toBeVisible();

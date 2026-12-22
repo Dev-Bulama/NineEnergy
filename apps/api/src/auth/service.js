@@ -7,7 +7,7 @@ import { logger } from '../lib/logger.js';
 import { env } from '../config/env.js';
 import { sendEmail, sendSms } from '../messaging/index.js';
 import { notifyLater } from '../notifications/index.js';
-import { getSetting } from '../services/settings.js';
+import { getSetting, verificationPolicy } from '../services/settings.js';
 import { createUser, findByIdentifier, getAccess } from './users.js';
 import { createSession, revokeAllSessions } from './sessions.js';
 import { issueCode, consumeCode, consumeResetToken } from './codes.js';
@@ -81,10 +81,10 @@ export async function signup(db, input, ctx) {
   const userId = await createUser(db, { ...input, referredBy });
   const user = await db('users').where({ id: userId }).first();
 
-  await sendVerification(db, user, 'email').catch(() => {});
-  if (await getSetting(db, 'auth.requirePhoneVerification')) {
-    await sendVerification(db, user, 'phone').catch(() => {});
-  }
+  // Codes go out only for what this site requires (Admin › Settings › Security).
+  const policy = await verificationPolicy(db);
+  if (policy.email) await sendVerification(db, user, 'email').catch(() => {});
+  if (policy.phone) await sendVerification(db, user, 'phone').catch(() => {});
   await recordLogin(db, { userId, success: true, reason: 'signup', ctx });
   const session = await createSession(db, user, { ...ctx, persistent: true, staff: false });
   await touchDevice(db, user, ctx);

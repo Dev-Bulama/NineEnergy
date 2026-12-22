@@ -22,7 +22,7 @@ export function RequireAuth({ loginPath = '/login' }) {
   return <Outlet />;
 }
 
-/** Signed-in AND verified (email + phone). */
+/** Signed-in AND verified (whatever Admin › Settings › Security requires). */
 export function RequireVerified() {
   const { user } = useAuth();
   const loc = useLocation();
