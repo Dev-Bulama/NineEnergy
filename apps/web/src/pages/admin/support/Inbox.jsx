@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Headphones, Search, MessageSquareText } from 'lucide-react';
+import { Activity, Headphones, Search, MessageSquareText } from 'lucide-react';
 import { Card, Button, Input, Select, Callout, DataTable } from '../../../components/ui/index.js';
 import { AdminPage, Tabs, Pagination, useDebounced } from '../../../components/admin/kit.jsx';
 import { useCan, NoPermission } from '../../../components/admin/AdminGate.jsx';
@@ -28,6 +28,7 @@ const QUEUES = [
   { value: 'open', label: 'All open', params: { status: 'open' } },
   { value: 'resolved', label: 'Resolved', params: { status: 'resolved' } },
   { value: 'closed', label: 'Closed', params: { status: 'closed' } },
+  { value: 'all', label: 'All', params: {} },
 ];
 
 export default function Inbox() {
@@ -41,8 +42,23 @@ export default function Inbox() {
   const [category, setCategory] = useState('');
   const [page, setPage] = useState(1);
   const [canned, setCanned] = useState(false);
+  const repliedBy = params.get('repliedBy') || '';
+  const oversee = can('support.oversee');
+  const agents = useQuery({
+    queryKey: ['admin', 'support', 'agents'],
+    queryFn: () => api('/admin/support/agents'),
+    enabled: oversee,
+    staleTime: 5 * 60_000,
+  });
   const qs = new URLSearchParams(
-    Object.entries({ ...queue.params, q: search, priority, category, page }).filter(([, v]) => v),
+    Object.entries({
+      ...queue.params,
+      q: search,
+      priority,
+      category,
+      repliedBy: oversee ? repliedBy : '',
+      page,
+    }).filter(([, v]) => v),
   ).toString();
   const list = useQuery({
     queryKey: ['admin', 'tickets', qs],
@@ -113,9 +129,16 @@ export default function Inbox() {
       title="Support"
       description="Customer tickets, oldest wait first. Reply targets depend on priority."
       actions={
-        <Button variant="secondary" leftIcon={MessageSquareText} onClick={() => setCanned(true)}>
-          Canned replies
-        </Button>
+        <>
+          {oversee && (
+            <Button as={Link} to="/admin/support/activity" variant="secondary" leftIcon={Activity}>
+              Staff activity
+            </Button>
+          )}
+          <Button variant="secondary" leftIcon={MessageSquareText} onClick={() => setCanned(true)}>
+            Canned replies
+          </Button>
+        </>
       }
     >
       {s?.breached > 0 && (
@@ -131,7 +154,10 @@ export default function Inbox() {
         value={queue.value}
         onChange={(v) => {
           setPage(1);
-          setParams(v === 'waiting' ? {} : { queue: v });
+          setParams({
+            ...(v === 'waiting' ? {} : { queue: v }),
+            ...(repliedBy ? { repliedBy } : {}),
+          });
         }}
         tabs={QUEUES.map((x) => ({ ...x, count: x.count && s ? s[x.count] : undefined }))}
       />
@@ -177,6 +203,24 @@ export default function Inbox() {
               setCategory(e.target.value);
             }}
           />
+          {oversee && (
+            <Select
+              className="min-w-[10rem] flex-1 sm:w-48 sm:flex-none"
+              label="Replied by"
+              options={[
+                { value: '', label: 'Anyone' },
+                ...(agents.data?.agents || []).map((a) => ({ value: a.id, label: a.name })),
+              ]}
+              value={repliedBy}
+              onChange={(e) => {
+                setPage(1);
+                const next = new URLSearchParams(params);
+                if (e.target.value) next.set('repliedBy', e.target.value);
+                else next.delete('repliedBy');
+                setParams(next);
+              }}
+            />
+          )}
         </div>
         {list.isError ? (
           <Callout tone="danger">{list.error.message}</Callout>

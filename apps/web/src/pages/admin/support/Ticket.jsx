@@ -1,13 +1,20 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileText } from 'lucide-react';
+import { FileText, History, Lock, MessageSquare } from 'lucide-react';
 import { formatNaira } from '@nine/shared/money';
 import { API_BASE, api } from '../../../lib/api.js';
 import { Card, Button, Select, Callout, Skeleton, useToast } from '../../../components/ui/index.js';
-import { AdminPage, Facts, TextArea, UserStatusBadge } from '../../../components/admin/kit.jsx';
+import {
+  AdminPage,
+  Facts,
+  Tabs,
+  TextArea,
+  UserStatusBadge,
+} from '../../../components/admin/kit.jsx';
 import { useCan, NoPermission } from '../../../components/admin/AdminGate.jsx';
 import { useSubmit } from '../../../lib/useSubmit.js';
+import { useAuth } from '../../../lib/auth.jsx';
 import { formatLagos } from '../../../lib/wallet.js';
 import { useDocumentMeta } from '../../../lib/useDocumentTitle.js';
 import { cn } from '../../../lib/cn.js';
@@ -18,6 +25,7 @@ export default function Ticket() {
   const { reference } = useParams();
   useDocumentMeta(`${reference} | Support | Admin`);
   const can = useCan();
+  const { user } = useAuth();
   const qc = useQueryClient();
   const key = ['admin', 'ticket', reference];
   const t = useQuery({
@@ -67,19 +75,27 @@ export default function Ticket() {
                   className={cn('flex', m.fromStaff ? 'justify-end' : 'justify-start')}
                 >
                   <div
+                    data-testid={m.internal ? 'internal-note' : undefined}
                     className={cn(
                       'max-w-[85%] space-y-2 rounded-2xl px-4 py-3',
-                      m.fromStaff
-                        ? 'rounded-tr-sm bg-primary/15 ring-1 ring-inset ring-primary/30'
-                        : 'rounded-tl-sm border border-line bg-surface-2',
+                      m.internal
+                        ? 'rounded-tr-sm border border-dashed border-warning/60 bg-warning/10'
+                        : m.fromStaff
+                          ? 'rounded-tr-sm bg-primary/15 ring-1 ring-inset ring-primary/30'
+                          : 'rounded-tl-sm border border-line bg-surface-2',
                     )}
                   >
-                    <p className="text-xs text-muted">
+                    <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+                      {m.internal && (
+                        <span className="inline-flex items-center gap-1 font-semibold text-warning">
+                          <Lock className="h-3.5 w-3.5" aria-hidden /> Internal note ·
+                        </span>
+                      )}
                       <span className="font-semibold text-white">
-                        {m.author}
-                        {m.fromStaff && ' (staff)'}
-                      </span>{' '}
-                      · {formatLagos(m.createdAt)}
+                        {m.fromStaff ? m.authorName || m.author : m.author}
+                        {m.fromStaff && !m.internal && ' (staff)'}
+                      </span>
+                      <span>· {formatLagos(m.createdAt)}</span>
                     </p>
                     <p className="whitespace-pre-wrap break-words text-[15px]">{m.body}</p>
                     {m.attachments.length > 0 && (
@@ -114,6 +130,18 @@ export default function Ticket() {
         </div>
         <div className="space-y-5">
           <Manage ticket={d} agents={agents.data?.agents || []} onSaved={update} />
+          {d.assignee && d.assignee.id !== user?.id && (
+            <Button
+              as={Link}
+              variant="secondary"
+              fullWidth
+              leftIcon={MessageSquare}
+              to={`/admin/messages?to=${d.assignee.id}&ticket=${d.reference}`}
+            >
+              Message {d.assignee.name.split(' ')[0]} about this ticket
+            </Button>
+          )}
+          <Timeline items={d.timeline || []} />
           <Card>
             <h2 className="mb-3 font-heading text-lg font-semibold">Customer</h2>
             <Facts
@@ -225,25 +253,75 @@ function Manage({ ticket, agents, onSaved }) {
   );
 }
 
+function Timeline({ items }) {
+  if (!items.length) return null;
+  return (
+    <Card>
+      <h2 className="mb-3 flex items-center gap-2 font-heading text-lg font-semibold">
+        <History className="h-5 w-5 text-primary" aria-hidden /> Activity
+      </h2>
+      <ol className="space-y-3 border-l border-line pl-4" aria-label="Ticket activity">
+        {items.map((e, i) => (
+          <li key={i} className="relative text-sm">
+            <span
+              className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-primary"
+              aria-hidden
+            />
+            <p>
+              {e.actor && <span className="font-semibold">{e.actor} </span>}
+              {e.text}
+            </p>
+            <p className="text-xs text-muted">{formatLagos(e.at)}</p>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
 function Composer({ reference, onSent }) {
   const toast = useToast();
   const canned = useCanned();
   const [message, setMessage] = useState('');
+  const [mode, setMode] = useState('reply');
+  const note = mode === 'note';
   const send = useSubmit(async (status) => {
-    const out = await api(`/admin/tickets/${reference}/reply`, {
-      method: 'POST',
-      body: { message: message.trim(), ...(status ? { status } : {}) },
-    });
+    const out = note
+      ? await api(`/admin/tickets/${reference}/notes`, {
+          method: 'POST',
+          body: { message: message.trim() },
+        })
+      : await api(`/admin/tickets/${reference}/reply`, {
+          method: 'POST',
+          body: { message: message.trim(), ...(status ? { status } : {}) },
+        });
     setMessage('');
     onSent(out);
-    toast.success(status === 'resolved' ? 'Reply sent and ticket resolved' : 'Reply sent');
+    toast.success(
+      note
+        ? 'Internal note added'
+        : status === 'resolved'
+          ? 'Reply sent and ticket resolved'
+          : 'Reply sent',
+    );
   });
   const items = canned.data?.items || [];
   return (
-    <Card>
-      <h2 className="mb-3 font-heading text-lg font-semibold">Reply</h2>
+    <Card className={cn(note && 'border-dashed border-warning/60')}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-heading text-lg font-semibold">{note ? 'Internal note' : 'Reply'}</h2>
+        <Tabs
+          label="Message type"
+          value={mode}
+          onChange={setMode}
+          tabs={[
+            { value: 'reply', label: 'Reply to customer' },
+            { value: 'note', label: 'Internal note' },
+          ]}
+        />
+      </div>
       <div className="space-y-4">
-        {items.length > 0 && (
+        {!note && items.length > 0 && (
           <Select
             label="Insert a canned reply"
             options={[
@@ -258,28 +336,34 @@ function Composer({ reference, onSent }) {
           />
         )}
         <TextArea
-          label="Message to the customer"
+          label={note ? 'Note for staff' : 'Message to the customer'}
           rows={5}
           maxLength={5000}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          hint="The customer sees this as from the Support team and gets an email."
+          hint={
+            note
+              ? 'Only staff can see this. The customer isn’t told.'
+              : 'The customer sees this as from the Support team and gets an email.'
+          }
           error={send.fields.message}
         />
         {send.error && !send.fields.message && (
           <Callout tone="danger">{send.error.message}</Callout>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button
-            variant="secondary"
-            disabled={!message.trim()}
-            loading={send.pending}
-            onClick={() => send.run('resolved')}
-          >
-            Send and resolve
-          </Button>
+          {!note && (
+            <Button
+              variant="secondary"
+              disabled={!message.trim()}
+              loading={send.pending}
+              onClick={() => send.run('resolved')}
+            >
+              Send and resolve
+            </Button>
+          )}
           <Button disabled={!message.trim()} loading={send.pending} onClick={() => send.run()}>
-            Send reply
+            {note ? 'Add note' : 'Send reply'}
           </Button>
         </div>
       </div>

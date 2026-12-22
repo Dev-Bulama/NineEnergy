@@ -57,6 +57,7 @@ const Developers = lazy(() => import('./pages/app/settings/Developers.jsx'));
 const ApiDocs = lazy(() => import('./pages/public/ApiDocs.jsx'));
 const AdminGate = lazy(() => import('./components/admin/AdminGate.jsx'));
 const AdminHome = lazy(() => import('./pages/admin/AdminHome.jsx'));
+const AdminMessages = lazy(() => import('./pages/admin/messages/Messages.jsx'));
 const UsersList = lazy(() => import('./pages/admin/users/UsersList.jsx'));
 const UserDetail = lazy(() => import('./pages/admin/users/UserDetail.jsx'));
 const KycReview = lazy(() => import('./pages/admin/users/KycReview.jsx'));
@@ -72,6 +73,7 @@ const Wallets = lazy(() => import('./pages/admin/wallet/Wallets.jsx'));
 const Promotions = lazy(() => import('./pages/admin/promotions/Promotions.jsx'));
 const SupportInbox = lazy(() => import('./pages/admin/support/Inbox.jsx'));
 const SupportTicket = lazy(() => import('./pages/admin/support/Ticket.jsx'));
+const SupportActivity = lazy(() => import('./pages/admin/support/Activity.jsx'));
 const AdminNotifications = lazy(() => import('./pages/admin/notifications/Notifications.jsx'));
 const Reports = lazy(() => import('./pages/admin/reports/Reports.jsx'));
 const AdminSettingsLayout = lazy(() => import('./pages/admin/settings/SettingsLayout.jsx'));
@@ -182,6 +184,7 @@ export default function App() {
               <Route path="promotions" element={<Promotions />} />
               <Route path="gas-oil" element={<AdminGasOil />} />
               <Route path="support" element={<SupportInbox />} />
+              <Route path="support/activity" element={<SupportActivity />} />
               <Route path="support/:reference" element={<SupportTicket />} />
               <Route path="notifications" element={<AdminNotifications />} />
               <Route path="reports" element={<Reports />} />
@@ -192,6 +195,8 @@ export default function App() {
                 <Route path="roles" element={<RolesSettings />} />
               </Route>
               <Route path="system" element={<AdminSystem />} />
+              <Route path="messages" element={<AdminMessages />} />
+              <Route path="messages/:id" element={<AdminMessages />} />
               <Route path="content" element={<ContentLayout />}>
                 <Route index element={<AdminContent />} />
                 <Route path="site" element={<SiteText />} />

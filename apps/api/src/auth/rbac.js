@@ -22,6 +22,8 @@ export const PERMISSIONS = [
   ['promotions.manage', 'Manage promo codes, cashback and referral rules', 'content'],
   ['scripts.manage', 'Manage chatbot and widget scripts (Super Admin only)', 'settings'],
   ['support.manage', 'Handle support tickets', 'support'],
+  ['support.oversee', 'See every agent’s ticket replies and activity (supervisors)', 'support'],
+  ['staff.announce', 'Send announcements to all staff or a role', 'support'],
   ['notifications.broadcast', 'Send broadcasts', 'support'],
   ['reports.view', 'View and export reports', 'reports'],
   ['settings.manage', 'Edit platform settings', 'settings'],

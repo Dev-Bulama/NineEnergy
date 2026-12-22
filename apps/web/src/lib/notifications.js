@@ -56,6 +56,7 @@ export function useNotificationStream(onNotification) {
           qc.invalidateQueries({ queryKey: ['transactions'] });
         }
         if (n.category === 'support') qc.invalidateQueries({ queryKey: ['tickets'] });
+        if (n.type?.startsWith('staff_')) qc.invalidateQueries({ queryKey: ['staff-messages'] });
         cb.current?.(n);
       });
       es.addEventListener('error', () => {
