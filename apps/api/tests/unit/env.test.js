@@ -40,6 +40,11 @@ describe('production configuration checks', () => {
       expect(p).toContain(m);
   });
 
+  it('refuses a generated env file whose FILL_ME values were not replaced', () => {
+    const c = { ...good(), DB_NAME: 'FILL_ME', UPLOADS_DIR: 'FILL_ME/nine-data/uploads' };
+    expect(productionProblems(c).join(' | ')).toContain('replace FILL_ME in: DB_NAME, UPLOADS_DIR');
+  });
+
   it('spots the development keys', () => {
     const c = good();
     c.CRON_SECRET = Buffer.from('nine-dev-only-CRON_SECRET'.padEnd(32, '.')).toString('base64');

@@ -45,4 +45,18 @@ describe('log redaction', () => {
     );
     expect(redactUrl('/app/wallet')).toBe('/app/wallet');
   });
+
+  it('keeps error codes readable (SMTP, database) while hiding codes in request bodies', () => {
+    let out = '';
+    const sink = new Writable({
+      write(chunk, _e, cb) {
+        out += chunk;
+        cb();
+      },
+    });
+    const log = pino({ redact: { paths: REDACT_PATHS, censor: '[REDACTED]' } }, sink);
+    log.error({ err: { message: 'Invalid login', code: 'EAUTH' }, body: { code: '482913' } });
+    expect(out).toContain('EAUTH');
+    expect(out).not.toContain('482913');
+  });
 });

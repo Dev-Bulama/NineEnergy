@@ -140,7 +140,11 @@ const SECRET_KEYS = [
 export function extractReceipt(res) {
   if (!res || typeof res !== 'object') return { secrets: null, info: {}, sanitized: res };
   const secrets = {};
-  const token = res.mainToken || res.token || res.Token || tokenFrom(res.purchased_code);
+  // Text fields first; a bare number is used only if it is exact (never a rounded token).
+  const exact = (v) =>
+    typeof v === 'string' ? v.trim() : Number.isSafeInteger(v) ? String(v) : '';
+  const token =
+    exact(res.mainToken) || exact(res.token) || exact(res.Token) || tokenFrom(res.purchased_code);
   if (token) secrets.token = String(token);
   if (res.bonusToken) secrets.bonusToken = String(res.bonusToken);
   if (Array.isArray(res.cards) && res.cards.length) {

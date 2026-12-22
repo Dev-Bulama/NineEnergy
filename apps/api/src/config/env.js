@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -7,8 +9,18 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(here, '../../../..');
 export const API_ROOT = path.resolve(here, '../..');
 
-// Load the repo-root .env (hPanel injects real env vars; .env is for local dev).
-dotenv.config({ path: path.join(REPO_ROOT, '.env'), quiet: true });
+// Environment files, first match wins for each key; real environment variables (the hPanel
+// panel) always win over files:
+//  1. NINE_ENV_FILE, if set
+//  2. <repo>/.env (local development)
+//  3. ~/nine-data/.env: on hPanel, outside the app folder, so it survives redeploys and is
+//     read by SSH commands (migrate, seed:prod, preflight) as well as the running app.
+export const ENV_FILES = [
+  process.env.NINE_ENV_FILE,
+  path.join(REPO_ROOT, '.env'),
+  process.env.NODE_ENV === 'test' ? null : path.join(os.homedir(), 'nine-data', '.env'),
+].filter((f) => f && fs.existsSync(f));
+for (const f of ENV_FILES) dotenv.config({ path: f, quiet: true });
 
 /** `KEY=` in a .env file means "not set". */
 const blankAsUndefined = (t) => z.preprocess((v) => (v === '' ? undefined : v), t);
@@ -101,6 +113,8 @@ export function productionProblems(c) {
     out.push('CORS_ORIGINS must list only https:// production origins');
   if (!c.DB_PASSWORD) out.push('DB_PASSWORD is empty');
   if (c.DB_ALLOW_PUBLIC_KEY_RETRIEVAL) out.push('DB_ALLOW_PUBLIC_KEY_RETRIEVAL must be false');
+  const unfilled = Object.keys(schema.shape).filter((k) => String(c[k] ?? '').includes('FILL_ME'));
+  if (unfilled.length) out.push(`replace FILL_ME in: ${unfilled.join(', ')}`);
   return out;
 }
 

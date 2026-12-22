@@ -25,7 +25,11 @@ export const REDACT_PATHS = [
   '*.secretKey',
   '*.apiKey',
   '*.cardNumber',
-  '*.code',
+  // One-time codes travel in request bodies (never logged) as `code`; error codes such as
+  // EAUTH or ER_ACCESS_DENIED_ERROR use the same name and must stay readable.
+  'body.code',
+  'req.body.code',
+  '*.otp',
   '*.currentPin',
   '*.newPassword',
   '*.currentPassword',
