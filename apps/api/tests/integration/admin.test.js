@@ -87,6 +87,24 @@ describe('admin dashboard', () => {
 });
 
 describe('admin users', () => {
+  it('every account has a customer ID the user sees and support can search by', async () => {
+    const u = await customer();
+    const me = await u.c.get(`${A}/auth/me`);
+    expect(me.body.user.customerId).toMatch(/^NE\d{8}$/);
+    const other = await customer();
+    expect((await other.c.get(`${A}/auth/me`)).body.user.customerId).not.toBe(
+      me.body.user.customerId,
+    );
+    const support = await staff(['support']);
+    const cid = me.body.user.customerId;
+    const list = await support.c.get(`${A}/admin/users?q=${cid.toLowerCase()}`);
+    expect(list.body.items.map((x) => x.id)).toEqual([u.publicId]);
+    expect(list.body.items[0].customerId).toBe(cid);
+    expect((await support.c.get(`${A}/admin/users/${u.publicId}`)).body.user.customerId).toBe(cid);
+    const search = await support.c.get(`${A}/admin/search?q=${cid}`);
+    expect(search.body.users.map((x) => x.id)).toContain(u.publicId);
+  });
+
   it('lists, filters, exports and shows a profile; support reads but cannot write', async () => {
     const u = await customer({ name: ['Halima', 'Okafor'] });
     await buy(u.c);

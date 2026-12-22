@@ -130,7 +130,9 @@ export default function UsersList() {
           </span>
           <span className="min-w-0">
             <span className="block truncate font-medium">{u.name}</span>
-            <span className="block truncate text-sm text-muted">{u.email}</span>
+            <span className="block truncate text-sm text-muted">
+              <span className="font-mono">{u.customerId}</span> · {u.email}
+            </span>
           </span>
         </Link>
       ),
@@ -191,7 +193,7 @@ export default function UsersList() {
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
           <Input
             label="Search"
-            placeholder="Name, email, phone or referral code"
+            placeholder="Name, email, phone, customer ID or referral code"
             leftIcon={Search}
             value={q}
             onChange={(e) => {

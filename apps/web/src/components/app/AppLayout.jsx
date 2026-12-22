@@ -28,6 +28,8 @@ import {
   Flame,
   Layers,
   Sparkles,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import AdminSearch from '../admin/AdminSearch.jsx';
 import { AnnouncementBar } from '../content/Banners.jsx';
@@ -36,6 +38,7 @@ import { useBootstrap } from '../../lib/queries.js';
 import { cn } from '../../lib/cn.js';
 import { Drawer, Badge, useToast } from '../ui/index.js';
 import { useNotificationStream, useUnread } from '../../lib/notifications.js';
+import { useTheme } from '../../lib/theme.js';
 
 const NAV = [
   { to: '/app', end: true, label: 'Dashboard', icon: LayoutDashboard },
@@ -193,6 +196,7 @@ export default function AppLayout({ variant = 'app' }) {
   const toast = useToast();
   const [menu, setMenu] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const { theme, toggle: toggleTheme } = useTheme();
   const menuRef = useRef(null);
   const live = useNotificationStream((n) => toast.info(n.title));
   const unread = useUnread(live).data ?? 0;
@@ -276,7 +280,20 @@ export default function AppLayout({ variant = 'app' }) {
               <img src="/brand/emblem.svg" alt="" className="h-10 w-10" />
             </Link>
             {admin && <AdminSearch permissions={user.permissions} />}
-            <div className="ml-auto flex items-center gap-2 sm:gap-4">
+            <div className="ml-auto flex items-center gap-1 sm:gap-3">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/5"
+                aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+                title={theme === 'light' ? 'Dark mode' : 'Light mode'}
+              >
+                {theme === 'light' ? (
+                  <Moon className="h-6 w-6" aria-hidden />
+                ) : (
+                  <Sun className="h-6 w-6" aria-hidden />
+                )}
+              </button>
               <Link
                 to="/app/notifications"
                 className="relative grid h-11 w-11 place-items-center rounded-full hover:bg-white/5"
@@ -286,7 +303,7 @@ export default function AppLayout({ variant = 'app' }) {
                 {unread > 0 && (
                   <span
                     aria-hidden
-                    className="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-flame px-1 text-[11px] font-bold text-white"
+                    className="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-flame px-1 text-[11px] font-bold text-snow"
                   >
                     {unread > 99 ? '99+' : unread}
                   </span>

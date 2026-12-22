@@ -1,6 +1,8 @@
 import { TOKENS } from '@nine/shared/constants';
 
 const c = TOKENS.color;
+/** A colour that the light/dark theme can swap (see index.css), with Tailwind's /opacity. */
+const v = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
 
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -8,18 +10,22 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: c.bg,
-        surface: { 1: c.surface1, 2: c.surface2, 3: c.surface3 },
-        line: { DEFAULT: c.border, strong: c.borderStrong },
+        // Body text is written as `text-white` throughout; in the light theme it turns dark.
+        white: v('fg'),
+        // Still pure white, for text on coloured fills (red, green, blue buttons and badges).
+        snow: '#FFFFFF',
+        bg: v('bg'),
+        surface: { 1: v('surface1'), 2: v('surface2'), 3: v('surface3') },
+        line: { DEFAULT: v('border'), strong: v('border-strong') },
         primary: { DEFAULT: c.primary, hover: c.primaryHover, pressed: c.primaryPressed },
         flame: { DEFAULT: c.accentRed, deep: c.accentRedDeep },
         wave: c.accentBlue,
-        success: { DEFAULT: c.success, strong: c.successStrong },
-        warning: c.warning,
-        danger: { DEFAULT: c.danger, strong: c.dangerStrong },
-        info: c.info,
-        muted: c.textMuted,
-        subtle: c.textSubtle,
+        success: { DEFAULT: v('success'), strong: c.successStrong },
+        warning: v('warning'),
+        danger: { DEFAULT: v('danger'), strong: c.dangerStrong },
+        info: v('info'),
+        muted: v('muted'),
+        subtle: v('subtle'),
       },
       fontFamily: {
         heading: ['Poppins', 'system-ui', 'sans-serif'],
@@ -31,7 +37,7 @@ export default {
       boxShadow: {
         glow: '0 0 0 1px rgba(251,188,4,0.35), 0 8px 28px rgba(251,188,4,0.28)',
         'glow-sm': '0 0 16px rgba(251,188,4,0.25)',
-        card: 'inset 0 1px 0 rgba(255,255,255,0.05), 0 10px 30px rgba(0,0,0,0.45)',
+        card: 'var(--shadow-card)',
       },
       backgroundImage: {
         'card-sheen':

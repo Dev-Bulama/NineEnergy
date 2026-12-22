@@ -8,8 +8,49 @@
     flex-shrink: 0;
   }
 
-  html {
+  /* Theme colours as "r g b" so Tailwind's /opacity works (see tailwind.config.js). */
+  :root,
+  [data-theme='dark'] {
+    --c-fg: 255 255 255;
+    --c-bg: 5 5 5;
+    --c-surface1: 14 14 14;
+    --c-surface2: 21 21 21;
+    --c-surface3: 28 28 28;
+    --c-border: 38 38 38;
+    --c-border-strong: 51 51 51;
+    --c-muted: 163 163 163;
+    --c-subtle: 138 138 138;
+    --c-success: 34 197 94;
+    --c-warning: 245 158 11;
+    --c-danger: 239 68 68;
+    --c-info: 56 189 248;
+    --c-primary-ink: 251 188 4;
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 30px rgba(0, 0, 0, 0.45);
     color-scheme: dark;
+  }
+  /* Brighter look for people who don't like pure black (signed-in app and admin). */
+  [data-theme='light'] {
+    --c-fg: 23 23 23;
+    --c-bg: 244 243 239;
+    --c-surface1: 255 255 255;
+    --c-surface2: 247 246 242;
+    --c-surface3: 238 237 232;
+    --c-border: 224 222 215;
+    --c-border-strong: 200 198 190;
+    --c-muted: 84 84 84;
+    --c-subtle: 99 99 99;
+    --c-success: 21 128 61;
+    --c-warning: 166 77 6;
+    --c-danger: 196 28 28;
+    --c-info: 2 92 140;
+    /* Brand yellow is too pale for text on white; text uses a deep gold instead. */
+    --c-primary-ink: 128 86 0;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 20px rgba(0, 0, 0, 0.06);
+    color-scheme: light;
+  }
+  /* A section can stay dark inside the light theme (dark artwork, black buttons). */
+  [data-theme] {
+    color: rgb(var(--c-fg));
   }
   body {
     @apply bg-bg font-sans text-white;
@@ -32,4 +73,11 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Yellow text follows the theme (deep gold on light backgrounds), fills stay brand yellow. */
+.text-primary,
+.hover\:text-primary:hover,
+.group:hover .group-hover\:text-primary {
+  color: rgb(var(--c-primary-ink) / var(--tw-text-opacity, 1));
 }

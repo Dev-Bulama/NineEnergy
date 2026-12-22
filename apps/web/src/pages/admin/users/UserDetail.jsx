@@ -11,6 +11,7 @@ import {
   KeyRound,
   ShieldOff,
   FileText,
+  UserCog,
 } from 'lucide-react';
 import { formatNaira } from '@nine/shared/money';
 import {
@@ -43,6 +44,7 @@ import { useDocumentMeta } from '../../../lib/useDocumentTitle.js';
 import { cn } from '../../../lib/cn.js';
 import { initials } from './UsersList.jsx';
 import UserDeveloper from './UserDeveloper.jsx';
+import { StaffModal } from '../settings/Roles.jsx';
 
 const ROLE_LABEL = {
   super_admin: 'Super Admin',
@@ -61,6 +63,12 @@ export default function UserDetail() {
   const toast = useToast();
   const [action, setAction] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [rolesOpen, setRolesOpen] = useState(false);
+  const roleList = useQuery({
+    queryKey: ['admin', 'roles'],
+    queryFn: () => api('/admin/roles'),
+    enabled: can('roles.manage'),
+  });
   const [tab, setTab] = useState('transactions');
   const q = useQuery({
     queryKey: ['admin', 'user', id],
@@ -167,6 +175,11 @@ export default function UserDetail() {
               <Pencil className="h-4 w-4" aria-hidden /> Edit
             </Button>
           )}
+          {can('roles.manage') && u.status === 'active' && roleList.data && (
+            <Button variant="secondary" onClick={() => setRolesOpen(true)}>
+              <UserCog className="h-4 w-4" aria-hidden /> Roles
+            </Button>
+          )}
         </>
       }
     >
@@ -187,14 +200,19 @@ export default function UserDetail() {
             <Badge tone="neutral">KYC tier {u.kycTier}</Badge>
             <Badge tone="neutral">{TIER_LABEL[u.tier]} pricing</Badge>
             {u.roles
-              .filter((r) => ROLE_LABEL[r])
+              .filter((r) => r !== 'customer')
               .map((r) => (
                 <Badge key={r} tone="info">
-                  {ROLE_LABEL[r]}
+                  {ROLE_LABEL[r] ||
+                    roleList.data?.items.find((x) => x.name === r)?.label ||
+                    r.replace(/_/g, ' ')}
                 </Badge>
               ))}
           </div>
           <p className="flex flex-col gap-x-3 text-[15px] text-muted sm:flex-row sm:flex-wrap">
+            <span>
+              Customer ID <span className="font-mono font-semibold text-white">{u.customerId}</span>
+            </span>
             <span className="break-all">{u.email}</span>
             <span>{u.phone}</span>
             <span>Joined {formatLagos(u.createdAt).split(',')[0]}</span>
@@ -376,6 +394,24 @@ export default function UserDetail() {
         }}
       />
       <EditUser user={u} open={editing} onClose={() => setEditing(false)} onSaved={refresh} />
+      {rolesOpen && (
+        <StaffModal
+          roles={roleList.data?.items || []}
+          member={{
+            id: u.id,
+            name: u.name,
+            // Only staff roles are edited here; "customer" stays as it is.
+            roles: u.roles
+              .filter((name) => roleList.data?.items.some((r) => r.name === name && r.isStaff))
+              .map((name) => ({ name })),
+          }}
+          onSaved={async () => {
+            await qc.invalidateQueries({ queryKey: ['admin', 'user', id] });
+            toast.success(`Roles updated for ${u.name}`);
+          }}
+          onClose={() => setRolesOpen(false)}
+        />
+      )}
     </AdminPage>
   );
 }

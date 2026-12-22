@@ -63,6 +63,7 @@ function filtered(db, { q, status, kycTier, tier, role }) {
       w.where('u.email', 'like', like)
         .orWhereRaw("CONCAT(u.first_name, ' ', u.last_name) LIKE ?", [like])
         .orWhere('u.public_id', q)
+        .orWhere('u.customer_id', q.toUpperCase())
         .orWhere('u.referral_code', q.toUpperCase());
       if (digits.length >= 4) w.orWhere('u.phone', 'like', `%${digits.replace(/^0/, '')}%`);
     });
@@ -89,6 +90,7 @@ export async function listUsers(db, filters) {
     .select(
       'u.id',
       'u.public_id',
+      'u.customer_id',
       'u.first_name',
       'u.last_name',
       'u.email',
@@ -125,6 +127,7 @@ export async function listUsers(db, filters) {
 function listItem(u, roles) {
   return {
     id: u.public_id,
+    customerId: u.customer_id,
     name: name(u),
     email: u.email,
     phone: u.phone,
@@ -245,6 +248,7 @@ export async function userDetail(db, publicId, { permissions }) {
   const now = Date.now();
   return {
     id: u.public_id,
+    customerId: u.customer_id,
     firstName: u.first_name,
     lastName: u.last_name,
     name: name(u),

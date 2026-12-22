@@ -1,13 +1,13 @@
 import { cn } from '../../lib/cn.js';
 
 const TONES = {
-  success: 'bg-success-strong text-white',
-  danger: 'bg-danger-strong text-white',
+  success: 'bg-success-strong text-snow',
+  danger: 'bg-danger-strong text-snow',
   warning: 'bg-warning/20 text-warning ring-1 ring-inset ring-warning/40',
   info: 'bg-info/15 text-info ring-1 ring-inset ring-info/40',
   primary: 'bg-primary text-black',
   neutral: 'bg-surface-3 text-muted ring-1 ring-inset ring-line',
-  count: 'bg-flame text-white min-w-[1.25rem] h-5 px-1.5 justify-center text-[11px]',
+  count: 'bg-flame text-snow min-w-[1.25rem] h-5 px-1.5 justify-center text-[11px]',
 };
 
 /** Map a transaction status to a badge tone. */

@@ -8,6 +8,9 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/caveat/latin-700.css';
 import './index.css';
+import { applyInitialTheme } from './lib/theme.js';
+
+applyInitialTheme();
 import App from './App.jsx';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from './components/ui/index.js';

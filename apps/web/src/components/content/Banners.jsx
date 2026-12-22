@@ -145,7 +145,7 @@ export function PopupView({ banner: b, onClose }) {
         'p-0 sm:p-0',
         // Keep the close button readable over the image.
         b.image &&
-          '[&>button[aria-label="Close dialog"]]:bg-black/70 [&>button[aria-label="Close dialog"]]:text-white',
+          '[&>button[aria-label="Close dialog"]]:bg-black/70 [&>button[aria-label="Close dialog"]]:text-snow',
       )}
     >
       {b.image && (
@@ -274,6 +274,7 @@ export function HeroSlides({ slides, className, label = 'Promotions' }) {
   const go = (d) => setI((x) => (x + d + n) % n);
   return (
     <section
+      data-theme="dark"
       aria-roledescription="carousel"
       aria-label={label}
       className={cn(
@@ -468,7 +469,7 @@ export function MarqueeView({ items, className }) {
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
-            className="mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-black/50 text-white hover:bg-black/70"
+            className="mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-black/50 text-snow hover:bg-black/70"
             aria-label={paused ? 'Play news ticker' : 'Pause news ticker'}
           >
             {paused ? (
