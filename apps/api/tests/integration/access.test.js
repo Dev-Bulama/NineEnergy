@@ -49,6 +49,7 @@ const PUBLIC = [
   /^\/api\/v1\/auth\/password\/(forgot|reset)$/,
   /^\/api\/v1\/auth\/verify\/(email|phone)$/, // the code itself is the proof
   /^\/api\/v1\/reseller\//, // API key, checked below
+  /^\/api\/v1\/integrations\/chat-orders$/, // chat orders key, tested in chat-orders.test.js
   /^\/api\/v1\/dev\/outbox$/, // test and development only; not mounted in production
 ];
 

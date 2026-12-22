@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Code2, MessageCircle, Pencil, Plus, ShieldAlert, Trash2 } from 'lucide-react';
@@ -477,6 +478,13 @@ export default function Scripts() {
             <p className="text-[15px] text-muted">
               Chat widgets (Tawk.to, Crisp, Tidio, Intercom, WhatsApp buttons), Google Analytics,
               Tag Manager, Meta Pixel and similar. Changes show on the next page load.
+            </p>
+            <p className="mt-1 text-[15px] text-muted">
+              Customers can buy inside a chat widget?{' '}
+              <Link to="/admin/chat-orders" className="font-medium text-primary hover:underline">
+                Record those orders in Chat orders
+              </Link>
+              .
             </p>
           </div>
           <Button

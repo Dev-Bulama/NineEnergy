@@ -30,6 +30,7 @@ import {
   Sparkles,
   Star,
   MessagesSquare,
+  MessageCircle,
 } from 'lucide-react';
 import AdminSearch from '../admin/AdminSearch.jsx';
 import { AnnouncementBar } from '../content/Banners.jsx';
@@ -66,6 +67,12 @@ const ADMIN_NAV = [
     any: ['transactions.read'],
   },
   { to: '/admin/users', label: 'Users', icon: Users, any: ['users.read'] },
+  {
+    to: '/admin/chat-orders',
+    label: 'Chat orders',
+    icon: MessageCircle,
+    any: ['transactions.read'],
+  },
   { to: '/admin/wallet', label: 'Wallets', icon: Wallet, any: ['wallet.read'] },
   {
     to: '/admin/vtpass',

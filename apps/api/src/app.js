@@ -33,6 +33,7 @@ import { adminCmsRouter } from './routes/adminCms.js';
 import { adminCareersRouter } from './routes/adminCareers.js';
 import { reviewsRouter } from './routes/reviews.js';
 import { adminMessagesRouter } from './routes/adminMessages.js';
+import { chatOrdersRouter } from './routes/chatOrders.js';
 import { adminScriptsRouter } from './routes/adminScripts.js';
 import { resellerRouter } from './routes/reseller.js';
 import { developerRouter } from './routes/developer.js';
@@ -273,6 +274,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(adminCareersRouter({ db }));
   api.use(reviewsRouter({ db }));
   api.use(adminMessagesRouter({ db }));
+  api.use(chatOrdersRouter({ db }));
   api.use(adminScriptsRouter({ db }));
   api.use(gasOilRouter({ db }));
   api.use(resellerRouter({ db }));

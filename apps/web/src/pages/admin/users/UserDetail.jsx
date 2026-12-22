@@ -180,6 +180,11 @@ export default function UserDetail() {
               <UserCog className="h-4 w-4" aria-hidden /> Roles
             </Button>
           )}
+          {can('transactions.read') && (
+            <Button as={Link} variant="secondary" to={`/admin/chat-orders?user=${u.id}`}>
+              Chat orders
+            </Button>
+          )}
         </>
       }
     >
