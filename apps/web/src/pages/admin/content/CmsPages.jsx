@@ -236,7 +236,12 @@ function PageEditor({ slug }) {
             <span className="sr-only">(opens in a new tab)</span>
           </a>
         </div>
-        <div className="max-h-[70vh] overflow-y-auto rounded-input border border-line p-5">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Page preview"
+          className="max-h-[70vh] overflow-y-auto rounded-input border border-line p-5 focus-visible:ring-2 focus-visible:ring-primary/60"
+        >
           <p className="mb-4 font-heading text-3xl font-bold">{form.title}</p>
           <RichBlocks blocks={preview} />
         </div>

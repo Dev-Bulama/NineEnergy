@@ -29,7 +29,10 @@ const schema = z.object({
   DB_SSL: z.stringbool().default(false),
   DB_ALLOW_PUBLIC_KEY_RETRIEVAL: z.stringbool().default(false),
   UPLOADS_DIR: z.string().default('./uploads'),
+  MEDIA_DIR: z.string().optional(), // read by catalogue/importer.js; documented in .env.example
   WEB_DIST_DIR: z.string().optional(),
+  // Reverse-proxy hops in front of the app, so rate limits see the visitor's real IP.
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
   API_URL: z.string().default('http://localhost:4000'),
   // Secrets: required in production; non-production falls back to fixed dev keys (below).
   APP_ENCRYPTION_KEY: z.string().optional(),
@@ -76,6 +79,31 @@ if (!parsed.success) {
 
 const e = parsed.data;
 
+/** Checks that stop a production start with a misconfiguration that would be unsafe. */
+export function productionProblems(c) {
+  const out = [];
+  const key = Buffer.from(c.APP_ENCRYPTION_KEY || '', 'base64');
+  if (c.APP_ENCRYPTION_KEY && key.length !== 32)
+    out.push('APP_ENCRYPTION_KEY must be 32 random bytes, base64 encoded');
+  const secrets = SECRET_KEYS.map((k) => c[k]).filter(Boolean);
+  if (new Set(secrets).size !== secrets.length) out.push('each secret must be different');
+  if (
+    secrets.some((v) =>
+      /nine-dev-only|changeme|example/i.test(Buffer.from(v, 'base64').toString() + v),
+    )
+  )
+    out.push('a secret is a development or placeholder value');
+  if (!/^https:\/\//.test(c.APP_URL)) out.push('APP_URL must start with https://');
+  const origins = c.CORS_ORIGINS.split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (origins.some((o) => !/^https:\/\//.test(o) || /localhost|127\.0\.0\.1/.test(o)))
+    out.push('CORS_ORIGINS must list only https:// production origins');
+  if (!c.DB_PASSWORD) out.push('DB_PASSWORD is empty');
+  if (c.DB_ALLOW_PUBLIC_KEY_RETRIEVAL) out.push('DB_ALLOW_PUBLIC_KEY_RETRIEVAL must be false');
+  return out;
+}
+
 const SECRET_KEYS = [
   'APP_ENCRYPTION_KEY',
   'JWT_ACCESS_SECRET',
@@ -87,6 +115,11 @@ if (e.NODE_ENV === 'production') {
   const missing = SECRET_KEYS.filter((k) => !e[k] || e[k].length < 32);
   if (missing.length) {
     console.error(`Missing or too-short secrets in production: ${missing.join(', ')}`);
+    process.exit(1);
+  }
+  const problems = productionProblems(e);
+  if (problems.length) {
+    console.error(`Production configuration problems:\n - ${problems.join('\n - ')}`);
     process.exit(1);
   }
   if (e.MAIL_DRIVER === 'capture' || e.SMS_DRIVER === 'capture') {

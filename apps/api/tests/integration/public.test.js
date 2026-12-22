@@ -145,6 +145,13 @@ describe('SEO', () => {
     expect((await request(app).get('/services/electricity')).text).not.toContain('ld+json');
   });
 
+  it('answers 404 for missing files instead of the app page', async () => {
+    fs.mkdirSync(path.join(distDir, 'assets'), { recursive: true });
+    for (const p of ['/assets/index-old.js', '/assets/index-old.js.map', '/logo-missing.png'])
+      expect((await request(app).get(p)).status, p).toBe(404);
+    expect((await request(app).get('/app/transactions/TXN-1')).status).toBe(200);
+  });
+
   it('serves the app manifest and service worker without long caching', async () => {
     fs.writeFileSync(path.join(distDir, 'sw.js'), '// sw');
     fs.writeFileSync(path.join(distDir, 'manifest.webmanifest'), '{}');

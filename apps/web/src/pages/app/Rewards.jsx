@@ -47,6 +47,7 @@ export default function Rewards() {
     return (
       <div className="mx-auto max-w-3xl">
         <EmptyState
+          as="h1"
           icon={Sparkles}
           title="Rewards aren’t available yet"
           description="We’ll let you know when they launch."

@@ -3,7 +3,9 @@ import { test, expect } from '@playwright/test';
 test('API health is ok', async ({ request }) => {
   const res = await request.get('/api/v1/health');
   expect(res.ok()).toBeTruthy();
-  expect((await res.json()).status).toBe('ok');
+  const body = await res.json();
+  expect(body.checks.database.status).toBe('up');
+  expect(['ok', 'degraded']).toContain(body.status); // degraded = jobs idle on this test server
 });
 
 test('unknown client routes fall back to the SPA 404 page', async ({ page }) => {

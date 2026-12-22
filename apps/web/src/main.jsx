@@ -41,6 +41,19 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 );
 
+// After a release, a tab opened on the old version may ask for script chunks that no longer
+// exist. Reload once to pick up the new version instead of showing a broken page.
+window.addEventListener('vite:preloadError', (event) => {
+  const key = 'nine.reloadedForUpdate';
+  if (sessionStorage.getItem(key)) return;
+  sessionStorage.setItem(key, '1');
+  event.preventDefault();
+  window.location.reload();
+});
+window.addEventListener('load', () =>
+  setTimeout(() => sessionStorage.removeItem('nine.reloadedForUpdate'), 10_000),
+);
+
 // Installable app: cache build files and show an offline page (see public/sw.js).
 if (import.meta.env.MODE !== 'development' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

@@ -39,6 +39,10 @@ export function errorHandler(logger) {
     } else if (err?.type === 'entity.parse.failed') {
       status = 400;
       body = { code: 'BAD_JSON', message: 'Malformed JSON body' };
+    } else if (err?.status === 404 || err?.statusCode === 404) {
+      // A missing static file (serve-static with fallthrough off).
+      status = 404;
+      body = { code: 'NOT_FOUND', message: 'Not found' };
     } else if (err?.type === 'entity.too.large') {
       status = 413;
       body = { code: 'PAYLOAD_TOO_LARGE', message: 'Request body too large' };
