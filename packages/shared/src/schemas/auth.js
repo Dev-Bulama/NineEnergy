@@ -49,6 +49,27 @@ export const signupSchema = z.object({
   captchaToken: z.string().max(2048).optional(),
 });
 
+/**
+ * "Continue with Google". New accounts also send a phone number (and confirm their name and
+ * the terms) on a second step; existing accounts only send the credential.
+ */
+export const googleSignInSchema = z.object({
+  credential: z.string().min(20).max(4096),
+  phone: phoneSchema.optional(),
+  firstName: name('first name').optional(),
+  lastName: name('last name').optional(),
+  referralCode: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .max(16)
+    .regex(/^[A-Z0-9]*$/, 'Invalid referral code')
+    .optional()
+    .or(z.literal('')),
+  acceptTerms: z.boolean().optional(),
+  remember: z.boolean().optional().default(true),
+});
+
 /** Login identifier: email or phone. */
 export const loginSchema = z.object({
   identifier: z.string().trim().min(3, 'Enter your email or phone number').max(190),

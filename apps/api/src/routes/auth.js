@@ -1,6 +1,7 @@
 import express from 'express';
 import {
   signupSchema,
+  googleSignInSchema,
   loginSchema,
   mfaVerifySchema,
   forgotPasswordSchema,
@@ -56,6 +57,7 @@ export function authRouter({ db, limits }) {
       captchaSiteKey: (await captchaConfig(db)).siteKey,
       requireEmailVerification: await getSetting(db, 'auth.requireEmailVerification'),
       requirePhoneVerification: await getSetting(db, 'auth.requirePhoneVerification'),
+      google: await auth.googleConfig(db),
     });
   });
 
@@ -70,6 +72,16 @@ export function authRouter({ db, limits }) {
     const result = await auth.login(db, input, ctxOf(req, res));
     if (result.mfa) return res.json({ mfaRequired: true, ...result.mfa });
     res.json({ user: await me(result.user), ...deliverSession(req, res, result.session) });
+  });
+
+  r.post('/auth/google', makeLimiter('login', limits), async (req, res) => {
+    const input = googleSignInSchema.parse(req.body);
+    const result = await auth.googleSignIn(db, input, ctxOf(req, res));
+    if (result.needsPhone) return res.json({ needsPhone: true, profile: result.profile });
+    if (result.mfa) return res.json({ mfaRequired: true, ...result.mfa });
+    res
+      .status(result.created ? 201 : 200)
+      .json({ user: await me(result.user), ...deliverSession(req, res, result.session) });
   });
 
   r.post('/auth/2fa/verify', makeLimiter('otp', limits), async (req, res) => {

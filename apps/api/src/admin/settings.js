@@ -177,6 +177,28 @@ export const SETTINGS = {
     label: 'Customers must verify their phone (SMS code at sign-up)',
     schema: z.boolean(),
   },
+  'auth.google': {
+    group: 'security',
+    label: 'Sign in with Google',
+    hint: 'Create an OAuth client ID (Web application) in Google Cloud Console, add this site as an authorised JavaScript origin, and paste the client ID here.',
+    schema: z
+      .object({
+        enabled: z.boolean(),
+        clientId: z
+          .string()
+          .trim()
+          .max(200)
+          .regex(
+            /^$|^[\w-]+\.apps\.googleusercontent\.com$/,
+            'Paste a client ID ending in .apps.googleusercontent.com',
+          ),
+      })
+      .strict()
+      .refine((v) => !v.enabled || v.clientId, {
+        message: 'Add the Google client ID before turning this on',
+        path: ['clientId'],
+      }),
+  },
   'auth.sessions': {
     group: 'security',
     label: 'Session timeout',
@@ -278,6 +300,7 @@ export async function listSettings(db) {
       key,
       group: def.group,
       label: def.label,
+      hint: def.hint || null,
       money: Boolean(def.money),
       locked: Boolean(def.locked),
       value: await getSetting(db, key),

@@ -11,6 +11,7 @@ import {
   useCountdown,
 } from '../../components/auth/fields.jsx';
 import { AuthHeading } from '../../components/auth/AuthLayout.jsx';
+import GoogleSignIn from '../../components/auth/GoogleSignIn.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth, safeNext } from '../../lib/auth.jsx';
 import { useSubmit } from '../../lib/useSubmit.js';
@@ -154,6 +155,16 @@ export default function Login({ variant = 'user' }) {
           Sign in
         </Button>
       </form>
+      {!admin && config.data?.google && (
+        <div className="mt-5">
+          <GoogleSignIn
+            clientId={config.data.google.clientId}
+            remember={form.remember}
+            onSignedIn={finish}
+            onMfa={setMfa}
+          />
+        </div>
+      )}
       {!admin && (
         <p className="mt-8 text-center text-[15px] text-muted">
           New to The Nine Energy?{' '}
@@ -169,7 +180,7 @@ export default function Login({ variant = 'user' }) {
   );
 }
 
-function MfaStep({ mfa, onBack, onDone }) {
+export function MfaStep({ mfa, onBack, onDone }) {
   const [code, setCode] = useState('');
   const [recovery, setRecovery] = useState(false);
   const [rememberDevice, setRememberDevice] = useState(false);

@@ -44,6 +44,8 @@ export const DEFAULT_SETTINGS = [
   // Sign-up verification codes: off by default; turn on in Admin › Settings › Security.
   { key: 'auth.requireEmailVerification', value: false, is_public: true },
   { key: 'auth.requirePhoneVerification', value: false, is_public: true },
+  // "Continue with Google" on sign-in and sign-up: off until an admin adds a client ID.
+  { key: 'auth.google', value: { enabled: false, clientId: '' }, is_public: false },
   { key: 'auth.staffRequire2fa', value: true, is_public: false },
   { key: 'auth.captchaAfterFailures', value: 3, is_public: false },
   // Sessions: "remember me" length, browser-session length, and staff idle sign-out.

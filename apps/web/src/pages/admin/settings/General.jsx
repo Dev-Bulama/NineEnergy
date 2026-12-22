@@ -272,6 +272,7 @@ function SettingCard({ item }) {
             {item.label}
           </h3>
           <p className="font-mono text-xs text-muted">{item.key}</p>
+          {item.hint && <p className="mt-1 max-w-2xl text-sm text-muted">{item.hint}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           {item.money && <Badge tone="warning">Money rule</Badge>}

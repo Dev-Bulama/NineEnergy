@@ -40,6 +40,10 @@ await migrator.migrate.latest();
 await migrator.seed.run();
 await migrator.destroy();
 
+// Google sign-in keys for tests (tests/mocks/google.js signs the matching ID tokens).
+const { startMockGoogle } = await import('../apps/api/tests/mocks/google.js');
+process.env.GOOGLE_CERTS_URL = (await startMockGoogle()).url;
+
 await startMockPaystack({
   port: MOCK_PAYSTACK_PORT,
   secretKey: 'sk_test_mock',
