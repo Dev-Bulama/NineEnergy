@@ -94,7 +94,7 @@ export default function Header({ heroStyle = 'A' }) {
   const { user } = useAuth();
   const pill =
     heroStyle === 'B'
-      ? 'bg-flame-deep text-white shadow-[0_6px_20px_rgba(184,0,0,0.45)]'
+      ? 'bg-flame-deep text-snow shadow-[0_6px_20px_rgba(184,0,0,0.45)]'
       : 'bg-primary text-black shadow-glow-sm';
 
   useEffect(() => setDrawer(false), [pathname]);

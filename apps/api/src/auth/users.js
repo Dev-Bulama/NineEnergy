@@ -13,6 +13,9 @@ export function newReferralCode(len = 8) {
   return s;
 }
 
+/** Customer ID shown to the user and support: NE + 8 digits. */
+export const newCustomerId = () => `NE${crypto.randomInt(10_000_000, 100_000_000)}`;
+
 /**
  * Create a user with roles (default: customer). Used by signup, seeds and admin tools.
  * @returns {Promise<number>} user id
@@ -37,9 +40,15 @@ export async function createUser(
       referralCode = newReferralCode();
       if (!(await trx('users').where({ referral_code: referralCode }).first('id'))) break;
     }
+    let customerId;
+    for (let i = 0; i < 10; i++) {
+      customerId = newCustomerId();
+      if (!(await trx('users').where({ customer_id: customerId }).first('id'))) break;
+    }
     const now = new Date();
     const [id] = await trx('users').insert({
       public_id: crypto.randomUUID(),
+      customer_id: customerId,
       first_name: firstName,
       last_name: lastName,
       email,
@@ -100,6 +109,7 @@ export async function serializeUser(db, user) {
   const phoneVerified = Boolean(user.phone_verified_at);
   return {
     id: user.public_id,
+    customerId: user.customer_id,
     firstName: user.first_name,
     lastName: user.last_name,
     email: user.email,

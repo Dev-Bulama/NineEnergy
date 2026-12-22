@@ -147,7 +147,7 @@ function RoleModal({ role, catalogue, onClose }) {
   );
 }
 
-function StaffModal({ roles, member, onClose }) {
+export function StaffModal({ roles, member, onClose, onSaved }) {
   const qc = useQueryClient();
   const [email, setEmail] = useState(member?.email || '');
   const [picked, setPicked] = useState(member ? member.roles.map((r) => r.name) : []);
@@ -158,6 +158,7 @@ function StaffModal({ roles, member, onClose }) {
     });
     await qc.invalidateQueries({ queryKey: ['admin', 'staff'] });
     await qc.invalidateQueries({ queryKey: ['admin', 'roles'] });
+    await onSaved?.();
     onClose();
     return out;
   });

@@ -44,7 +44,8 @@ export function adminRouter({ db }) {
         .where((w) => {
           w.where('email', 'like', like)
             .orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", [like])
-            .orWhere('public_id', q);
+            .orWhere('public_id', q)
+            .orWhere('customer_id', q.toUpperCase());
           if (digits.length >= 4) w.orWhere('phone', 'like', `%${digits.replace(/^0/, '')}%`);
         })
         .orderBy('id', 'desc')

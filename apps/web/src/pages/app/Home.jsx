@@ -11,6 +11,7 @@ import {
   Copy,
   Check,
   History,
+  IdCard,
   Landmark,
   MoreHorizontal,
   Plus,
@@ -54,6 +55,41 @@ const lagosHour = () =>
 export const greetingFor = (hour) =>
   hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
+/** The customer's ID, to quote to support. */
+function CustomerId({ id }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard blocked: the ID is still selectable */
+    }
+  };
+  return (
+    <p className="flex items-center gap-2 rounded-full border border-line bg-surface-1 py-1 pl-4 pr-1 text-sm">
+      <IdCard className="h-4 w-4 text-primary" aria-hidden />
+      <span className="text-muted">Customer ID</span>
+      <span className="select-all font-mono font-semibold" data-testid="customer-id">
+        {id}
+      </span>
+      <button
+        type="button"
+        onClick={copy}
+        className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/10"
+        aria-label={copied ? 'Customer ID copied' : 'Copy customer ID'}
+      >
+        {copied ? (
+          <Check className="h-4 w-4" aria-hidden />
+        ) : (
+          <Copy className="h-4 w-4" aria-hidden />
+        )}
+      </button>
+    </p>
+  );
+}
+
 /** Bank name, number and a copy button for the user's transfer account (when it exists). */
 function TransferAccount({ wallet }) {
   const [copied, setCopied] = useState(false);
@@ -89,7 +125,10 @@ function TransferAccount({ wallet }) {
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 text-sm font-medium">
           <span className="truncate">{va.bankName}</span>
-          <span className="shrink-0 rounded-full bg-black px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+          <span
+            data-theme="dark"
+            className="shrink-0 rounded-full bg-black px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary"
+          >
             Instant
           </span>
         </p>
@@ -187,6 +226,7 @@ function BalanceCard({ d }) {
         )}
         <Link
           to="/app/wallet?fund=1"
+          data-theme="dark"
           className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-black px-5 font-heading font-semibold text-primary shadow-lg hover:bg-black/85"
         >
           <Plus className="h-5 w-5" aria-hidden /> Fund wallet
@@ -391,6 +431,7 @@ function PromoPanel() {
   return (
     <section
       aria-labelledby="promo-h"
+      data-theme="dark"
       className="relative flex min-h-[260px] overflow-hidden rounded-card border border-primary/40 bg-[radial-gradient(120%_120%_at_0%_100%,rgba(251,188,4,0.28),transparent_55%),linear-gradient(135deg,#1a1405,#050505_60%)] p-6 md:p-7"
     >
       <picture>
@@ -503,11 +544,14 @@ export default function Home() {
   const limit = d?.limits;
   return (
     <div className="space-y-5 lg:space-y-7">
-      <div>
-        <p className="text-[15px] text-white/75">{greetingFor(lagosHour())},</p>
-        <h1 className="font-heading text-2xl font-bold md:text-[32px]">
-          Welcome, {user.firstName} <span aria-hidden>👋</span>
-        </h1>
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+        <div>
+          <p className="text-[15px] text-white/75">{greetingFor(lagosHour())},</p>
+          <h1 className="font-heading text-2xl font-bold md:text-[32px]">
+            Welcome, {user.firstName} <span aria-hidden>👋</span>
+          </h1>
+        </div>
+        {user.customerId && <CustomerId id={user.customerId} />}
       </div>
       {q.isError && (
         <Callout tone="danger">We couldn’t load your dashboard. Refresh to try again.</Callout>

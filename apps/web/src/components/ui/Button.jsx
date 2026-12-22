@@ -10,7 +10,7 @@ const VARIANTS = {
   secondary:
     'bg-surface-2 text-white border border-line hover:bg-surface-3 hover:border-line-strong',
   ghost: 'text-white hover:bg-white/5',
-  danger: 'bg-danger-strong text-white hover:bg-red-700',
+  danger: 'bg-danger-strong text-snow hover:bg-red-700',
   link: 'text-primary underline-offset-4 hover:underline px-0',
 };
 
