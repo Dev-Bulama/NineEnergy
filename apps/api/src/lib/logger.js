@@ -45,9 +45,39 @@ export const REDACT_PATHS = [
   'res.headers["set-cookie"]',
 ];
 
+/**
+ * Errors are logged through this allow-list, never as raw objects: knex puts the SQL with its
+ * bound values (password hashes, tokens, emails) into `err.message`, and mysql2 adds `err.sql`.
+ * Kept: the type, the driver's own message with quoted values masked, the error codes, the
+ * network endpoint and the stack frames. Dropped: SQL, bindings and anything else attached.
+ */
+const maskQuoted = (s) =>
+  String(s)
+    .replace(/'[^']*'/g, "'…'")
+    .slice(0, 300);
+export function serializeErr(err) {
+  if (!err || typeof err !== 'object') return err;
+  const sqlish =
+    'sqlMessage' in err ||
+    'sql' in err ||
+    /^(select|insert|update|delete|with)\b/i.test(err.message || '');
+  const message = err.sqlMessage
+    ? maskQuoted(err.sqlMessage)
+    : sqlish
+      ? maskQuoted(String(err.message).split(' - ').pop())
+      : String(err.message ?? '').slice(0, 500);
+  const out = { type: err.name || err.constructor?.name || 'Error', message };
+  for (const k of ['code', 'errno', 'sqlState', 'syscall', 'address', 'port', 'fatal', 'status'])
+    if (err[k] !== undefined && err[k] !== null) out[k] = err[k];
+  if (err.stack) out.stack = String(err.stack).split('\n').slice(1, 9).join('\n');
+  if (err.cause && err.cause !== err) out.cause = serializeErr(err.cause);
+  return out;
+}
+
 export const logger = pino({
   level: env.isTest ? 'silent' : env.LOG_LEVEL,
   redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
+  serializers: { err: serializeErr, error: serializeErr },
   base: { service: 'nine-api' },
   ...(env.NODE_ENV === 'development'
     ? { transport: { target: 'pino-pretty', options: { colorize: true } } }

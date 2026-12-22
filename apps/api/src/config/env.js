@@ -39,6 +39,10 @@ const schema = z.object({
   DB_NAME_TEST: z.string().default('nine_test'),
   DB_POOL_MAX: z.coerce.number().int().default(5),
   DB_SSL: z.stringbool().default(false),
+  // Idle pooled connections are closed after this long. Keep it below the database's
+  // wait_timeout and any firewall idle limit (hosts often drop idle connections quietly).
+  DB_IDLE_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
+  DB_CONNECT_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
   DB_ALLOW_PUBLIC_KEY_RETRIEVAL: z.stringbool().default(false),
   UPLOADS_DIR: z.string().default('./uploads'),
   MEDIA_DIR: z.string().optional(), // read by catalogue/importer.js; documented in .env.example

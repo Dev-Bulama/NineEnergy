@@ -1,5 +1,6 @@
 import { ZodError } from 'zod';
 import { HttpError } from '../lib/errors.js';
+import { isDbUnavailable } from '../lib/dbErrors.js';
 
 export function notFound(req, _res, next) {
   next(new HttpError(404, 'NOT_FOUND', `Route ${req.method} ${req.originalUrl} not found`));
@@ -46,9 +47,34 @@ export function errorHandler(logger) {
     } else if (err?.type === 'entity.too.large') {
       status = 413;
       body = { code: 'PAYLOAD_TOO_LARGE', message: 'Request body too large' };
+    } else if (isDbUnavailable(err)) {
+      // Say what actually happened (and that retrying is right); details stay in the log.
+      status = 503;
+      body = {
+        code: 'DATABASE_UNAVAILABLE',
+        message: 'We can’t reach our database right now. Please try again in a moment.',
+      };
+      res.set('Retry-After', '5');
     }
 
-    if (status >= 500) logger.error({ err, reqId: req.id }, 'Unhandled error');
+    if (status >= 500) {
+      // One line with everything needed to trace the request; err goes through the safe
+      // serializer in lib/logger.js (no SQL, no bound values, no secrets).
+      logger.error(
+        {
+          reqId: req.id,
+          method: req.method,
+          route: String(req.originalUrl || req.url).split('?')[0], // query may hold secrets
+          routePattern: req.route?.path,
+          userId: req.user?.id,
+          status,
+          err,
+        },
+        status === 503 && body.code === 'DATABASE_UNAVAILABLE'
+          ? 'database unavailable'
+          : 'Unhandled error',
+      );
+    }
     res.status(status).json({ error: { ...body, requestId: req.id } });
   };
 }
