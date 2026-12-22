@@ -270,6 +270,22 @@ const customer = await createCustomer({ balance: 900_000 });
 await db('users').where({ id: customer.id }).update({ tier: 'agent' });
 customer.publicId = (await db('users').where({ id: customer.id }).first('public_id')).public_id;
 const admin = await createStaff(['super_admin']);
+// A long-titled opening, so /careers and its page are checked with real content.
+await db('job_openings').where({ slug: 'sweep-senior-electrical-metering-engineer' }).del();
+await db('job_openings').insert({
+  slug: 'sweep-senior-electrical-metering-engineer',
+  title: 'Senior Electrical Metering and Prepaid Infrastructure Engineer (Northern Region)',
+  department: 'Field Operations',
+  location: 'Kano, Kaduna and Abuja (on site, with travel)',
+  employment_type: 'full_time',
+  summary:
+    'Lead installation and maintenance of prepaid meters across twelve distribution companies.',
+  description: 'Paragraph one.\n\nYou bring:\n- Ten years in metering\n- A valid COREN licence',
+  apply_email: 'careers.northern-region-recruitment@thenineenergy.com',
+  closes_on: '2099-12-31',
+  is_published: true,
+  published_at: new Date(),
+});
 
 const PUBLIC = [
   '/',
@@ -280,6 +296,8 @@ const PUBLIC = [
   '/privacy',
   '/refund-policy',
   '/faqs',
+  '/careers',
+  '/careers/sweep-senior-electrical-metering-engineer',
   '/contact',
   '/developers',
   '/login',
@@ -390,6 +408,7 @@ const adminRoutes = () => [
   '/admin/content/site',
   '/admin/content/pages',
   '/admin/content/faqs',
+  '/admin/content/careers',
   '/admin/content/new',
   '/admin/vtpass',
   '/admin/vtpass/catalogue',

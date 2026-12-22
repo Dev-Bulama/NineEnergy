@@ -40,7 +40,8 @@ const PUBLIC = [
   /^\/api\/v1\/csp-report$/,
   /^\/internal\/cron\/:job$/, // CRON_SECRET, checked below
   /^\/(robots\.txt|sitemap\.xml|chat-widget)$/,
-  /^\/api\/v1\/(health|bootstrap|faqs|contact|catalogue|waitlist)$/,
+  /^\/api\/v1\/(health|bootstrap|faqs|careers|contact|catalogue|waitlist)$/,
+  /^\/api\/v1\/careers\/:slug$/, // published openings only
   /^\/api\/v1\/(cms\/blocks\/:group|cms\/pages\/:slug|services\/pages|catalogue\/:code)$/,
   /^\/api\/v1\/content\/(placements|events)$/, // banners for visitors too
   /^\/api\/v1\/auth\/(csrf|config|signup|login|2fa\/verify|2fa\/resend|refresh|logout)$/,

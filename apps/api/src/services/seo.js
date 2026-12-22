@@ -1,5 +1,13 @@
 import fs from 'node:fs';
-import { getPublicSettings, getPage, getServicePages, getBlockGroup, getFaqs } from './content.js';
+import {
+  getPublicSettings,
+  getPage,
+  getServicePages,
+  getBlockGroup,
+  getFaqs,
+  getOpenings,
+  getOpening,
+} from './content.js';
 import { bootstrapPayload } from './bootstrap.js';
 
 const esc = (s) =>
@@ -23,6 +31,11 @@ const STATIC_PAGES = {
     title: 'Reseller API | The Nine Energy',
     description:
       'Sell airtime, data, electricity and TV from your own website or app with the Nine Energy reseller API.',
+  },
+  '/careers': {
+    title: 'Careers | The Nine Energy',
+    description:
+      'Join The Nine Energy and help millions of Nigerians pay for power, data and fuel with ease. See our open roles.',
   },
   '/contact': {
     title: 'Contact Us | The Nine Energy',
@@ -64,6 +77,12 @@ export async function initialDataFor(db, path) {
     if (page) data[`page:${cms}`] = page;
   }
   if (path === '/faqs') data.faqs = await getFaqs(db);
+  if (path === '/careers') data.careers = { items: await getOpenings(db) };
+  const job = /^\/careers\/([a-z0-9-]{1,120})$/.exec(path);
+  if (job) {
+    const opening = await getOpening(db, job[1]);
+    if (opening) data[`career:${job[1]}`] = opening;
+  }
   return data;
 }
 
@@ -107,6 +126,13 @@ export async function resolveMeta(db, pathname) {
       meta.title = page.seoTitle || `${page.title} | The Nine Energy`;
       meta.description = page.seoDescription || meta.description;
       if (page.ogImage) meta.image = page.ogImage;
+    }
+  } else if (path.startsWith('/careers/')) {
+    const slug = path.slice('/careers/'.length);
+    const opening = /^[a-z0-9-]{1,120}$/.test(slug) ? await getOpening(db, slug) : null;
+    if (opening) {
+      meta.title = `${opening.title} | Careers | The Nine Energy`;
+      meta.description = opening.summary;
     }
   } else if (path.startsWith('/services/')) {
     const slug = path.slice('/services/'.length);
@@ -208,6 +234,8 @@ export async function buildSitemap(db, appUrl) {
     ...services.map((s) => `/services/${s.slug}`),
     '/about',
     '/faqs',
+    '/careers',
+    ...(await getOpenings(db)).map((o) => `/careers/${o.slug}`),
     '/contact',
     '/developers',
     '/terms',

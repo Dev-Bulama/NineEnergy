@@ -7,6 +7,7 @@ const PAGES = [
   '/services/electricity',
   '/about',
   '/faqs',
+  '/careers',
   '/contact',
   '/terms',
   '/privacy',

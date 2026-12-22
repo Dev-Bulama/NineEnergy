@@ -30,6 +30,7 @@ import { platformGuards } from './middleware/platform.js';
 import { auditCoverage } from './middleware/auditCoverage.js';
 import { contentRouter } from './routes/content.js';
 import { adminCmsRouter } from './routes/adminCms.js';
+import { adminCareersRouter } from './routes/adminCareers.js';
 import { adminScriptsRouter } from './routes/adminScripts.js';
 import { resellerRouter } from './routes/reseller.js';
 import { developerRouter } from './routes/developer.js';
@@ -265,6 +266,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(publicRouter({ db }));
   api.use(contentRouter({ db }));
   api.use(adminCmsRouter({ db }));
+  api.use(adminCareersRouter({ db }));
   api.use(adminScriptsRouter({ db }));
   api.use(gasOilRouter({ db }));
   api.use(resellerRouter({ db }));

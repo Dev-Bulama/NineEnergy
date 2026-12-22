@@ -10,6 +10,8 @@ import {
   getPage,
   getFaqs,
   getServicePages,
+  getOpenings,
+  getOpening,
 } from '../services/content.js';
 
 const SLUG = /^[a-z0-9-]{1,120}$/;
@@ -45,6 +47,16 @@ export function publicRouter({ db }) {
 
   r.get('/faqs', async (_req, res) => {
     cache(res).json(await getFaqs(db));
+  });
+
+  r.get('/careers', async (_req, res) => {
+    cache(res).json({ items: await getOpenings(db) });
+  });
+
+  r.get('/careers/:slug', async (req, res) => {
+    const job = SLUG.test(req.params.slug) ? await getOpening(db, req.params.slug) : null;
+    if (!job) throw new HttpError(404, 'NOT_FOUND', 'This role isn’t open any more.');
+    cache(res).json(job);
   });
 
   r.post(

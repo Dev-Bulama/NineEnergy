@@ -338,6 +338,7 @@ export const DEFAULT_BLOCKS = {
         links: [
           { label: 'About Us', href: '/about' },
           { label: 'FAQs', href: '/faqs' },
+          { label: 'Careers', href: '/careers' },
           { label: 'Contact', href: '/contact' },
         ],
       },

@@ -1,6 +1,7 @@
 import { parseJson } from '../lib/json.js';
 import { env } from '../config/env.js';
 import { DEFAULT_SETTINGS } from '../content/defaults.js';
+import { listOpenOpenings, publicOpening } from '../content/careers.js';
 
 const TTL_MS = env.isTest ? 0 : 15_000;
 const cache = new Map();
@@ -64,6 +65,24 @@ export function getFaqs(db) {
       .orderBy([{ column: 'sort' }, { column: 'id' }])
       .select('id', 'category', 'question', 'answer'),
   );
+}
+
+/** Open roles for /careers (list: no descriptions). */
+export function getOpenings(db) {
+  return cached('careers', async () =>
+    (await listOpenOpenings(db)).map((r) => {
+      const { description: _d, ...rest } = publicOpening(r);
+      return rest;
+    }),
+  );
+}
+
+/** One open role, or null (unpublished, closed or unknown). */
+export function getOpening(db, slug) {
+  return cached(`careers:${slug}`, async () => {
+    const row = await listOpenOpenings(db).where({ slug }).first();
+    return row ? publicOpening(row) : null;
+  });
 }
 
 /** Service landing pages (from the `services.pages` block). */
