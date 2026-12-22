@@ -11,6 +11,7 @@ import { runDueBroadcasts } from '../admin/broadcasts.js';
 import { deliverDue } from '../reseller/webhooks.js';
 import { resumeBatches } from '../orders/bulk.js';
 import { runJob, lastRun, logJobError } from './runner.js';
+import { isDbUnavailable } from '../lib/dbErrors.js';
 
 /** Jobs runnable by the in-process scheduler, hPanel Cron Jobs (/internal/cron/:job) or admins. */
 export const JOBS = {
@@ -50,6 +51,7 @@ const due = async (db, name, everyMs) => {
  */
 export function startScheduler(db) {
   let busy = false;
+  let failures = 0; // consecutive failed ticks, so a lasting outage is visible in the log
   const tick = async () => {
     if (busy) return;
     busy = true;
@@ -79,8 +81,16 @@ export function startScheduler(db) {
         if (every > 0 && !(await due(db, name, every))) continue;
         await runJob(db, name, JOBS[name]).catch((err) => logJobError(name, err));
       }
+      if (failures) logger.info({ afterFailures: failures }, 'scheduler recovered');
+      failures = 0;
     } catch (err) {
-      logger.warn({ err: err.message }, 'scheduler tick failed');
+      failures += 1;
+      // Full error code (ECONNRESET, ER_ACCESS_DENIED_ERROR, …) through the safe serializer.
+      (failures >= 3 ? logger.error : logger.warn).call(
+        logger,
+        { err, consecutiveFailures: failures, database: isDbUnavailable(err) },
+        'scheduler tick failed',
+      );
     } finally {
       busy = false;
     }

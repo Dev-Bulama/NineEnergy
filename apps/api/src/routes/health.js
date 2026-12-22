@@ -19,8 +19,8 @@ export function healthRouter({ db }) {
     try {
       await db.raw('select 1 as ok');
       checks.database = { status: 'up', latencyMs: Date.now() - t0 };
-    } catch {
-      checks.database = { status: 'down' };
+    } catch (err) {
+      checks.database = { status: 'down', error: err?.code || err?.name || 'error' };
     }
     if (checks.database.status === 'up') {
       try {

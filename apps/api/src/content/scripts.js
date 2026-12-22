@@ -209,7 +209,13 @@ export function invalidateScripts() {
 /** Enabled scripts with what their pages' security policy must allow. */
 export async function activeScripts(db) {
   if (cache.list && Date.now() - cache.at < TTL) return cache.list;
-  const rows = await db('site_scripts').where({ enabled: true }).orderBy('id');
+  let rows;
+  try {
+    rows = await db('site_scripts').where({ enabled: true }).orderBy('id');
+  } catch (err) {
+    if (cache.list) return cache.list; // stale is better than dropping the chat widget
+    throw err;
+  }
   const list = rows.map((r) => {
     const a = analyseCode(r.code);
     return {

@@ -52,7 +52,27 @@ const config = (await import('../apps/api/knexfile.js')).default;
 const db = knexLib(config);
 try {
   await db.raw('select 1');
-  add(true, 'database reachable', `${env.DB_HOST}/${env.dbName}`);
+  add(true, 'database reachable', `${env.DB_HOST}:${env.DB_PORT}/${env.dbName}`);
+  // Idle limits decide how soon the server drops pooled connections (seen as ECONNRESET).
+  const [[v]] = await db.raw(
+    'select version() as version, @@wait_timeout as wait, @@max_user_connections as perUser, @@max_connections as total',
+  );
+  add(
+    true,
+    'database server',
+    `${v.version}; drops idle connections after ${v.wait}s; connection limit ${Number(v.perUser) || v.total}`,
+  );
+  if (Number(v.wait) * 1000 <= env.DB_IDLE_TIMEOUT_MS)
+    warn(
+      'database idle timeout is shorter than the app keeps connections',
+      `set DB_IDLE_TIMEOUT_MS below ${Number(v.wait) * 1000}`,
+    );
+  const limit = Number(v.perUser) || Number(v.total);
+  if (limit && env.DB_POOL_MAX > limit / 2)
+    warn(
+      'DB_POOL_MAX is high for this database',
+      `limit is ${limit}; keep DB_POOL_MAX at or below ${Math.floor(limit / 2)}`,
+    );
   const [, pending] = await db.migrate.list();
   add(
     pending.length === 0,
@@ -78,7 +98,11 @@ try {
     );
   }
 } catch (err) {
-  add(false, 'database reachable', err.message);
+  add(
+    false,
+    'database reachable',
+    `${err.code || err.name}: ${String(err.sqlMessage || err.message).slice(0, 160)}`,
+  );
 } finally {
   await db.destroy();
 }

@@ -9,7 +9,7 @@ import { rateLimit } from 'express-rate-limit';
 import pinoHttp from 'pino-http';
 import { API_PREFIX } from '@nine/shared';
 import { env } from './config/env.js';
-import { logger as defaultLogger, redactUrl } from './lib/logger.js';
+import { logger as defaultLogger, redactUrl, serializeErr } from './lib/logger.js';
 import { requestId } from './middleware/requestId.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { healthRouter } from './routes/health.js';
@@ -91,6 +91,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
           userAgent: req.headers?.['user-agent'],
         }),
         res: (res) => ({ statusCode: res.statusCode }),
+        err: serializeErr,
       },
     }),
   );
@@ -121,6 +122,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
           consent: all.some(needsConsent),
         };
       } catch (err) {
+        // Usually a database hiccup: the page is served with the last scripts we know of.
         req.log?.warn({ err }, 'scripts unavailable');
       }
     }

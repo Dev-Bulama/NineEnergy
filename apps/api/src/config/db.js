@@ -16,6 +16,11 @@ export function mysqlConnection({ database = env.dbName } = {}) {
     supportBigNumbers: true,
     bigNumberStrings: true,
     jsonStrings: true, // return JSON columns as text, like MariaDB; parse once in lib/json.js
+    // TCP keep-alive stops idle connections being dropped silently by the network, and a dead
+    // server fails fast instead of hanging a request.
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10_000,
+    connectTimeout: env.DB_CONNECT_TIMEOUT_MS,
     // MySQL 8 caching_sha2_password over non-TLS needs the server key. Only enable
     // for local/CI loopback databases; use DB_SSL for remote servers.
     ...(env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL ? { allowPublicKeyRetrieval: true } : {}),
