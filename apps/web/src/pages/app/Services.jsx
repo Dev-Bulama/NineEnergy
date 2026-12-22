@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { Droplet, Flame } from 'lucide-react';
+import { useComingSoon } from '../../lib/comingSoon.js';
 import { Callout, Skeleton, ServiceTile, EmptyState } from '../../components/ui/index.js';
 import { useCatalogue, CATEGORY_ICONS } from '../../lib/purchases.js';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
@@ -7,6 +9,11 @@ import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
 export default function Services() {
   useDocumentMeta('Pay bills | The Nine Energy');
   const q = useCatalogue();
+  const soon = useComingSoon();
+  const upcoming = [
+    { slug: 'gas', title: 'Cooking gas', icon: Flame },
+    { slug: 'oil', title: 'Fuel & oil', icon: Droplet },
+  ].filter((s) => soon(s.slug));
   return (
     <div className="space-y-8">
       <div>
@@ -43,6 +50,35 @@ export default function Services() {
             </li>
           ))}
         </ul>
+      )}
+      {upcoming.length > 0 && (
+        <section aria-labelledby="soon-heading" className="space-y-4">
+          <div>
+            <h2 id="soon-heading" className="font-heading text-xl font-semibold">
+              Coming soon
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Gas and fuel delivered to your door. Ask to be told when they launch.
+            </p>
+          </div>
+          <ul
+            className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"
+            aria-label="Coming soon"
+          >
+            {upcoming.map((s) => (
+              <li key={s.slug} className="flex">
+                <ServiceTile
+                  as={Link}
+                  to={`/app/soon/${s.slug}`}
+                  icon={s.icon}
+                  title={s.title}
+                  cta="Coming soon"
+                  className="w-full"
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

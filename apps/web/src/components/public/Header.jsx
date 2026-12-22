@@ -7,6 +7,8 @@ import { Button, Drawer } from '../ui/index.js';
 import { cn } from '../../lib/cn.js';
 import Icon from '../Icon.jsx';
 import { useServicePages } from '../../lib/queries.js';
+import { useComingSoon } from '../../lib/comingSoon.js';
+import SoonBadge from './SoonBadge.jsx';
 
 const LINKS = [
   { to: '/about', label: 'About Us' },
@@ -15,6 +17,7 @@ const LINKS = [
 ];
 
 function ServicesMenu({ services, active }) {
+  const soon = useComingSoon();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -64,6 +67,7 @@ function ServicesMenu({ services, active }) {
                 >
                   <Icon name={s.icon} className="h-5 w-5 shrink-0 text-primary" />
                   <span className="text-sm font-medium">{s.title}</span>
+                  {soon(s.slug) && <SoonBadge className="ml-auto" />}
                 </Link>
               </li>
             ))}
@@ -86,6 +90,7 @@ export default function Header({ heroStyle = 'A' }) {
   const [drawer, setDrawer] = useState(false);
   const { pathname } = useLocation();
   const { data: services = [] } = useServicePages();
+  const soon = useComingSoon();
   const { user } = useAuth();
   const pill =
     heroStyle === 'B'
@@ -179,6 +184,7 @@ export default function Header({ heroStyle = 'A' }) {
               }
             >
               <Icon name={s.icon} className="h-5 w-5 text-primary" /> {s.title}
+              {soon(s.slug) && <SoonBadge className="ml-auto" />}
             </NavLink>
           ))}
           <div className="my-3 h-px bg-line" />

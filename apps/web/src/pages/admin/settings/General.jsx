@@ -75,7 +75,7 @@ const LABELS = {
   tiktok: 'TikTok',
   scheduledPurchases: 'Scheduled purchases',
   promoCodes: 'Promo codes',
-  gasOil: 'Gas & oil orders',
+  gasOil: 'Gas & oil orders (coming soon)',
 };
 const HINTS = {
   bps: '100 = 1%. Capped at 10%.',
@@ -187,7 +187,13 @@ function Field({ path, name, value, orig, onChange, errors, settingKey }) {
     return (
       <div className="flex items-center justify-between gap-4 rounded-xl border border-line px-4 py-3">
         <span className="text-[15px]">{path.length ? label : 'On'}</span>
-        <Toggle checked={Boolean(value)} onChange={onChange} label={path.length ? label : 'On'} />
+        <Toggle
+          checked={Boolean(value)}
+          onChange={onChange}
+          label={path.length ? label : 'On'}
+          // Gas & oil delivery is in coming-soon mode until ordering is built.
+          disabled={settingKey === 'features' && path.at(-1) === 'gasOil' && !value}
+        />
       </div>
     );
   if (OPTIONS[settingKey] && !path.length)

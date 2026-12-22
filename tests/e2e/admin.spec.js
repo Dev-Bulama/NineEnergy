@@ -14,6 +14,7 @@ const PAGES = [
   ['/admin/vtpass', 'VTpass'],
   ['/admin/reports', 'Reports'],
   ['/admin/promotions', 'Promotions'],
+  ['/admin/gas-oil', 'Gas & oil'],
   ['/admin/support', 'Support'],
   ['/admin/notifications', 'Notifications'],
   ['/admin/settings', 'Settings'],

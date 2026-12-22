@@ -17,8 +17,17 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-// /content/events is analytics only; it must keep working while purchases are paused.
-const OPEN_PATHS = ['/auth/', '/admin/', '/account/', '/health', '/bootstrap', '/content/events'];
+// /content/events (analytics) and /waitlist (launch sign-ups) move no money; they keep
+// working while purchases are paused.
+const OPEN_PATHS = [
+  '/auth/',
+  '/admin/',
+  '/account/',
+  '/health',
+  '/bootstrap',
+  '/content/events',
+  '/waitlist',
+];
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
