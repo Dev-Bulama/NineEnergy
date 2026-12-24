@@ -68,12 +68,13 @@ jobs:
       - name: Start the test server (mock VTpass and Paystack, demo data)
         run: |
           nohup node scripts/e2e-server.mjs > server.log 2>&1 &
-          npx --yes wait-on -t 120000 http://127.0.0.1:4100/api/v1/health
+          npx --yes wait-on -t 120000 http-get://127.0.0.1:4100/api/v1/health || (tail -50 server.log; exit 1)
       - name: Start Metro
         working-directory: apps/mobile
         run: |
-          nohup npx react-native start --port 8081 > ../../metro.log 2>&1 &
-          npx --yes wait-on -t 120000 http://127.0.0.1:8081/status
+          # IPv4 on purpose: on the runner, localhost can mean IPv6 only.
+          nohup npx react-native start --host 127.0.0.1 --port 8081 --no-interactive > ../../metro.log 2>&1 &
+          npx --yes wait-on -t 180000 http-get://127.0.0.1:8081/status || (tail -50 ../../metro.log; exit 1)
       - name: Install Maestro
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
