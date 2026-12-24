@@ -52,11 +52,20 @@ export default function Signup() {
       err.fields = fields;
       throw err;
     }
-    const res = await api('/auth/signup', {
-      method: 'POST',
-      body: { ...form, ...(captchaToken ? { captchaToken } : {}) },
-    });
-    signedIn(res.user);
+    try {
+      const res = await api('/auth/signup', {
+        method: 'POST',
+        body: { ...form, ...(captchaToken ? { captchaToken } : {}) },
+      });
+      signedIn(res.user);
+    } catch (err) {
+      // Already a customer on the old app: "Welcome back" instead of "email taken".
+      if (err.code === 'CLAIM_REQUIRED')
+        return navigate(`/welcome-back${window.location.search}`, {
+          state: { identifier: form.email },
+        });
+      throw err;
+    }
   });
 
   function signedIn(user) {

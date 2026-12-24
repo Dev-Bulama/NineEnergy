@@ -23,7 +23,14 @@ export default function Signup({ navigation, route }) {
   });
   const submit = useSubmit(async () => {
     const body = check(signupSchema, form);
-    return acceptSession(await api('/auth/signup', { method: 'POST', body, auth: false }));
+    try {
+      return acceptSession(await api('/auth/signup', { method: 'POST', body, auth: false }));
+    } catch (err) {
+      // Already a customer on the old app: "Welcome back" instead of "email taken".
+      if (err.code === 'CLAIM_REQUIRED')
+        return navigation.replace('WelcomeBack', { identifier: form.email });
+      throw err;
+    }
   });
   const set = (k) => (v) => {
     setForm((f) => ({ ...f, [k]: v }));

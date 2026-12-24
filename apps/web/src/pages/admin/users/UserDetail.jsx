@@ -314,6 +314,14 @@ export default function UserDetail() {
                 ),
               ],
               ['Referrals', u.referrals],
+              ...(u.legacy
+                ? [
+                    [
+                      'From the old app',
+                      `${u.imported ? 'Not confirmed yet' : 'Confirmed'} · ${u.legacy.orders} orders · balance ${formatNaira(u.legacy.balance || 0)}${u.legacy.status ? ` · ${u.legacy.status}` : ''}`,
+                    ],
+                  ]
+                : []),
               ['Address', u.address],
               ['Last sign-in', u.lastLoginAt ? formatLagos(u.lastLoginAt) : 'Never'],
             ]}

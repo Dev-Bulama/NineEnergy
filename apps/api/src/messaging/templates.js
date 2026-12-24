@@ -44,6 +44,17 @@ export const TEMPLATES = {
       appUrl,
     }),
   }),
+  claim_account: ({ code, name, appUrl }) => ({
+    subject: `${code} is your ${APP_NAME} code to confirm your account`,
+    text: `Hi ${name}, welcome back to ${APP_NAME}. We've moved to a new, more secure platform. Your code to confirm your account is ${code}. It expires in 15 minutes.`,
+    html: layout({
+      title: 'Welcome back',
+      intro: `Hi ${name}, we’ve moved to a new, more secure platform. Enter this code to confirm it’s you, then choose a new password. It expires in 15 minutes.`,
+      code,
+      outro: IGNORE,
+      appUrl,
+    }),
+  }),
   verify_phone: ({ code }) => ({
     text: `${code} is your ${APP_NAME} phone verification code. Expires in 10 mins. Do not share it.`,
   }),

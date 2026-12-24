@@ -73,6 +73,11 @@ export default function Login({ variant = 'user' }) {
       else await finish(res.user);
     } catch (err) {
       if (err.code === 'CAPTCHA_REQUIRED') setNeedCaptcha(true);
+      // A customer from the old app: confirm the account by email code first.
+      if (err.code === 'CLAIM_REQUIRED' && !admin)
+        return navigate(`/welcome-back${window.location.search}`, {
+          state: { identifier: form.identifier },
+        });
       throw err;
     }
   });

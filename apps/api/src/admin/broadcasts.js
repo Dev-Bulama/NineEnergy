@@ -234,9 +234,11 @@ export async function deliverBroadcast(db, id) {
             },
             {
               email: channels.email ? true : undefined,
-              sms: channels.sms
-                ? { to: u.phone, template: 'notice', vars: { title: b.title, body: b.body } }
-                : undefined,
+              // Imported customers who haven't signed in yet may have no phone number.
+              sms:
+                channels.sms && u.phone
+                  ? { to: u.phone, template: 'notice', vars: { title: b.title, body: b.body } }
+                  : undefined,
               meta: { broadcastId: b.id },
             },
           ).catch((err) =>
@@ -322,6 +324,7 @@ const SAMPLE = {
 };
 const USES = {
   verify_email: 'Email verification code',
+  claim_account: 'Welcome back code (customers from the old app)',
   verify_phone: 'Phone verification code (SMS)',
   mfa_setup: 'Two-step setup code (SMS)',
   pin_reset: 'Transaction PIN reset code',

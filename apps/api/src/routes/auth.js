@@ -7,6 +7,8 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
   verifyCodeSchema,
+  claimStartSchema,
+  claimConfirmSchema,
 } from '@nine/shared';
 import { z } from 'zod';
 import { HttpError } from '../lib/errors.js';
@@ -71,6 +73,17 @@ export function authRouter({ db, limits }) {
     const input = loginSchema.parse(req.body);
     const result = await auth.login(db, input, ctxOf(req, res));
     if (result.mfa) return res.json({ mfaRequired: true, ...result.mfa });
+    res.json({ user: await me(result.user), ...deliverSession(req, res, result.session) });
+  });
+
+  // "Welcome back" for customers brought over from the old app.
+  r.post('/auth/claim/start', makeLimiter('forgot', limits), async (req, res) => {
+    res.status(202).json(await auth.startClaim(db, claimStartSchema.parse(req.body)));
+  });
+
+  r.post('/auth/claim/confirm', makeLimiter('login', limits), async (req, res) => {
+    const input = claimConfirmSchema.parse(req.body);
+    const result = await auth.confirmClaim(db, input, ctxOf(req, res));
     res.json({ user: await me(result.user), ...deliverSession(req, res, result.session) });
   });
 

@@ -101,6 +101,26 @@ export const resetPasswordSchema = z.object({
   password: passwordSchema,
 });
 
+/**
+ * "Welcome back": customers brought over from the old app confirm their account with a code
+ * sent to their email, then choose a password (and give a phone number if we have none).
+ */
+export const claimStartSchema = z.object({
+  identifier: z.string().trim().min(3, 'Enter your email or phone number').max(190),
+});
+
+export const claimConfirmSchema = z.object({
+  identifier: z.string().trim().min(3).max(190),
+  code: codeSchema,
+  password: passwordSchema,
+  phone: phoneSchema.optional(),
+  acceptTerms: z.literal(true, { error: 'You must accept the Terms and Privacy Policy' }),
+  remember: z.boolean().optional().default(true),
+});
+
+export const CLAIM_MESSAGE =
+  'Welcome back to The Nine Energy. We’ve moved to a new, more secure platform. To keep your account and wallet safe, please confirm it’s you and set a new password. It takes less than a minute.';
+
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Enter your current password').max(128),
   newPassword: passwordSchema,
