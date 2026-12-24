@@ -1,0 +1,30 @@
+# Open a support ticket from the app and see it.
+appId: com.thenineenergy.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: 'Hello, Ada.*'
+    timeout: 60000
+- tapOn: 'Support'
+- tapOn:
+    id: 'new-ticket'
+- tapOn:
+    id: 'ticket-category'
+- tapOn: 'Wallet or funding'
+- tapOn:
+    id: 'ticket-subject'
+- inputText: 'Testing from the app'
+- tapOn:
+    id: 'ticket-message'
+- inputText: 'This ticket was sent by the automated phone test.'
+- takeScreenshot: maestro-50-ticket-keyboard
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: 'ticket-send'
+- tapOn:
+    id: 'ticket-send'
+- extendedWaitUntil:
+    visible: 'Testing from the app'
+    timeout: 20000
+- takeScreenshot: maestro-51-ticket

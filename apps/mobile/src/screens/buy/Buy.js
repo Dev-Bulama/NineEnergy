@@ -253,6 +253,8 @@ function BuyForm({ category, service, onServiceChange, initial, navigation }) {
     const r = await api('/purchases', {
       method: 'POST',
       headers: { 'Idempotency-Key': key },
+      // The server waits up to 45 s for the provider; don't give up before it does.
+      timeout: 60_000,
       body: {
         service: service.code,
         variation: renew ? undefined : values.variation || undefined,

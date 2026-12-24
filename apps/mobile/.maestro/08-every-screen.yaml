@@ -1,0 +1,68 @@
+# Every screen opens with real data from the server, in both themes.
+appId: com.thenineenergy.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: 'Hello, Ada.*'
+    timeout: 60000
+- takeScreenshot: maestro-40-home-after
+- tapOn: 'Transactions'
+- extendedWaitUntil:
+    visible: 'Ikeja Electric|.*Electric.*|MTN.*'
+    timeout: 20000
+- tapOn:
+    text: 'MTN.*'
+    optional: true
+- takeScreenshot: maestro-41-receipt-from-list
+- back
+- tapOn: 'Home'
+- tapOn:
+    id: 'wallet-card'
+    optional: true
+- back
+- tapOn: 'Settings'
+- tapOn: 'Profile'
+- takeScreenshot: maestro-42-profile
+- back
+- tapOn: 'Security'
+- takeScreenshot: maestro-43-security
+- back
+- tapOn: "Verification \\(KYC\\)"
+- takeScreenshot: maestro-44-kyc
+- back
+- tapOn: 'Saved numbers'
+- takeScreenshot: maestro-45-saved
+- back
+- scrollUntilVisible:
+    element: 'Auto top-ups'
+- tapOn: 'Auto top-ups'
+- takeScreenshot: maestro-46-auto
+- back
+- scrollUntilVisible:
+    element: 'Refer & earn'
+- tapOn: 'Refer & earn'
+- takeScreenshot: maestro-47-refer
+- back
+- tapOn:
+    text: 'Light'
+    optional: true
+- takeScreenshot: maestro-48-light
+- tapOn:
+    text: 'Dark'
+    optional: true
+- tapOn: 'Home'
+- tapOn:
+    text: "Buy\\s*Data"
+- extendedWaitUntil:
+    visible:
+      id: 'buy-variation'
+    timeout: 20000
+- tapOn:
+    id: 'buy-variation'
+- tapOn:
+    text: 'Search'
+    optional: true
+- inputText: '1GB'
+- takeScreenshot: maestro-49-plan-search-keyboard
+- back
+- back

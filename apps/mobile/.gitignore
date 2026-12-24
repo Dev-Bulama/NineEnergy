@@ -88,3 +88,6 @@ ios/GoogleService-Info.plist
 android/keystore.properties
 *.jks
 preview/.dist
+
+# Maestro screenshots taken from this folder
+/maestro-*.png

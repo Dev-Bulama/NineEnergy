@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AlertTriangle, CheckCircle2, Eye, EyeOff, Info, XCircle } from './icons';
 import { RADIUS, SPACE, useTheme } from '../theme';
+import { useKeyboardInset } from '../lib/useKeyboardInset';
 
 /** Text in the theme's colours. variant: body | muted | heading | title | small | label. */
 export function T({ variant = 'body', color, style, ...props }) {
@@ -225,6 +226,7 @@ export function Screen({
   edges = ['top', 'left', 'right'],
 }) {
   const { colors } = useTheme();
+  const kb = useKeyboardInset();
   const body = scroll ? (
     <ScrollView
       keyboardShouldPersistTaps="handled"
@@ -247,12 +249,19 @@ export function Screen({
   );
   return (
     <SafeAreaView edges={edges} style={[{ flex: 1, backgroundColor: colors.bg }, style]}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <View
+        ref={kb.ref}
+        collapsable={false}
+        onLayout={kb.onLayout}
+        style={{ flex: 1, paddingBottom: kb.inset }}
       >
-        {body}
-      </KeyboardAvoidingView>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          {body}
+        </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

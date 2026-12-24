@@ -17,9 +17,21 @@ concurrency:
 
 jobs:
   android:
-    name: Android build + Maestro on emulator
+    name: Android ${{ matrix.api }} – build + Maestro on emulator
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Android 10: the system still shrinks the window for the keyboard.
+          - api: 29
+            target: default
+            release: false
+          # Android 15: edge to edge is enforced; the keyboard covers the screen instead.
+          - api: 35
+            target: google_apis
+            release: true
     services:
       mysql:
         image: mysql:8.4
@@ -59,12 +71,16 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Point the debug app at the test server
-        # The emulator reaches the server and Metro through `adb reverse` (localhost).
+        # The emulator reaches the server, the mock checkout and Metro through `adb reverse`.
         run: |
           printf 'API_URL=http://localhost:4100\nAPP_ENV=development\nE2E=true\n' > apps/mobile/.env.development
       - name: Build debug APK
         working-directory: apps/mobile/android
         run: ./gradlew assembleDebug --no-daemon -PreactNativeArchitectures=x86_64
+      - name: Build release APK (all phone CPUs, JavaScript bundled, debug-signed)
+        if: matrix.release
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon
       - name: Start the test server (mock VTpass and Paystack, demo data)
         run: |
           nohup node scripts/e2e-server.mjs > server.log 2>&1 &
@@ -87,31 +103,69 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Maestro journeys (Android 14 emulator)
+      - name: Maestro journeys
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
-          target: google_apis
+          target: ${{ matrix.target }}
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect
           script: |
             adb reverse tcp:8081 tcp:8081
             adb reverse tcp:4100 tcp:4100
+            adb reverse tcp:4199 tcp:4199
             adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            nohup adb logcat -v time > logcat.txt 2>&1 &
             cd apps/mobile && maestro test .maestro --format junit --output ../../maestro-report.xml --test-output-dir ../../maestro-results
+      - name: Crashes and JavaScript errors on the phone
+        if: always()
+        run: |
+          test -f logcat.txt || exit 0
+          echo "--- app crashes (FATAL EXCEPTION) ---"
+          grep -A25 "FATAL EXCEPTION" logcat.txt | head -150 || true
+          echo "--- JavaScript errors ---"
+          grep -E "ReactNativeJS.*(Error|Warning|Unhandled)|E/ReactNativeJS" logcat.txt | head -80 || true
+          echo "--- app process deaths ---"
+          grep -E "Process com.thenineenergy.app .*has died|ANR in com.thenineenergy.app" logcat.txt | head -20 || true
+          if grep -q "FATAL EXCEPTION" logcat.txt && grep -A3 "FATAL EXCEPTION" logcat.txt | grep -q "com.thenineenergy.app"; then
+            echo "::error::The app crashed on the emulator"; exit 1
+          fi
+      - name: Screenshots into the log (small JPEGs, base64)
+        if: always()
+        run: |
+          pip install --quiet pillow
+          python3 - "${{ matrix.api }}" <<'PY'
+          import base64, glob, io, os, sys
+          from PIL import Image
+          home = os.path.expanduser('~')
+          files = sorted(set(
+              glob.glob('apps/mobile/*.png') + glob.glob('maestro-results/**/*.png', recursive=True)
+              + glob.glob(home + '/.maestro/tests/**/*.png', recursive=True)))
+          for f in files:
+              im = Image.open(f).convert('RGB')
+              im.thumbnail((360, 800))
+              buf = io.BytesIO(); im.save(buf, 'JPEG', quality=55)
+              name = os.path.basename(f)[:-4]
+              print(f'SHOT-BEGIN {sys.argv[1]} {name}')
+              print(base64.b64encode(buf.getvalue()).decode())
+              print('SHOT-END')
+          PY
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-maestro
+          name: android-${{ matrix.api }}-maestro
           path: |
             maestro-report.xml
             maestro-results/
+            apps/mobile/*.png
+            logcat.txt
             server.log
             metro.log
-            apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+            apps/mobile/android/app/build/outputs/apk/
           if-no-files-found: ignore
 
   ios:

@@ -1,0 +1,27 @@
+# Set the 4-digit transaction PIN (needs the account password).
+appId: com.thenineenergy.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: 'Hello, Ada.*'
+    timeout: 60000
+- tapOn: 'Settings'
+- tapOn: 'Transaction PIN'
+- assertVisible: 'Set your transaction PIN'
+- tapOn:
+    id: 'pin-new'
+- inputText: '2580'
+- tapOn:
+    id: 'pin-confirm'
+- inputText: '2580'
+- tapOn:
+    id: 'pin-password'
+- inputText: 'Demo12345'
+- takeScreenshot: maestro-10-pin-keyboard
+- hideKeyboard
+- tapOn:
+    id: 'pin-save'
+- extendedWaitUntil:
+    visible: 'Sign out'
+    timeout: 20000
+- tapOn: 'Home'

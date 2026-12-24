@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { changePasswordSchema } from '@nine/shared';
 import { Button, Callout, Card, Input, Screen, T } from '../../components/ui';
 import { api } from '../../api/client';
-import { API_URL } from '../../config';
 import { shortDate } from '../../lib/format';
 import { check, useSubmit } from '../../lib/useSubmit';
 import { SPACE, useTheme } from '../../theme';
+import { openWebsite } from '../../lib/website';
 
 export default function Security() {
   const { colors } = useTheme();
@@ -108,7 +108,7 @@ export default function Security() {
         <Button
           title="Open on the website"
           variant="secondary"
-          onPress={() => Linking.openURL(`${API_URL}/app/settings/security`)}
+          onPress={() => openWebsite('/app/settings/security')}
         />
       </Card>
     </Screen>

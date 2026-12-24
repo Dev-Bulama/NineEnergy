@@ -23,6 +23,35 @@ const emit = (event) => listeners.forEach((fn) => fn(event));
 
 let refreshing = null;
 
+/**
+ * No request waits forever: Android's HTTP client has no time limit of its own, so a dead
+ * mobile connection would leave a spinner (or "Paying…") on screen indefinitely. Payments
+ * are safe to retry after a timeout: each carries an Idempotency-Key.
+ */
+export const TIMEOUT_MS = 30_000;
+
+async function fetchWithTimeout(url, { signal, ...init }, ms = TIMEOUT_MS) {
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctrl.abort();
+  }, ms);
+  const forward = () => ctrl.abort();
+  signal?.addEventListener?.('abort', forward);
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal });
+  } catch (err) {
+    if (timedOut) {
+      throw new ApiError(0, 'TIMEOUT', 'The connection is too slow right now. Please try again.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener?.('abort', forward);
+  }
+}
+
 async function headers(extra = {}) {
   const h = {
     Accept: 'application/json',
@@ -54,7 +83,7 @@ export function refreshSession() {
     try {
       const t = await getTokens();
       if (!t?.refreshToken) return false;
-      const res = await fetch(`${API_BASE}/auth/refresh`, {
+      const res = await fetchWithTimeout(`${API_BASE}/auth/refresh`, {
         method: 'POST',
         headers: await headers({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ refreshToken: t.refreshToken }),
@@ -85,7 +114,15 @@ export function refreshSession() {
  */
 export async function api(
   path,
-  { method = 'GET', body, signal, auth = true, retry = true, headers: extra = {} } = {},
+  {
+    method = 'GET',
+    body,
+    signal,
+    auth = true,
+    retry = true,
+    headers: extra = {},
+    timeout = TIMEOUT_MS,
+  } = {},
 ) {
   const t = auth ? await getTokens() : null;
   const h = await headers({
@@ -95,19 +132,24 @@ export async function api(
   if (t?.accessToken) h.Authorization = `Bearer ${t.accessToken}`;
   let res;
   try {
-    res = await fetch(`${API_BASE}${path}`, {
-      method,
-      headers: h,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal,
-    });
+    res = await fetchWithTimeout(
+      `${API_BASE}${path}`,
+      {
+        method,
+        headers: h,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal,
+      },
+      timeout,
+    );
   } catch (err) {
+    if (err instanceof ApiError) throw err;
     if (err?.name === 'AbortError') throw err;
     throw new ApiError(0, 'NETWORK', 'No connection. Check your internet and try again.');
   }
   if (res.status === 401 && auth && retry && t?.refreshToken && path !== '/auth/refresh') {
     if (await refreshSession())
-      return api(path, { method, body, signal, auth, retry: false, headers: extra });
+      return api(path, { method, body, signal, auth, retry: false, headers: extra, timeout });
   }
   const data = await parse(res);
   if (res.ok) return data;

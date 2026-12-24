@@ -2,6 +2,7 @@ import { Linking } from 'react-native';
 import { API_URL } from '../config';
 import { navigationRef } from '../navigation/ref';
 import { routeForLink } from './links';
+import { openWebsite } from './website';
 
 /**
  * Open a website path (from a push, a deep link or a banner) on the right app screen. Until
@@ -28,7 +29,7 @@ function go(route) {
 export function openLink(link) {
   const route = routeForLink(link);
   if (!route) {
-    if (typeof link === 'string' && link.startsWith('/')) Linking.openURL(`${API_URL}${link}`);
+    if (typeof link === 'string' && link.startsWith('/')) openWebsite(link);
     return false;
   }
   if (ready && navigationRef.isReady()) go(route);

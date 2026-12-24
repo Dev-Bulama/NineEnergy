@@ -1,0 +1,35 @@
+# Fund the wallet by card: the checkout page opens inside the app (mock Paystack here) and
+# the app takes over again when the payment returns to the website's callback address.
+appId: com.thenineenergy.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: 'Hello, Ada.*'
+    timeout: 60000
+- tapOn: 'Fund wallet'
+- extendedWaitUntil:
+    visible:
+      id: 'fund-amount'
+    timeout: 20000
+- tapOn:
+    id: 'fund-amount'
+- inputText: '10000'
+- takeScreenshot: maestro-11-fund-keyboard
+- hideKeyboard
+- tapOn:
+    id: 'fund-submit'
+- extendedWaitUntil:
+    visible: 'Pay NGN.*'
+    timeout: 30000
+- takeScreenshot: maestro-12-checkout
+- tapOn:
+    text: 'Pay NGN.*'
+    index: 1
+- extendedWaitUntil:
+    visible: 'Done'
+    timeout: 45000
+- takeScreenshot: maestro-13-funded
+- tapOn: 'Done'
+- extendedWaitUntil:
+    visible: '.*10,000.*'
+    timeout: 20000

@@ -1,12 +1,12 @@
-import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Callout, T } from '../../components/ui';
 import { api } from '../../api/client';
-import { API_URL } from '../../config';
 import { routeForLink } from '../../lib/links';
 import { shortDate } from '../../lib/format';
 import { useSubmit } from '../../lib/useSubmit';
 import { SPACE, useTheme } from '../../theme';
+import { openWebsite } from '../../lib/website';
 
 export default function Notifications({ navigation }) {
   const { colors } = useTheme();
@@ -32,7 +32,7 @@ export default function Notifications({ navigation }) {
     if (!n.readAt) api(`/notifications/${n.id}/read`, { method: 'POST' }).then(refresh, () => {});
     const route = routeForLink(n.link);
     if (route) navigation.navigate(route.screen, route.params);
-    else if (n.link?.startsWith('/')) Linking.openURL(`${API_URL}${n.link}`);
+    else if (n.link?.startsWith('/')) openWebsite(n.link);
   };
   return (
     <FlatList

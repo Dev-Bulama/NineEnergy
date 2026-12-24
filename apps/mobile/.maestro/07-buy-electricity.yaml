@@ -1,0 +1,61 @@
+# Prepaid electricity: check the meter, pay, and get the token on the receipt.
+appId: com.thenineenergy.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: 'Hello, Ada.*'
+    timeout: 60000
+- tapOn: "Buy\\s*Electricity"
+- extendedWaitUntil:
+    visible:
+      id: 'buy-beneficiary'
+    timeout: 20000
+- tapOn:
+    id: 'buy-variation'
+    optional: true
+- tapOn:
+    text: 'Prepaid'
+    optional: true
+- tapOn:
+    id: 'buy-beneficiary'
+- inputText: '1111111111111'
+- takeScreenshot: maestro-30-meter-keyboard
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: 'buy-continue'
+- tapOn:
+    id: 'buy-continue'
+- extendedWaitUntil:
+    visible: 'Verified'
+    timeout: 30000
+- scrollUntilVisible:
+    element: '₦5,000'
+    direction: UP
+- tapOn: '₦5,000'
+- scrollUntilVisible:
+    element:
+      id: 'buy-continue'
+- takeScreenshot: maestro-31-electricity
+- tapOn:
+    id: 'buy-continue'
+- extendedWaitUntil:
+    visible:
+      id: 'pin-key-2'
+    timeout: 20000
+- tapOn:
+    id: 'pin-key-2'
+- tapOn:
+    id: 'pin-key-5'
+- tapOn:
+    id: 'pin-key-8'
+- tapOn:
+    id: 'pin-key-0'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-token'
+    timeout: 60000
+- takeScreenshot: maestro-32-token
+- scrollUntilVisible:
+    element: 'Back to home'
+- tapOn: 'Back to home'

@@ -1,8 +1,7 @@
-import { Linking } from 'react-native';
 import { Hourglass } from '../../components/icons';
 import { Button, Screen, T } from '../../components/ui';
-import { API_URL } from '../../config';
 import { SPACE, useTheme } from '../../theme';
+import { openWebsite } from '../../lib/website';
 
 /**
  * Placeholder for screens that arrive in the next app parts of Stage 13. Points at the
@@ -20,11 +19,7 @@ export default function Pending({ route }) {
       <T variant="muted" style={{ marginTop: SPACE(3), marginBottom: SPACE(6) }}>
         This part of the app is on its way. You can do it on our website for now.
       </T>
-      <Button
-        title="Open the website"
-        variant="secondary"
-        onPress={() => Linking.openURL(`${API_URL}${webPath}`)}
-      />
+      <Button title="Open the website" variant="secondary" onPress={() => openWebsite(webPath)} />
     </Screen>
   );
 }

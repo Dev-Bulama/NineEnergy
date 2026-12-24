@@ -1,0 +1,18 @@
+# Signed out: the sign-up form's last field stays above the keyboard.
+appId: com.thenineenergy.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: 'Get started'
+    timeout: 60000
+- tapOn: 'Get started'
+- extendedWaitUntil:
+    visible: 'Create your account'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: 'signup-submit'
+- tapOn:
+    id: 'signup-password'
+- inputText: 'x'
+- takeScreenshot: maestro-60-signup-keyboard

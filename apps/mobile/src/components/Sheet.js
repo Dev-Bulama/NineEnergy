@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from './icons';
 import { T } from './ui';
 import { SPACE, useTheme } from '../theme';
+import { useKeyboardInset } from '../lib/useKeyboardInset';
 
 /** Bottom sheet: slides up over the screen; tap outside or ✕ to close (unless busy). */
 export default function Sheet({
@@ -16,6 +17,7 @@ export default function Sheet({
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const kb = useKeyboardInset();
   const close = () => dismissible && onClose?.();
   return (
     <Modal
@@ -25,56 +27,63 @@ export default function Sheet({
       onRequestClose={close}
       statusBarTranslucent
     >
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <View
+        ref={kb.ref}
+        collapsable={false}
+        onLayout={kb.onLayout}
+        style={{ flex: 1, paddingBottom: kb.inset }}
       >
-        <Pressable
-          style={styles.backdrop}
-          onPress={close}
-          accessibilityLabel="Close"
-          accessibilityRole="button"
-        />
-        <View
-          testID={testID}
-          accessibilityViewIsModal
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: colors.surface1,
-              borderColor: colors.border,
-              paddingBottom: insets.bottom + SPACE(5),
-            },
-          ]}
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <View style={[styles.grab, { backgroundColor: colors.borderStrong }]} />
-          <View style={styles.head}>
-            <View style={{ flex: 1 }}>
-              {title && (
-                <T variant="heading" accessibilityRole="header">
-                  {title}
-                </T>
-              )}
-              {subtitle && (
-                <T variant="muted" style={{ marginTop: 2 }}>
-                  {subtitle}
-                </T>
+          <Pressable
+            style={styles.backdrop}
+            onPress={close}
+            accessibilityLabel="Close"
+            accessibilityRole="button"
+          />
+          <View
+            testID={testID}
+            accessibilityViewIsModal
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: colors.surface1,
+                borderColor: colors.border,
+                paddingBottom: insets.bottom + SPACE(5),
+              },
+            ]}
+          >
+            <View style={[styles.grab, { backgroundColor: colors.borderStrong }]} />
+            <View style={styles.head}>
+              <View style={{ flex: 1 }}>
+                {title && (
+                  <T variant="heading" accessibilityRole="header">
+                    {title}
+                  </T>
+                )}
+                {subtitle && (
+                  <T variant="muted" style={{ marginTop: 2 }}>
+                    {subtitle}
+                  </T>
+                )}
+              </View>
+              {dismissible && (
+                <Pressable
+                  onPress={close}
+                  hitSlop={12}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close"
+                >
+                  <X size={24} color={colors.muted} />
+                </Pressable>
               )}
             </View>
-            {dismissible && (
-              <Pressable
-                onPress={close}
-                hitSlop={12}
-                accessibilityRole="button"
-                accessibilityLabel="Close"
-              >
-                <X size={24} color={colors.muted} />
-              </Pressable>
-            )}
+            {children}
           </View>
-          {children}
-        </View>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

@@ -1,0 +1,47 @@
+# Buy ₦1,000 MTN airtime for the sandbox's always-successful number, paying with the PIN.
+appId: com.thenineenergy.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: 'Hello, Ada.*'
+    timeout: 60000
+- tapOn: "Buy\\s*Airtime"
+- extendedWaitUntil:
+    visible: 'MTN'
+    timeout: 20000
+- tapOn: 'MTN'
+- tapOn:
+    id: 'buy-beneficiary'
+- inputText: '08011111111'
+- hideKeyboard
+- tapOn: '₦1,000'
+- scrollUntilVisible:
+    element:
+      id: 'buy-continue'
+- takeScreenshot: maestro-20-airtime
+- tapOn:
+    id: 'buy-continue'
+- extendedWaitUntil:
+    visible:
+      id: 'pin-key-2'
+    timeout: 20000
+- takeScreenshot: maestro-21-pin
+- tapOn:
+    id: 'pin-key-2'
+- tapOn:
+    id: 'pin-key-5'
+- tapOn:
+    id: 'pin-key-8'
+- tapOn:
+    id: 'pin-key-0'
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-status'
+    timeout: 60000
+- extendedWaitUntil:
+    visible: 'Successful'
+    timeout: 60000
+- takeScreenshot: maestro-22-airtime-receipt
+- scrollUntilVisible:
+    element: 'Back to home'
+- tapOn: 'Back to home'
