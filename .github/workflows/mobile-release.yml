@@ -1,0 +1,129 @@
+name: Mobile release
+
+# Uploads store builds: Android to Play's internal testing track, iOS to TestFlight.
+# Start it from Actions › Mobile release › Run workflow, or push a tag like mobile-v1.0.0.
+# Each platform is skipped, with a note, until its secrets exist (docs/releasing.md lists them).
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which store
+        type: choice
+        options: [both, android, ios]
+        default: both
+  push:
+    tags: ['mobile-v*']
+
+concurrency:
+  group: mobile-release
+  cancel-in-progress: false
+
+jobs:
+  android:
+    if: github.event_name == 'push' || inputs.platform != 'ios'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      HAS_KEYS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 != '' && secrets.PLAY_JSON_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secrets missing
+        if: env.HAS_KEYS != 'true'
+        run: echo "::notice::Android skipped. Add ANDROID_UPLOAD_KEYSTORE_BASE64, NINE_UPLOAD_STORE_PASSWORD, NINE_UPLOAD_KEY_ALIAS, NINE_UPLOAD_KEY_PASSWORD and PLAY_JSON_KEY (docs/releasing.md)."
+      - uses: actions/setup-node@v4
+        if: env.HAS_KEYS == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - if: env.HAS_KEYS == 'true'
+        run: npm ci
+      - uses: actions/setup-java@v4
+        if: env.HAS_KEYS == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: ruby/setup-ruby@v1
+        if: env.HAS_KEYS == 'true'
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+          working-directory: apps/mobile
+      - name: Build settings, Firebase config and upload key
+        if: env.HAS_KEYS == 'true'
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          cp .env.example .env.production
+          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then echo "$GOOGLE_SERVICES_JSON" > android/app/google-services.json; fi
+      - name: Build and upload to Play (internal testing)
+        if: env.HAS_KEYS == 'true'
+        env:
+          NINE_UPLOAD_STORE_FILE: ${{ runner.temp }}/upload.jks
+          NINE_UPLOAD_STORE_PASSWORD: ${{ secrets.NINE_UPLOAD_STORE_PASSWORD }}
+          NINE_UPLOAD_KEY_ALIAS: ${{ secrets.NINE_UPLOAD_KEY_ALIAS }}
+          NINE_UPLOAD_KEY_PASSWORD: ${{ secrets.NINE_UPLOAD_KEY_PASSWORD }}
+          PLAY_JSON_KEY: ${{ secrets.PLAY_JSON_KEY }}
+          PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+        run: |
+          # Each upload needs a higher version code than the last, and above any built by
+          # hand (1.0.0 builds as 10000).
+          export VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER * 10 + GITHUB_RUN_ATTEMPT))
+          bundle exec fastlane android internal
+      - name: Keep the bundle
+        if: env.HAS_KEYS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-aab
+          path: apps/mobile/android/app/build/outputs/bundle/release/*.aab
+
+  ios:
+    if: github.event_name == 'push' || inputs.platform != 'android'
+    runs-on: macos-15
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      HAS_KEYS: ${{ secrets.ASC_KEY_P8 != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && vars.IOS_TEAM_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secrets missing
+        if: env.HAS_KEYS != 'true'
+        run: echo "::notice::iOS skipped. Add secrets ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 and variable IOS_TEAM_ID (docs/releasing.md)."
+      - uses: actions/setup-node@v4
+        if: env.HAS_KEYS == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - if: env.HAS_KEYS == 'true'
+        run: npm ci
+      - uses: ruby/setup-ruby@v1
+        if: env.HAS_KEYS == 'true'
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+          working-directory: apps/mobile
+      - name: Build settings and Firebase config
+        if: env.HAS_KEYS == 'true'
+        env:
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          cp .env.example .env.production
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST" ]; then echo "$GOOGLE_SERVICE_INFO_PLIST" > ios/GoogleService-Info.plist; fi
+      - name: Build and upload to TestFlight
+        if: env.HAS_KEYS == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          IOS_TEAM_ID: ${{ vars.IOS_TEAM_ID }}
+        run: |
+          export BUILD_NUMBER=$((100000 + GITHUB_RUN_NUMBER * 10 + GITHUB_RUN_ATTEMPT))
+          bundle exec fastlane ios beta

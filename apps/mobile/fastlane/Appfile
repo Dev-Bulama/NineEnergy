@@ -1,0 +1,5 @@
+# Identifiers only. Keys and passwords come from environment variables (GitHub secrets in CI,
+# never this repository). See docs/releasing.md.
+package_name("com.thenineenergy.app")
+app_identifier("com.thenineenergy.app")
+team_id(ENV["IOS_TEAM_ID"]) if ENV["IOS_TEAM_ID"]

@@ -52,6 +52,10 @@ yarn-error.log
 **/fastlane/Preview.html
 **/fastlane/screenshots
 **/fastlane/test_output
+# App Store Connect key, written only while a build runs
+asc_key.p8
+# Maestro results
+.maestro-results/
 
 # Bundle artifact
 *.jsbundle

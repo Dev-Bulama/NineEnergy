@@ -1,0 +1,25 @@
+# A returning customer signs in from the welcome screen and lands on Home.
+# Runs against the CI test server's demo customer (seeded only outside production).
+appId: com.thenineenergy.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'I already have an account'
+    timeout: 60000
+- takeScreenshot: maestro-01-welcome
+- tapOn: 'I already have an account'
+- assertVisible: 'Welcome back'
+- tapOn:
+    id: 'login-identifier'
+- inputText: 'customer@nine.test'
+- tapOn:
+    id: 'login-password'
+- inputText: 'Demo12345'
+- hideKeyboard
+- tapOn:
+    id: 'login-submit'
+- extendedWaitUntil:
+    visible: 'Hello, Ada.*'
+    timeout: 30000
+- takeScreenshot: maestro-02-home

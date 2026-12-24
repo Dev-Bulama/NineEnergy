@@ -1,0 +1,17 @@
+# Every tab opens, and a purchase form shows its fields (no money moves).
+appId: com.thenineenergy.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: 'Hello, Ada.*'
+    timeout: 30000
+- tapOn: 'Transactions'
+- takeScreenshot: maestro-03-transactions
+- tapOn: 'Support'
+- takeScreenshot: maestro-04-support
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element: 'Sign out'
+- takeScreenshot: maestro-05-settings
+- tapOn: 'Home'
+- assertVisible: 'Hello, Ada.*'

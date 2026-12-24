@@ -1,0 +1,7 @@
+# Maestro runs these flows in this order against the debug app (sign in once, then reuse it). See docs/releasing.md.
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - 01-welcome-and-sign-in
+    - 02-tabs
+    - 03-sign-out

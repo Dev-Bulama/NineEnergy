@@ -94,6 +94,10 @@ Apple only builds iPhone apps on a Mac. Options: your own Mac, a borrowed one, o
    cd apps/mobile && npm install && cd ios && pod install && open NineEnergy.xcworkspace
    ```
 
+   iOS reads its build settings from `apps/mobile/.env`: copy `.env.development` (testing) or
+   `.env.production` (store builds) to `.env` first. Fastlane and CI pick the production file
+   themselves.
+
 3. In Xcode, open NineEnergy › Signing & Capabilities:
    - choose your Team;
    - keep **Push Notifications** and **Associated Domains** (they are already in the
@@ -106,3 +110,49 @@ Apple only builds iPhone apps on a Mac. Options: your own Mac, a borrowed one, o
 
 The app is **iPhone only** (no iPad layout). In App Store Connect, upload 6.7" and 6.5" iPhone
 screenshots.
+
+## Automatic builds and store uploads (GitHub Actions)
+
+Two workflows in `.github/workflows/`:
+
+**Mobile builds** (`mobile.yml`) runs whenever the app changes.
+
+- **Android:** builds the app, starts the API with demo data and mock VTpass and Paystack, and
+  runs the Maestro journeys in `apps/mobile/.maestro/` on an Android 14 emulator: sign in, every
+  tab, sign out. Screenshots, logs and the APK are kept as a download on the run's page.
+- **iOS:** builds for the simulator. It runs only for `main` and on request (Actions › Mobile
+  builds › Run workflow), because macOS minutes cost ten times as much.
+
+**Mobile release** (`mobile-release.yml`) uploads store builds. Start it from Actions › Mobile
+release › Run workflow, or push a tag such as `mobile-v1.0.0`.
+
+- Android goes to Play's **internal testing** track.
+- iOS goes to **TestFlight**.
+- Each platform is skipped, with a note on the run, until its secrets exist. Add them in GitHub:
+  the repository's Settings › Secrets and variables › Actions.
+
+| Name                             | Kind     | What it is                                                                                                                    |
+| -------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64` | secret   | The upload key file, base64: `certutil -encode nine-upload.jks key.txt`, then paste the lines between the BEGIN and END lines |
+| `NINE_UPLOAD_STORE_PASSWORD`     | secret   | Its store password                                                                                                            |
+| `NINE_UPLOAD_KEY_ALIAS`          | secret   | `nine-upload`                                                                                                                 |
+| `NINE_UPLOAD_KEY_PASSWORD`       | secret   | Its key password                                                                                                              |
+| `PLAY_JSON_KEY`                  | secret   | A Google Cloud service account key (JSON) invited in Play Console › Users and permissions with release rights                 |
+| `GOOGLE_SERVICES_JSON`           | secret   | Optional: `google-services.json` from Firebase (Android push)                                                                 |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`    | secret   | App Store Connect › Users and Access › Integrations › App Store Connect API (role: App Manager)                               |
+| `ASC_KEY_P8`                     | secret   | The contents of that `.p8` file                                                                                               |
+| `GOOGLE_SERVICE_INFO_PLIST`      | secret   | Optional: `GoogleService-Info.plist` from Firebase                                                                            |
+| `IOS_TEAM_ID`                    | variable | Your 10-character Apple team ID                                                                                               |
+| `PLAY_RELEASE_STATUS`            | variable | Optional: `completed` once the app has passed its first Play review (default `draft`)                                         |
+
+Before the first automatic Android upload:
+
+- the app must exist in the Play Console;
+- one bundle must have been uploaded by hand (step 3 above).
+
+Google requires that. Build numbers from CI start at 100000, so they always come after builds
+made by hand.
+
+The same lanes run on a computer too, from `apps/mobile` with Ruby installed:
+`bundle install`, then `bundle exec fastlane android build`. The lanes are in
+`fastlane/Fastfile`.
