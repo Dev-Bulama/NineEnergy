@@ -18,17 +18,18 @@ import TransactionRow from '../../components/TransactionRow';
 import { api } from '../../api/client';
 import { useAuth } from '../../auth/AuthProvider';
 import { naira } from '../../lib/format';
+import { useComingSoon } from '../../lib/catalogue';
 import { RADIUS, SPACE, useTheme } from '../../theme';
 
 const QUICK = [
-  { category: 'electricity', label: 'Buy\nElectricity', icon: Zap },
+  { category: 'electricity-bill', label: 'Buy\nElectricity', icon: Zap },
   { category: 'data', label: 'Buy\nData', icon: Globe },
   { category: 'airtime', label: 'Buy\nAirtime', icon: Phone },
   { category: 'gas', label: 'Buy\nGas', icon: Flame },
 ];
 const MORE = [
   { category: 'oil', label: 'Buy\nOil', icon: Droplet },
-  { category: 'tv', label: 'TV\nSubscription', icon: Tv },
+  { category: 'tv-subscription', label: 'TV\nSubscription', icon: Tv },
   { screen: 'Services', label: 'And More\nServices', icon: LayoutGrid },
 ];
 
@@ -81,10 +82,13 @@ export default function Home({ navigation }) {
   const { user } = useAuth();
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api('/dashboard') });
   const d = q.data;
+  const soon = useComingSoon();
   const buy = (item) =>
     item.screen
       ? navigation.navigate(item.screen)
-      : navigation.navigate('Buy', { category: item.category });
+      : soon(item.category)
+        ? navigation.navigate('ComingSoon', { slug: item.category })
+        : navigation.navigate('Buy', { category: item.category });
 
   return (
     <Screen refreshing={q.isRefetching} onRefresh={q.refetch}>

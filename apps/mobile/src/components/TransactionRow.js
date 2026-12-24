@@ -4,7 +4,14 @@ import { naira, shortDate, STATUS } from '../lib/format';
 import { RADIUS, SPACE, useTheme } from '../theme';
 import { T } from './ui';
 
-const ICONS = { electricity: Zap, data: Globe, airtime: Phone, tv: Tv, gas: Flame, oil: Droplet };
+const ICONS = {
+  'electricity-bill': Zap,
+  data: Globe,
+  airtime: Phone,
+  'tv-subscription': Tv,
+  gas: Flame,
+  oil: Droplet,
+};
 
 export default function TransactionRow({ tx, onPress }) {
   const { colors } = useTheme();
