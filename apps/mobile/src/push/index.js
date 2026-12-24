@@ -104,7 +104,12 @@ export function startPush() {
             title: n.title,
             body: n.body,
             data: msg.data || {},
-            android: { channelId: channelFor(msg.data?.category), pressAction: { id: 'default' } },
+            android: {
+              channelId: channelFor(msg.data?.category),
+              smallIcon: 'ic_notification',
+              color: '#FBBC04',
+              pressAction: { id: 'default' },
+            },
           })
           .catch(() => {});
       }),

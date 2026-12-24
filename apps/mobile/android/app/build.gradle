@@ -84,6 +84,22 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+def uploadKey(String name) {
+    return project.findProperty(name) ?: System.getenv(name)
+}
+
+def appVersionName() {
+    def pkg = new groovy.json.JsonSlurper().parse(file("../../package.json"))
+    return pkg.version
+}
+
+def appVersionCode() {
+    def fromCi = System.getenv("VERSION_CODE")
+    if (fromCi) return fromCi.toInteger()
+    def (major, minor, patch) = appVersionName().tokenize('.').collect { it.replaceAll(/\D.*/, '').toInteger() }
+    return major * 10000 + minor * 100 + patch
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -94,8 +110,10 @@ android {
         applicationId "com.thenineenergy.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Version name from package.json; version code from VERSION_CODE (CI build number)
+        // or derived from the version (1.2.3 -> 10203). Each Play upload needs a higher code.
+        versionCode appVersionCode()
+        versionName appVersionName()
     }
     signingConfigs {
         debug {
@@ -103,6 +121,16 @@ android {
             storePassword 'android'
             keyAlias 'androiddebugkey'
             keyPassword 'android'
+        }
+        // Play upload key. Never in git: set these in %USERPROFILE%\.gradle\gradle.properties
+        // (or as environment variables in CI). See apps/mobile/docs/releasing.md.
+        if (uploadKey('NINE_UPLOAD_STORE_FILE')) {
+            release {
+                storeFile file(uploadKey('NINE_UPLOAD_STORE_FILE'))
+                storePassword uploadKey('NINE_UPLOAD_STORE_PASSWORD')
+                keyAlias uploadKey('NINE_UPLOAD_KEY_ALIAS')
+                keyPassword uploadKey('NINE_UPLOAD_KEY_PASSWORD')
+            }
         }
     }
     buildTypes {
@@ -122,6 +150,8 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+    // Splash screen with the same look on every Android version (see res/values/styles.xml).
+    implementation("androidx.core:core-splashscreen:1.0.1")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

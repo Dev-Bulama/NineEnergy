@@ -1,0 +1,5 @@
+<resources>
+    <!-- The app's background (shared brand tokens: bg #050505). -->
+    <color name="brand_background">#050505</color>
+    <color name="brand_yellow">#FBBC04</color>
+</resources>

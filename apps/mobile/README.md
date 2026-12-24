@@ -63,6 +63,13 @@ setup and creating auto top-ups stay on the website for now.
 the values are secret; they are compiled into the app. See `.env.example`.
 Never commit `.env.*`, `google-services.json`, `GoogleService-Info.plist` or keystores.
 
+## Releasing, icons and splash screens
+
+- [docs/releasing.md](docs/releasing.md): Android upload key and Play Console (Windows), iOS on a
+  Mac, versions, and where every icon and splash image lives.
+- [docs/store-listing.md](docs/store-listing.md): store text and data-safety answers (a draft).
+- Icons and splash screens are generated from the logo by `scripts/brand/` (Python + Pillow).
+
 ## Push notifications
 
 The server sends pushes; the app only registers this phone. There is no Firebase database:
