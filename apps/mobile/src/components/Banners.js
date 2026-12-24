@@ -18,7 +18,7 @@ import { Button, T } from './ui';
 import { imageUri, openCta, seenThisSession, track, usePlacements } from '../lib/placements';
 import { RADIUS, SPACE, useTheme } from '../theme';
 
-function useReduceMotion() {
+export function useReduceMotion() {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled?.().then(setReduce, () => {});

@@ -16,6 +16,7 @@ appId: com.thenineenergy.app
 - inputText: '10000'
 - takeScreenshot: maestro-11-fund-keyboard
 - hideKeyboard
+- waitForAnimationToEnd
 - tapOn:
     id: 'fund-submit'
 - extendedWaitUntil:

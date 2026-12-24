@@ -21,6 +21,7 @@ appId: com.thenineenergy.app
 - inputText: '1111111111111'
 - takeScreenshot: maestro-30-meter-keyboard
 - hideKeyboard
+- waitForAnimationToEnd
 - scrollUntilVisible:
     element:
       id: 'buy-continue'

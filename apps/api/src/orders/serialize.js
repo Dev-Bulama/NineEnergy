@@ -1,3 +1,4 @@
+import { imageUrl } from '../catalogue/service.js';
 import { decrypt } from '../lib/crypto.js';
 import { parseJson } from '../lib/json.js';
 
@@ -29,7 +30,7 @@ export function serializeTransaction(t, { withSecrets = false, events } = {}) {
       name: t.service_name,
       shortName: t.short_name || t.service_name,
       category: t.category_slug,
-      image: t.image_path ? `/media/${t.image_path}` : null,
+      image: imageUrl(t),
     },
     variation: t.variation_name || meta.variationName || null,
     beneficiary: t.beneficiary,
@@ -74,6 +75,7 @@ export const transactionQuery = (db) =>
       's.name as service_name',
       's.short_name',
       's.image_path',
+      's.logo_path',
       'c.slug as category_slug',
       'v.name as variation_name',
       'v.code as variation_code',

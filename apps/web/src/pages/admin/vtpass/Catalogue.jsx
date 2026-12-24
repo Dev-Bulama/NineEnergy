@@ -16,6 +16,7 @@ import {
 } from '../../../components/ui/index.js';
 import { api } from '../../../lib/api.js';
 import { useSubmit } from '../../../lib/useSubmit.js';
+import { readBase64 } from '../../../lib/readBase64.js';
 import { useDocumentMeta } from '../../../lib/useDocumentTitle.js';
 import { cn } from '../../../lib/cn.js';
 import { AdminError } from './VtpassLayout.jsx';
@@ -135,7 +136,12 @@ export default function Catalogue() {
                     onChange={(v) => patchService.run(s.id, { isActive: v })}
                   />
                 </div>
-                {open === s.id && <Variations service={s} onChange={reload} />}
+                {open === s.id && (
+                  <>
+                    <ServiceLogo service={s} onChange={reload} />
+                    <Variations service={s} onChange={reload} />
+                  </>
+                )}
               </div>
             ))}
           </Card>
@@ -210,6 +216,80 @@ export default function Catalogue() {
           </div>
         )}
       </Modal>
+    </div>
+  );
+}
+
+/**
+ * The logo customers see for a service. VTpass's own logo is copied at import; an admin can
+ * upload a sharper one (it then survives every re-import) or go back to VTpass's.
+ */
+function ServiceLogo({ service, onChange }) {
+  const toast = useToast();
+  const name = service.shortName || service.name;
+  const upload = useSubmit(async (file) => {
+    await api(`/admin/services/${service.id}/logo`, {
+      method: 'PUT',
+      body: { image: await readBase64(file) },
+    });
+    onChange();
+    toast.success(`New logo saved for ${name}`);
+  });
+  const reset = useSubmit(async () => {
+    await api(`/admin/services/${service.id}/logo`, { method: 'DELETE' });
+    onChange();
+    toast.success(`${name} uses the VTpass logo again`);
+  });
+  const id = `logo-${service.id}`;
+  return (
+    <div className="flex flex-wrap items-center gap-4 border-t border-line bg-surface-2 px-4 py-3">
+      <div className="flex gap-2" aria-hidden>
+        {['bg-[#0A0A0A]', 'bg-white'].map((bg) => (
+          <div
+            key={bg}
+            className={`flex h-12 w-12 items-center justify-center rounded-lg border border-line ${bg}`}
+          >
+            {service.image && <img src={service.image} alt="" className="h-9 w-9 object-contain" />}
+          </div>
+        ))}
+      </div>
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="font-medium">
+          Logo: {service.customLogo ? 'uploaded here' : service.image ? 'from VTpass' : 'none yet'}
+        </p>
+        <p className="text-muted">
+          Square PNG with a transparent background, at least 128 pixels; up to 2 MB.
+        </p>
+        {(upload.error || reset.error) && (
+          <p role="alert" className="text-danger">
+            {(upload.error || reset.error).message}
+          </p>
+        )}
+      </div>
+      <label
+        htmlFor={id}
+        className="inline-flex h-11 cursor-pointer items-center rounded-full border border-line bg-surface-2 px-6 font-heading text-[15px] font-semibold hover:bg-surface-3 focus-within:ring-2 focus-within:ring-primary"
+      >
+        {upload.pending ? 'Uploading…' : 'Upload logo'}
+        <input
+          id={id}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="sr-only"
+          aria-label={`Upload a logo for ${name}`}
+          disabled={upload.pending}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) upload.run(file);
+          }}
+        />
+      </label>
+      {service.customLogo && (
+        <Button variant="ghost" loading={reset.pending} onClick={() => reset.run()}>
+          Use VTpass logo
+        </Button>
+      )}
     </div>
   );
 }

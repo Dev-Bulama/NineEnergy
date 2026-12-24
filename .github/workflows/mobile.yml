@@ -83,7 +83,7 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
       - name: Start the test server (mock VTpass and Paystack, demo data)
         run: |
-          nohup node scripts/e2e-server.mjs > server.log 2>&1 &
+          E2E_DEMO_PARTNERS=true nohup node scripts/e2e-server.mjs > server.log 2>&1 &
           npx --yes wait-on -t 120000 http-get://127.0.0.1:4100/api/v1/health || (tail -50 server.log; exit 1)
       - name: Start Metro
         working-directory: apps/mobile

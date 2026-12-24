@@ -1,3 +1,4 @@
+import { imageUrl } from '../catalogue/service.js';
 import { formatNaira } from '@nine/shared';
 import { HttpError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
@@ -243,7 +244,7 @@ export function serializeSchedule(s) {
           code: s.service_code,
           name: s.service_name,
           category: s.category_slug,
-          image: s.image_path ? `/media/${s.image_path}` : null,
+          image: imageUrl(s),
         }
       : undefined,
     variation: s.variation_code,

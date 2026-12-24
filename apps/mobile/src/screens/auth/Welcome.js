@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Headphones, ShieldCheck, Zap } from '../../components/icons';
+import PartnerStrip from '../../components/PartnerStrip';
 import { Button, Logo, Screen, T } from '../../components/ui';
 import { SPACE, useTheme } from '../../theme';
 
@@ -81,6 +82,8 @@ export default function Welcome({ navigation }) {
         ))}
       </View>
       <View style={{ flex: 1 }} />
+      <PartnerStrip />
+      <View style={{ height: SPACE(6) }} />
       <Button title="Get started" onPress={() => navigation.navigate('Signup')} />
       <Button
         title="I already have an account"

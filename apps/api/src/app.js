@@ -31,6 +31,7 @@ import { auditCoverage } from './middleware/auditCoverage.js';
 import { contentRouter } from './routes/content.js';
 import { adminCmsRouter } from './routes/adminCms.js';
 import { adminCareersRouter } from './routes/adminCareers.js';
+import { partnersRouter } from './routes/partners.js';
 import { reviewsRouter } from './routes/reviews.js';
 import { adminMessagesRouter } from './routes/adminMessages.js';
 import { chatOrdersRouter } from './routes/chatOrders.js';
@@ -272,6 +273,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(contentRouter({ db }));
   api.use(adminCmsRouter({ db }));
   api.use(adminCareersRouter({ db }));
+  api.use(partnersRouter({ db }));
   api.use(reviewsRouter({ db }));
   api.use(adminMessagesRouter({ db }));
   api.use(chatOrdersRouter({ db }));

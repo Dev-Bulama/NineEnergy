@@ -40,6 +40,7 @@ import {
   imageUrls,
   toPreview,
 } from './shared.jsx';
+import { readBase64 } from '../../../lib/readBase64.js';
 
 const DEFAULT_STYLE = {
   marquee: { speed: 'normal', ...MARQUEE_DEFAULT },
@@ -121,14 +122,6 @@ function toBody(f) {
     endsAt: fromLagosInput(f.endsAt),
   };
 }
-
-const readBase64 = (file) =>
-  new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result).split(',')[1]);
-    r.onerror = () => reject(new Error('That file couldn’t be read.'));
-    r.readAsDataURL(file);
-  });
 
 /* ------------------------------------------------------------------------------------------ */
 

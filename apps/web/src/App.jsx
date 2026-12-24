@@ -21,6 +21,7 @@ const Review = lazy(() => import('./pages/app/Review.jsx'));
 const AdminReviews = lazy(() => import('./pages/admin/content/Reviews.jsx'));
 const CareerDetail = lazy(() => import('./pages/public/CareerDetail.jsx'));
 const AdminCareers = lazy(() => import('./pages/admin/content/Careers.jsx'));
+const AdminPartners = lazy(() => import('./pages/admin/content/Partners.jsx'));
 
 const AuthLayout = lazy(() => import('./components/auth/AuthLayout.jsx'));
 const Login = lazy(() => import('./pages/auth/Login.jsx'));
@@ -206,6 +207,7 @@ export default function App() {
                 <Route path="faqs" element={<AdminFaqs />} />
                 <Route path="careers" element={<AdminCareers />} />
                 <Route path="reviews" element={<AdminReviews />} />
+                <Route path="partners" element={<AdminPartners />} />
               </Route>
               <Route path="content/new" element={<BannerEditor />} />
               <Route path="content/:id" element={<BannerEditor />} />

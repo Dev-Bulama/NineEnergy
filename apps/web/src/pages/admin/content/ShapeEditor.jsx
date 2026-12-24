@@ -3,6 +3,7 @@ import { Button, Callout, Input, Select } from '../../../components/ui/index.js'
 import { TextArea } from '../../../components/admin/kit.jsx';
 import { api } from '../../../lib/api.js';
 import { useSubmit } from '../../../lib/useSubmit.js';
+import { readBase64 } from '../../../lib/readBase64.js';
 
 /**
  * Form for a CMS block, built from the data itself: text becomes inputs, lists can grow,
@@ -151,14 +152,6 @@ function ListField({ label, value, onChange, path, errors, template, templates, 
     </fieldset>
   );
 }
-
-const readBase64 = (file) =>
-  new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result).split(',')[1]);
-    r.onerror = () => reject(new Error('That file couldn’t be read.'));
-    r.readAsDataURL(file);
-  });
 
 /** Upload a picture for an image group ({ src, fallback, alt }) instead of typing paths. */
 function ImageUpload({ value, onChange, label }) {
