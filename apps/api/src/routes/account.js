@@ -22,6 +22,7 @@ import { setPin, verifyPin } from '../auth/pin.js';
 import { audit } from '../auth/audit.js';
 import { getAccess, serializeUser } from '../auth/users.js';
 import { deviceName } from '../auth/service.js';
+import { deviceId, isMobile } from '../auth/transport.js';
 import { sendEmail, sendSms } from '../messaging/index.js';
 import { getSetting } from '../services/settings.js';
 
@@ -320,6 +321,52 @@ export function accountRouter({ db, limits }) {
       entityId: req.user.public_id,
     });
     res.json({ hasPin: true });
+  });
+
+  // ── Push notifications (mobile apps) ────────────────────────────────────────────
+  // The token belongs to this install (X-Device-Id). Pushes go only to devices that still
+  // have a signed-in session; signing out clears the token.
+  const pushBody = z.object({
+    token: z
+      .string()
+      .trim()
+      .min(20)
+      .max(255)
+      .regex(/^[A-Za-z0-9_:.-]+$/, 'Invalid token'),
+    platform: z.enum(['ios', 'android']),
+  });
+  r.put('/account/push-token', async (req, res) => {
+    const device = deviceId(req, res);
+    if (!isMobile(req) || !device)
+      throw new HttpError(400, 'DEVICE_REQUIRED', 'Push notifications need the mobile app.');
+    const { token, platform } = pushBody.parse(req.body);
+    // A token follows the phone: if someone else signed in on it before, it's theirs no more.
+    await db('user_devices')
+      .where({ push_token: token })
+      .whereNot((w) => w.where({ user_id: req.user.id, device_id: device }))
+      .update({ push_token: null, push_token_at: null });
+    const now = new Date();
+    const n = await db('user_devices')
+      .where({ user_id: req.user.id, device_id: device })
+      .update({ push_token: token, push_token_at: now, platform, last_seen_at: now });
+    if (!n)
+      await db('user_devices').insert({
+        user_id: req.user.id,
+        device_id: device,
+        platform,
+        push_token: token,
+        push_token_at: now,
+        last_seen_at: now,
+      });
+    res.status(204).end();
+  });
+  r.delete('/account/push-token', async (req, res) => {
+    const device = deviceId(req, res);
+    if (device)
+      await db('user_devices')
+        .where({ user_id: req.user.id, device_id: device })
+        .update({ push_token: null, push_token_at: null });
+    res.status(204).end();
   });
 
   r.get('/account/me', async (req, res) => {

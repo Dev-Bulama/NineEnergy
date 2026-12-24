@@ -69,7 +69,7 @@ export function adminSystemRouter({ db }) {
       .object({
         enabled: z.boolean(),
         mode: z.enum(['test', 'live']).default('live'),
-        secrets: z.record(z.string(), z.string().max(4000)).default({}),
+        secrets: z.record(z.string(), z.string().max(8000)).default({}),
         public: z.record(z.string(), z.string().max(300)).default({}),
       })
       .parse(req.body);

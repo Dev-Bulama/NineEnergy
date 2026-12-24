@@ -311,6 +311,33 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
       .send(await buildSitemap(db, env.APP_URL));
   });
 
+  // App links: let https://<site>/app/... open the installed app (Android App Links, iOS
+  // Universal Links). Served only once the signing fingerprint / team ID are configured.
+  const APP_ID = 'com.thenineenergy.app';
+  app.get('/.well-known/assetlinks.json', (_req, res) => {
+    const prints = env.ANDROID_CERT_SHA256.split(',')
+      .map((s) => s.trim().toUpperCase())
+      .filter((s) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(s));
+    if (!prints.length) return res.status(404).json([]);
+    res.set('Cache-Control', 'public, max-age=3600').json([
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: {
+          namespace: 'android_app',
+          package_name: APP_ID,
+          sha256_cert_fingerprints: prints,
+        },
+      },
+    ]);
+  });
+  app.get('/.well-known/apple-app-site-association', (_req, res) => {
+    const team = env.IOS_TEAM_ID.trim();
+    if (!/^[A-Z0-9]{10}$/.test(team)) return res.status(404).json({});
+    res.set('Cache-Control', 'public, max-age=3600').json({
+      applinks: { details: [{ appIDs: [`${team}.${APP_ID}`], components: [{ '/': '/app/*' }] }] },
+    });
+  });
+
   // The chat page the mobile apps open (when the chatbot is switched on for it).
   app.get('/chat-widget', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');

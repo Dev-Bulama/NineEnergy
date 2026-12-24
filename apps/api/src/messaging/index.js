@@ -72,7 +72,7 @@ export function maskRecipient(to) {
   return v.length > 6 ? `${v.slice(0, 4)}${'*'.repeat(v.length - 7)}${v.slice(-3)}` : '***';
 }
 
-function record(channel, to, template, status, { error, broadcastId } = {}) {
+export function record(channel, to, template, status, { error, broadcastId } = {}) {
   if (!logDb) return;
   logDb('message_log')
     .insert({

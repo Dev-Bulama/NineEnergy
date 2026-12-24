@@ -194,7 +194,70 @@ const USER = {
   status: 'active',
 };
 
+/** Demo banners, as Admin › Content would set them up. */
+const BANNERS = () => {
+  const img = (f, alt) => ({ mobile: `${location.origin}/demo/${f}`, alt });
+  return {
+    version: 2,
+    announcements: [
+      {
+        id: 31,
+        title: 'Planned maintenance',
+        body: 'Ikeja Electric tokens may be slow on Sunday, 2am to 3am.',
+        dismissible: true,
+        style: { tone: 'warning' },
+      },
+    ],
+    marquee: [{ id: 32, body: 'New: pay DStv and GOtv in seconds. Data from ₦100.' }],
+    hero: {
+      dashboard: [
+        {
+          id: 33,
+          title: 'Never run out of light',
+          body: 'Set an automatic top-up for your meter.',
+          image: img('hero-power.svg', ''),
+          cta: { kind: 'internal', text: 'Set it up', href: '/app/scheduled' },
+        },
+        {
+          id: 34,
+          title: '1.5GB MTN data, ₦1,000',
+          body: 'This week only.',
+          image: img('hero-data.svg', ''),
+          cta: { kind: 'service', text: 'Buy data', category: 'data', service: 'mtn-data' },
+        },
+      ],
+    },
+    inline: {
+      app_home: [
+        {
+          id: 35,
+          title: 'Refer a friend, get ₦500',
+          body: 'When they make their first purchase.',
+          cta: { kind: 'internal', text: 'Invite friends', href: '/app/referrals' },
+        },
+      ],
+      purchase_success: [],
+      receipt: [],
+    },
+    popups: state0.popup
+      ? [
+          {
+            id: 36,
+            title: 'Give ₦500, get ₦500',
+            body: 'Share your code. When a friend buys for the first time, you both get ₦500 in your wallet.',
+            image: img('popup-referral.svg', 'A gift box'),
+            cta: { kind: 'internal', text: 'Get my code', href: '/app/referrals' },
+            allowNeverAgain: true,
+            frequency: { kind: 'once' },
+          },
+        ]
+      : [],
+  };
+};
+let state0 = {};
+
 export function routes(state) {
+  state0 = state;
   const user = { ...USER, ...state.user };
   return {
     'GET /bootstrap': {
@@ -492,7 +555,9 @@ export function routes(state) {
       ],
     },
     'GET /waitlist/me': { items: [] },
-    'GET /content/placements': state.placements || {
+    'PUT /account/push-token': null,
+    'POST /content/events': null,
+    'GET /content/placements': (state.banners && BANNERS()) || {
       version: 1,
       popups: [],
       hero: {},

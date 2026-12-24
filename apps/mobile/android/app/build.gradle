@@ -1,6 +1,11 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+// Push needs the Firebase config file (kept out of git). Without it the app still builds and
+// runs; it just can't receive pushes.
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
+}
 
 // Build settings (API_URL, APP_ENV...) from .env.<flavor> via react-native-config.
 project.ext.envConfigFiles = [

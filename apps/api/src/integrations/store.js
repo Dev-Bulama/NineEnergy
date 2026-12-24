@@ -15,6 +15,8 @@ export const INTEGRATIONS = {
   smtp: { secrets: ['password'], public: ['host', 'port', 'user', 'from'] },
   // iOS push straight to APNs (token auth, .p8 key).
   apns: { secrets: ['privateKey'], public: ['keyId', 'teamId', 'bundleId'] },
+  // Android push through Firebase Cloud Messaging: the service-account JSON file.
+  fcm: { secrets: ['serviceAccount'], public: [] },
   captcha: { secrets: ['secretKey'], public: ['provider', 'siteKey'] },
 };
 

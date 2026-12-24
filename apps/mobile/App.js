@@ -8,6 +8,7 @@ import { AuthProvider } from './src/auth/AuthProvider';
 import AppGate from './src/AppGate';
 import Navigation from './src/navigation';
 import { getPref, setPref } from './src/lib/prefs';
+import OfflineBanner from './src/components/OfflineBanner';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -36,11 +37,15 @@ export default function App({ client = queryClient }) {
         <QueryClientProvider client={client}>
           <ThemeProvider mode={active} setMode={setMode}>
             <StatusBar barStyle={active === 'dark' ? 'light-content' : 'dark-content'} />
-            <AppGate>
-              <AuthProvider>
-                <Navigation />
-              </AuthProvider>
-            </AppGate>
+            <OfflineBanner />
+            {/* Screens measure their safe area from here, below the offline strip. */}
+            <SafeAreaProvider style={{ flex: 1 }}>
+              <AppGate>
+                <AuthProvider>
+                  <Navigation />
+                </AuthProvider>
+              </AppGate>
+            </SafeAreaProvider>
           </ThemeProvider>
         </QueryClientProvider>
       </SafeAreaProvider>

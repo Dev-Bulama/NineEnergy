@@ -43,6 +43,8 @@ export default defineConfig({
       { find: '@react-native-clipboard/clipboard', replacement: stub('clipboard.js') },
       { find: '@react-native-async-storage/async-storage', replacement: stub('storage.js') },
       { find: 'react-native-webview', replacement: stub('webview.js') },
+      { find: '@notifee/react-native', replacement: stub('notifee.js') },
+      { find: '@react-native-firebase/messaging', replacement: stub('messaging.js') },
       {
         find: '@nine/shared',
         replacement: path.resolve(mobile, '../../packages/shared/src/index.js'),

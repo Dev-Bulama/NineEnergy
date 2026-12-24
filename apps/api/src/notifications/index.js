@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { logger } from '../lib/logger.js';
 import { parseJson } from '../lib/json.js';
 import { sendEmail, sendSms } from '../messaging/index.js';
+import { sendPush } from '../messaging/push.js';
 
 /**
  * Notification centre. Every notification is stored in-app; email and SMS follow the
@@ -95,7 +96,7 @@ const serialize = (n) => ({
 export { serialize as serializeNotification };
 
 /**
- * Store an in-app notification and send email/SMS per preferences.
+ * Store an in-app notification and send email/SMS/push per preferences.
  * @param {{ category, type, title, body, link? }} n
  * @param {{ email?: true|{template, vars}, sms?: {to, template, vars}, always?: boolean,
  *   meta?: {broadcastId} }} delivery
@@ -126,6 +127,17 @@ export async function notify(db, userId, n, delivery = {}) {
   }
   if (delivery.sms && allowed(delivery.sms.category || n.category, 'sms'))
     jobs.push(sendSms(delivery.sms.to, delivery.sms.template, delivery.sms.vars, delivery.meta));
+  // Push to the apps: security messages always; others where the category has a push switch
+  // that is on. `push: false` keeps one notification in-app only.
+  if (delivery.push !== false && (delivery.always || prefs?.[n.category]?.push === true))
+    jobs.push(
+      sendPush(
+        db,
+        userId,
+        { id: row.id, title: row.title, body: row.body, link: row.link, category: n.category },
+        { broadcastId: delivery.meta?.broadcastId },
+      ),
+    );
   for (const r of await Promise.allSettled(jobs))
     if (r.status === 'rejected')
       logger.warn({ type: n.type, err: r.reason?.message }, 'notification delivery failed');

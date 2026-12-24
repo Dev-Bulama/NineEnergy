@@ -46,3 +46,34 @@ jest.mock('react-native-webview', () => {
   const WebView = (props) => React.createElement(View, { testID: 'webview', ...props });
   return { WebView, default: WebView };
 });
+// Push: notifee shows notifications and asks for permission; Firebase gives the token.
+jest.mock('@notifee/react-native', () => {
+  const settings = { authorizationStatus: 0 };
+  return {
+    __esModule: true,
+    AuthorizationStatus: { NOT_DETERMINED: -1, DENIED: 0, AUTHORIZED: 1, PROVISIONAL: 2 },
+    AndroidImportance: { DEFAULT: 3, HIGH: 4 },
+    EventType: { PRESS: 1 },
+    __settings: settings,
+    default: {
+      createChannel: jest.fn(async (c) => c.id),
+      getNotificationSettings: jest.fn(async () => ({ ...settings })),
+      requestPermission: jest.fn(async () => {
+        settings.authorizationStatus = 1;
+        return { ...settings };
+      }),
+      displayNotification: jest.fn(async () => 'n1'),
+      onForegroundEvent: jest.fn(() => jest.fn()),
+      getInitialNotification: jest.fn(async () => null),
+    },
+  };
+});
+jest.mock('@react-native-firebase/messaging', () => ({
+  getMessaging: jest.fn(() => ({})),
+  getToken: jest.fn(async () => 'fcm-test-token-0123456789abcdefghij'),
+  getAPNSToken: jest.fn(async () => 'a'.repeat(64)),
+  onTokenRefresh: jest.fn(() => jest.fn()),
+  onMessage: jest.fn(() => jest.fn()),
+  onNotificationOpenedApp: jest.fn(() => jest.fn()),
+  getInitialNotification: jest.fn(async () => null),
+}));
