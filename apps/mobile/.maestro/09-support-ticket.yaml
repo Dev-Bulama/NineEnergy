@@ -5,7 +5,8 @@ appId: com.thenineenergy.app
 - extendedWaitUntil:
     visible: 'Hello, Ada.*'
     timeout: 60000
-- tapOn: 'Support'
+- tapOn:
+    id: 'tab-support'
 - tapOn:
     id: 'new-ticket'
 - tapOn:
