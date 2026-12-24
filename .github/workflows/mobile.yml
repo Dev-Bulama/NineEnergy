@@ -71,6 +71,9 @@ jobs:
           npx --yes wait-on -t 120000 http-get://127.0.0.1:4100/api/v1/health || (tail -50 server.log; exit 1)
       - name: Start Metro
         working-directory: apps/mobile
+        env:
+          # The job's NODE_ENV=test is for the API; Metro refuses to start under it.
+          NODE_ENV: development
         run: |
           # IPv4 on purpose: on the runner, localhost can mean IPv6 only.
           nohup npx react-native start --host 127.0.0.1 --port 8081 --no-interactive > ../../metro.log 2>&1 &
