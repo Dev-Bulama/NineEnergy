@@ -1,0 +1,19 @@
+# Signing out returns to the start, and the next launch stays signed out.
+appId: com.thenineenergy.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: 'Hello, Ada.*'
+    timeout: 30000
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element: 'Sign out'
+- tapOn: 'Sign out'
+- extendedWaitUntil:
+    visible: 'I already have an account'
+    timeout: 15000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: 'I already have an account'
+    timeout: 30000
