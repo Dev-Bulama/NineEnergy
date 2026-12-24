@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { Gift, Lock, Mail, Phone, User } from '../../components/icons';
 import { signupSchema } from '@nine/shared';
 import { Button, Callout, Input, LinkText, Screen, T } from '../../components/ui';
 import Checkbox from '../../components/Checkbox';
 import { api } from '../../api/client';
 import { useAuth } from '../../auth/AuthProvider';
-import { API_URL } from '../../config';
 import { check, useSubmit } from '../../lib/useSubmit';
 import { SPACE } from '../../theme';
+import { openWebsite } from '../../lib/website';
 
 export default function Signup({ navigation, route }) {
   const { acceptSession } = useAuth();
@@ -96,6 +96,7 @@ export default function Signup({ navigation, route }) {
         textContentType="newPassword"
         hint="At least 8 characters, with a letter and a number."
         required
+        testID="signup-password"
       />
       <Input
         label="Referral code (optional)"
@@ -113,10 +114,8 @@ export default function Signup({ navigation, route }) {
         testID="signup-terms"
       >
         <T>
-          I agree to the{' '}
-          <LinkText onPress={() => Linking.openURL(`${API_URL}/terms`)}>Terms of Service</LinkText>{' '}
-          and{' '}
-          <LinkText onPress={() => Linking.openURL(`${API_URL}/privacy`)}>Privacy Policy</LinkText>.
+          I agree to the <LinkText onPress={() => openWebsite('/terms')}>Terms of Service</LinkText>{' '}
+          and <LinkText onPress={() => openWebsite('/privacy')}>Privacy Policy</LinkText>.
         </T>
       </Checkbox>
       <Button

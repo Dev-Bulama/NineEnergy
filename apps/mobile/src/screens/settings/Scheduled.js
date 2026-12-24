@@ -1,12 +1,12 @@
-import { Alert, Linking, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatNaira } from '@nine/shared';
 import { Button, Callout, Card, Screen, T } from '../../components/ui';
 import { api } from '../../api/client';
-import { API_URL } from '../../config';
 import { shortDate } from '../../lib/format';
 import { useSubmit } from '../../lib/useSubmit';
 import { SPACE, useTheme } from '../../theme';
+import { openWebsite } from '../../lib/website';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -94,7 +94,7 @@ export default function Scheduled() {
         title="Set up a new one on the website"
         variant="secondary"
         style={{ marginTop: SPACE(4) }}
-        onPress={() => Linking.openURL(`${API_URL}/app/scheduled`)}
+        onPress={() => openWebsite('/app/scheduled')}
       />
     </Screen>
   );

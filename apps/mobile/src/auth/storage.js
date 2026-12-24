@@ -11,12 +11,34 @@ const opts = (service) => ({
   accessible: Keychain.ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
 });
 
+/**
+ * Some phones can't read an entry back (Keystore keys lost after a system update, a backup
+ * restored onto a new phone, a manufacturer bug). Treat that as "nothing saved" and wipe the
+ * broken entry: the customer signs in again instead of the app hanging at start-up.
+ */
 async function read(service) {
-  const r = await Keychain.getGenericPassword(opts(service));
-  return r ? r.password : null;
+  try {
+    const r = await Keychain.getGenericPassword(opts(service));
+    return r ? r.password : null;
+  } catch {
+    await clear(service);
+    return null;
+  }
 }
-const write = (service, value) => Keychain.setGenericPassword(service, value, opts(service));
-const clear = (service) => Keychain.resetGenericPassword(opts(service));
+async function write(service, value) {
+  try {
+    await Keychain.setGenericPassword(service, value, opts(service));
+  } catch {
+    // Not saved: this session still works; the customer signs in again next launch.
+  }
+}
+async function clear(service) {
+  try {
+    await Keychain.resetGenericPassword(opts(service));
+  } catch {
+    // nothing to remove
+  }
+}
 
 export async function getTokens() {
   const raw = await read('tokens');

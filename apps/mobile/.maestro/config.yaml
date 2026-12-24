@@ -1,7 +1,15 @@
-# Maestro runs these flows in this order against the debug app (sign in once, then reuse it). See docs/releasing.md.
+# Maestro runs these flows in this order against the debug app (sign in once, then reuse it).
+# See docs/releasing.md. The test server's demo customer (Ada) starts with no PIN and ₦0.
 executionOrder:
   continueOnFailure: false
   flowsOrder:
     - 01-welcome-and-sign-in
+    - 04-set-pin
+    - 05-fund-wallet
+    - 06-buy-airtime
+    - 07-buy-electricity
+    - 08-every-screen
     - 02-tabs
+    - 09-support-ticket
     - 03-sign-out
+    - 10-keyboard

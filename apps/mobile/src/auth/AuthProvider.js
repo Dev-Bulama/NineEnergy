@@ -27,7 +27,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const t = await getTokens();
+      const t = await getTokens().catch(() => null);
       if (!t) return alive && setStatus('signedOut');
       try {
         const { user: u } = await api('/auth/me');

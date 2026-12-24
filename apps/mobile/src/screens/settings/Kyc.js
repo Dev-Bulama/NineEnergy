@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { formatNaira } from '@nine/shared';
 import { BadgeCheck } from '../../components/icons';
@@ -7,9 +7,9 @@ import { Button, Callout, Card, Input, Loading, Screen, T } from '../../componen
 import Chips from '../../components/Chips';
 import { api } from '../../api/client';
 import { useAuth } from '../../auth/AuthProvider';
-import { API_URL } from '../../config';
 import { useSubmit } from '../../lib/useSubmit';
 import { SPACE, useTheme } from '../../theme';
+import { openWebsite } from '../../lib/website';
 
 const naira = (k) => (k == null ? 'No limit' : formatNaira(k).replace('.00', ''));
 
@@ -173,7 +173,7 @@ export default function Kyc() {
               <Button
                 title="Continue on the website"
                 variant="secondary"
-                onPress={() => Linking.openURL(`${API_URL}/app/settings/verification`)}
+                onPress={() => openWebsite('/app/settings/verification')}
               />
             </>
           )}

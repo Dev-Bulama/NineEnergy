@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
-import { Linking, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { API_URL } from '../config';
 import { useBootstrap } from './catalogue';
 import { routeForLink } from './links';
+import { openWebsite, openExternal } from './website';
 
 const PLATFORM = Platform.OS === 'ios' ? 'ios' : 'android';
 
@@ -69,9 +70,9 @@ export function openCta(navigation, banner) {
   if (cta.kind === 'internal') {
     const r = routeForLink(cta.href);
     if (r) return navigation.navigate(r.screen, r.params);
-    return Linking.openURL(`${API_URL}${cta.href}`);
+    return openWebsite(cta.href);
   }
-  if (cta.kind === 'external' && /^https:\/\//.test(cta.href)) return Linking.openURL(cta.href);
+  if (cta.kind === 'external' && /^https:\/\//.test(cta.href)) return openExternal(cta.href);
 }
 
 // Pop-ups and bars already shown since the app started (the server caps the rest).

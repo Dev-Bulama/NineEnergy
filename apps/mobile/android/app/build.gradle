@@ -8,9 +8,14 @@ if (file("google-services.json").exists()) {
 }
 
 // Build settings (API_URL, APP_ENV...) from .env.<flavor> via react-native-config.
+// If a file hasn't been created yet, use its example instead of building an app with no
+// settings (which would quietly point at the live site): debug → the test server.
+def pickEnvFile(String name, String example) {
+    return file("../../${name}").exists() ? name : example
+}
 project.ext.envConfigFiles = [
-    debug: ".env.development",
-    release: ".env.production",
+    debug: pickEnvFile(".env.development", ".env.development.example"),
+    release: pickEnvFile(".env.production", ".env.example"),
 ]
 apply from: project(':react-native-config').projectDir.getPath() + "/dotenv.gradle"
 

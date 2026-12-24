@@ -1,8 +1,9 @@
-import { Linking, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Download } from '../../components/icons';
 import { Button, Logo, Screen, T } from '../../components/ui';
 import { API_URL, APP_VERSION, STORE_URL } from '../../config';
 import { SPACE } from '../../theme';
+import { openExternal } from '../../lib/website';
 
 /** Blocks the app when it is older than the minimum version the admin set. */
 export default function UpdateRequired({ minVersion, storeUrl }) {
@@ -18,7 +19,7 @@ export default function UpdateRequired({ minVersion, storeUrl }) {
       <Button
         title="Update now"
         icon={Download}
-        onPress={() => Linking.openURL(storeUrl || STORE_URL[Platform.OS] || API_URL)}
+        onPress={() => openExternal(storeUrl || STORE_URL[Platform.OS] || API_URL)}
       />
     </Screen>
   );
