@@ -1,0 +1,84 @@
+/** Which screens to capture, and how to get each one into the state worth showing. */
+const click = (text) => async (page) => page.getByText(text, { exact: true }).first().click();
+const label = (l) => async (page) => page.getByLabel(l, { exact: true }).first().click();
+
+export const SHOTS = [
+  { name: '01-welcome', signedOut: true },
+  { name: '02-sign-in', signedOut: true, act: click('I already have an account') },
+  { name: '03-sign-up', signedOut: true, act: click('Get started') },
+  { name: '10-home', screen: null },
+  { name: '11-home-light', theme: 'light' },
+  { name: '12-services', screen: 'Services' },
+  {
+    name: '20-buy-airtime',
+    screen: 'Buy',
+    params: { category: 'airtime', service: 'mtn', beneficiary: '08031234567', amount: 100000 },
+  },
+  {
+    name: '21-buy-data',
+    screen: 'Buy',
+    params: { category: 'data', service: 'mtn-data', beneficiary: '08031234567' },
+    act: async (p) => {
+      await p.getByTestId('buy-variation').click();
+      await p.waitForTimeout(300);
+    },
+  },
+  {
+    name: '22-buy-electricity',
+    screen: 'Buy',
+    params: {
+      category: 'electricity-bill',
+      service: 'ikeja-electric',
+      beneficiary: '45071234567',
+      variation: 'prepaid',
+      amount: 500000,
+    },
+    act: async (p) => {
+      await p.getByTestId('buy-continue').click();
+      await p.waitForTimeout(500);
+    },
+  },
+  {
+    name: '23-pay-with-pin',
+    screen: 'Buy',
+    params: { category: 'airtime', service: 'mtn', beneficiary: '08031234567', amount: 100000 },
+    act: async (p) => {
+      await p.getByTestId('buy-continue').click();
+      await p.waitForTimeout(400);
+      await p.getByTestId('pin-key-2').click();
+      await p.getByTestId('pin-key-5').click();
+    },
+  },
+  {
+    name: '24-receipt-electricity',
+    screen: 'Transaction',
+    params: { reference: 'NE-7Q2M4K', fresh: true },
+  },
+  { name: '25-receipt-pending', screen: 'Transaction', params: { reference: 'NE-9C3T6W' } },
+  { name: '26-gas-coming-soon', screen: 'ComingSoon', params: { slug: 'gas' } },
+  { name: '30-wallet', screen: 'Wallet' },
+  {
+    name: '31-wallet-fund-card',
+    screen: 'Wallet',
+    act: async (p) => {
+      await p.getByTestId('fund-amount').fill('5000');
+      await p.waitForTimeout(500);
+      await p.mouse.wheel(0, 500);
+    },
+  },
+  { name: '32-wallet-funded', screen: 'FundingResult', params: { reference: 'WF-1' } },
+  { name: '33-transactions', screen: 'Tabs', params: { screen: 'Transactions' } },
+  { name: '34-notifications', screen: 'Notifications' },
+  { name: '40-support', screen: 'Tabs', params: { screen: 'Support' } },
+  { name: '41-new-ticket', screen: 'NewTicket', params: { transactionReference: 'NE-9C3T6W' } },
+  { name: '42-ticket', screen: 'Ticket', params: { reference: 'TK-3081' } },
+  { name: '50-settings', screen: 'Tabs', params: { screen: 'Settings' } },
+  { name: '51-profile', screen: 'Profile' },
+  { name: '52-security', screen: 'Security' },
+  { name: '53-pin', screen: 'PinSetup', state: { user: { hasPin: false } } },
+  { name: '54-kyc', screen: 'Kyc' },
+  { name: '55-saved-numbers', screen: 'Beneficiaries' },
+  { name: '56-auto-top-ups', screen: 'Scheduled' },
+  { name: '57-refer', screen: 'Referrals' },
+];
+export { click, label };

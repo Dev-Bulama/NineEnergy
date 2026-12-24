@@ -1,4 +1,9 @@
-import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
+import {
+  NavigationContainer,
+  DarkTheme,
+  DefaultTheme,
+  createNavigationContainerRef,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
@@ -40,6 +45,8 @@ import Scheduled from '../screens/settings/Scheduled';
 import Referrals from '../screens/settings/Referrals';
 
 const Stack = createNativeStackNavigator();
+/** For navigating from outside a screen: push taps, deep links, the preview harness. */
+export const navigationRef = createNavigationContainerRef();
 const Tab = createBottomTabNavigator();
 
 function Tabs() {
@@ -106,7 +113,7 @@ export default function Navigation() {
     headerTitle: '',
   };
   return (
-    <NavigationContainer theme={theme}>
+    <NavigationContainer ref={navigationRef} theme={theme}>
       <Stack.Navigator screenOptions={header}>
         {status !== 'signedIn' ? (
           <>

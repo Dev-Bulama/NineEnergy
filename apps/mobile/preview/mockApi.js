@@ -1,0 +1,542 @@
+/**
+ * Demo responses for the screenshot preview. Nothing here reaches a server; the numbers are
+ * made up and only ever appear in docs/screenshots.
+ */
+const phoneFields = [
+  {
+    key: 'beneficiary',
+    label: 'Phone number',
+    type: 'phone',
+    required: true,
+    placeholder: '0803 123 4567',
+  },
+  { key: 'amount', label: 'Amount', type: 'amount', required: true },
+];
+const net = (code, shortName, extra = {}) => ({
+  code,
+  shortName,
+  name: `${shortName} Airtime`,
+  verify: 'none',
+  minAmount: 5000,
+  variations: [],
+  fields: phoneFields,
+  ...extra,
+});
+const dataPlans = [
+  { code: '1gb', name: '1GB – 1 day', fixedPrice: true, price: 35000 },
+  { code: '2gb', name: '2GB – 7 days', fixedPrice: true, price: 75000 },
+  { code: '5gb', name: '5GB – 30 days', fixedPrice: true, price: 250000 },
+  { code: '10gb', name: '10GB – 30 days', fixedPrice: true, price: 450000 },
+];
+const dataFields = [
+  { key: 'beneficiary', label: 'Phone number', type: 'phone', required: true },
+  { key: 'variation', label: 'Data plan', type: 'variation', required: true },
+];
+export const CATALOGUE = {
+  categories: [
+    {
+      slug: 'airtime',
+      name: 'Airtime',
+      icon: 'smartphone',
+      services: [
+        net('mtn', 'MTN'),
+        net('airtel', 'Airtel'),
+        net('glo', 'Glo'),
+        net('etisalat', '9mobile'),
+      ],
+    },
+    {
+      slug: 'data',
+      name: 'Data',
+      icon: 'wifi',
+      services: ['mtn', 'airtel', 'glo', 'etisalat'].map((c, i) => ({
+        code: `${c}-data`,
+        shortName: ['MTN', 'Airtel', 'Glo', '9mobile'][i],
+        name: 'Data',
+        verify: 'none',
+        minAmount: 0,
+        variations: dataPlans,
+        fields: dataFields,
+      })),
+    },
+    {
+      slug: 'electricity-bill',
+      name: 'Electricity',
+      icon: 'zap',
+      services: ['Ikeja Electric', 'Eko Electric', 'Abuja Electric', 'Kano Electric'].map((n) => ({
+        code: n.toLowerCase().replace(' ', '-'),
+        shortName: n,
+        name: n,
+        verify: 'meter',
+        minAmount: 100000,
+        variations: [
+          { code: 'prepaid', name: 'Prepaid', fixedPrice: false, price: null },
+          { code: 'postpaid', name: 'Postpaid', fixedPrice: false, price: null },
+        ],
+        fields: [
+          { key: 'beneficiary', label: 'Meter number', type: 'meter', required: true },
+          { key: 'variation', label: 'Meter type', type: 'variation', required: true },
+          { key: 'amount', label: 'Amount', type: 'amount', required: true },
+        ],
+      })),
+    },
+    {
+      slug: 'tv-subscription',
+      name: 'TV',
+      icon: 'tv',
+      services: [
+        ['dstv', 'DStv'],
+        ['gotv', 'GOtv'],
+        ['startimes', 'StarTimes'],
+      ].map(([code, shortName]) => ({
+        code,
+        shortName,
+        name: shortName,
+        verify: 'smartcard',
+        minAmount: 0,
+        variations: [
+          { code: 'compact', name: 'Compact', fixedPrice: true, price: 1570000 },
+          { code: 'premium', name: 'Premium', fixedPrice: true, price: 3700000 },
+        ],
+        fields: [
+          {
+            key: 'beneficiary',
+            label: 'Smartcard / IUC number',
+            type: 'smartcard',
+            required: true,
+          },
+          { key: 'variation', label: 'Bouquet', type: 'variation', required: true },
+        ],
+      })),
+    },
+    {
+      slug: 'education',
+      name: 'Education',
+      icon: 'graduation-cap',
+      services: [
+        {
+          code: 'waec',
+          shortName: 'WAEC',
+          name: 'WAEC result checker',
+          verify: 'none',
+          minAmount: 0,
+          variations: [
+            { code: 'pin', name: 'Result checker PIN', fixedPrice: true, price: 400000 },
+          ],
+          fields: [
+            { key: 'variation', label: 'Product', type: 'variation', required: true },
+            { key: 'quantity', label: 'Quantity', type: 'quantity', required: true },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
+const svc = (code) => {
+  for (const c of CATALOGUE.categories) {
+    const s = c.services.find((x) => x.code === code);
+    if (s) return { code: s.code, shortName: s.shortName, name: s.name, category: c.slug };
+  }
+  return null;
+};
+const tx = (reference, code, amount, status, min, extra = {}) => ({
+  reference,
+  service: svc(code),
+  beneficiary: '08031234567',
+  amount,
+  fee: 0,
+  discount: 0,
+  promoDiscount: 0,
+  cashback: 0,
+  total: amount,
+  status,
+  createdAt: ago(min),
+  ...extra,
+});
+export const TXS = [
+  tx('NE-7Q2M4K', 'ikeja-electric', 500000, 'successful', 25, {
+    beneficiary: '45071234567',
+    variation: 'Prepaid',
+    customerName: 'ADA OBI',
+    customerAddress: '12 Allen Avenue, Ikeja',
+    units: '41.3 kWh',
+    secrets: { token: '41930512778602943187' },
+  }),
+  tx('NE-5H8D2P', 'mtn', 100000, 'successful', 180),
+  tx('NE-9C3T6W', 'dstv', 1570000, 'pending', 600, {
+    beneficiary: '7032145698',
+    variation: 'Compact',
+  }),
+  tx('NE-2B7N1X', 'airtel-data', 250000, 'successful', 1500, { variation: '5GB – 30 days' }),
+  tx('NE-4F6R8Z', 'glo', 50000, 'failed', 3000, {
+    message: 'The network did not respond. Your wallet was refunded.',
+  }),
+];
+
+const USER = {
+  id: 'u1',
+  customerId: 'NE-104857',
+  firstName: 'Ada',
+  lastName: 'Obi',
+  email: 'ada.obi@example.com',
+  phone: '+2348031234567',
+  needsVerification: false,
+  verificationRequired: { email: true, phone: true },
+  twoFactorMethod: null,
+  hasPin: true,
+  referralCode: 'ADA4821',
+  kycTier: 1,
+  pricingTier: 'customer',
+  avatarUrl: null,
+  deletionRequestedAt: null,
+  status: 'active',
+};
+
+export function routes(state) {
+  const user = { ...USER, ...state.user };
+  return {
+    'GET /bootstrap': {
+      maintenance: false,
+      minAppVersion: { ios: '1.0.0', android: '1.0.0' },
+      features: {},
+      chat: { url: 'https://chat.example/widget' },
+      site: { contact: { phone: '0700 000 0009', email: 'help@thenineenergy.com' } },
+      ...state.boot,
+    },
+    'GET /auth/me': { user },
+    'GET /dashboard': { balance: 1_254_000, unread: 3, recent: TXS.slice(0, 4) },
+    'GET /catalogue': CATALOGUE,
+    'GET /beneficiaries': {
+      items: [
+        {
+          id: 1,
+          beneficiary: '08031234567',
+          nickname: 'My line',
+          service: 'mtn',
+          category: 'airtime',
+          serviceName: 'MTN',
+          variation: null,
+        },
+        {
+          id: 2,
+          beneficiary: '08129876543',
+          nickname: 'Mum',
+          service: 'airtel',
+          category: 'airtime',
+          serviceName: 'Airtel',
+          variation: null,
+        },
+        {
+          id: 3,
+          beneficiary: '45071234567',
+          nickname: 'Home meter',
+          service: 'ikeja-electric',
+          category: 'electricity-bill',
+          serviceName: 'Ikeja Electric',
+          variation: 'prepaid',
+        },
+        {
+          id: 4,
+          beneficiary: '7032145698',
+          nickname: null,
+          service: 'dstv',
+          category: 'tv-subscription',
+          serviceName: 'DStv',
+          variation: 'compact',
+        },
+      ],
+    },
+    'POST /purchases/quote': (b) => ({
+      quote: { amount: b.amount || 1570000, fee: 0, discount: 0, total: b.amount || 1570000 },
+      balance: 1_254_000,
+    }),
+    'POST /purchases/verify': {
+      verification: {
+        ok: true,
+        customerName: 'ADA OBI',
+        address: '12 Allen Avenue, Ikeja',
+        minimumAmount: 100000,
+      },
+    },
+    'GET /transactions': { items: TXS, total: TXS.length, page: 1, pageSize: 20 },
+    'GET /transactions/:ref': (_b, ref) => ({
+      transaction: TXS.find((t) => t.reference === ref) || TXS[0],
+    }),
+    'GET /wallet': {
+      balance: 1_254_000,
+      status: 'active',
+      currency: 'NGN',
+      virtualAccountsEnabled: true,
+      virtualAccount: {
+        accountNumber: '9012345678',
+        accountName: 'The Nine Energy – Ada Obi',
+        bankName: 'Wema Bank',
+      },
+      funding: { bearer: 'customer', limits: { minFunding: 10000, maxFunding: 100_000_000 } },
+    },
+    'GET /wallet/quote': (_b, _r, qs) => {
+      const a = Number(qs.get('amount'));
+      const fee = Math.round(a * 0.015);
+      return { amount: a, fee, gross: a + fee, bearer: 'customer' };
+    },
+    'GET /wallet/history': {
+      items: [
+        {
+          id: 1,
+          type: 'funding',
+          label: 'Wallet funding',
+          description: 'Bank transfer from ADA OBI',
+          amount: 1_000_000,
+          direction: 'credit',
+          balanceAfter: 1_254_000,
+          createdAt: ago(20),
+        },
+        {
+          id: 2,
+          type: 'purchase',
+          label: 'Purchase',
+          description: 'Ikeja Electric · 45071234567',
+          amount: -500_000,
+          direction: 'debit',
+          balanceAfter: 254_000,
+          createdAt: ago(25),
+        },
+        {
+          id: 3,
+          type: 'bonus',
+          label: 'Bonus',
+          description: 'Referral bonus',
+          amount: 50_000,
+          direction: 'credit',
+          balanceAfter: 754_000,
+          createdAt: ago(900),
+        },
+      ],
+      total: 3,
+      page: 1,
+      pageSize: 20,
+    },
+    'POST /wallet/fundings/:ref/verify': {
+      funding: { reference: 'WF-1', status: 'successful', amount: 500_000 },
+      balance: 1_754_000,
+    },
+    'GET /notifications': {
+      unread: 3,
+      nextBefore: null,
+      items: [
+        {
+          id: 3,
+          category: 'transaction',
+          title: 'Electricity token ready',
+          body: 'Your Ikeja Electric token for ₦5,000 is ready.',
+          link: '/app/transactions/NE-7Q2M4K',
+          readAt: null,
+          createdAt: ago(25),
+        },
+        {
+          id: 2,
+          category: 'wallet',
+          title: 'Wallet funded',
+          body: '₦10,000 was added to your wallet by bank transfer.',
+          link: '/app/wallet',
+          readAt: null,
+          createdAt: ago(20),
+        },
+        {
+          id: 1,
+          category: 'promotions',
+          title: 'Weekend data deal',
+          body: 'Get 10% cashback on data this weekend.',
+          link: '/app/services',
+          readAt: null,
+          createdAt: ago(800),
+        },
+        {
+          id: 0,
+          category: 'security',
+          title: 'New sign-in',
+          body: 'Your account was used to sign in on an Android phone.',
+          link: '/app/settings/security',
+          readAt: ago(2000),
+          createdAt: ago(2100),
+        },
+      ],
+    },
+    'GET /support/tickets': {
+      items: [
+        {
+          reference: 'TK-3081',
+          subject: 'DStv not renewed yet',
+          category: 'transaction',
+          status: 'awaiting_customer',
+          lastMessageAt: ago(40),
+          createdAt: ago(400),
+        },
+        {
+          reference: 'TK-2950',
+          subject: 'Change my phone number',
+          category: 'account',
+          status: 'closed',
+          lastMessageAt: ago(9000),
+          createdAt: ago(9500),
+        },
+      ],
+    },
+    'GET /support/tickets/:ref': {
+      ticket: {
+        reference: 'TK-3081',
+        subject: 'DStv not renewed yet',
+        category: 'transaction',
+        status: 'awaiting_customer',
+        transactionReference: 'NE-9C3T6W',
+        messages: [
+          {
+            id: 1,
+            fromStaff: false,
+            author: 'Ada',
+            body: 'I paid for DStv Compact this morning but it still shows pending.',
+            attachments: [],
+            createdAt: ago(400),
+          },
+          {
+            id: 2,
+            fromStaff: true,
+            author: 'Support team',
+            body: 'Thanks Ada. DStv confirmed the payment, your decoder will refresh within 15 minutes. Please leave it on channel 100.',
+            attachments: [],
+            createdAt: ago(40),
+          },
+        ],
+      },
+    },
+    'GET /profile': {
+      user,
+      profile: { address: '12 Allen Avenue', city: 'Ikeja', state: 'Lagos' },
+    },
+    'GET /account/sessions': {
+      sessions: [
+        { id: 's1', device: 'Android phone', current: true, lastActiveAt: ago(1) },
+        { id: 's2', device: 'Chrome on Windows', current: false, lastActiveAt: ago(300) },
+        { id: 's3', device: 'iPhone', current: false, lastActiveAt: ago(4000) },
+      ],
+    },
+    'GET /kyc': {
+      tier: user.kycTier,
+      tiers: [
+        {
+          tier: 1,
+          label: 'Tier 1',
+          requirement: 'Verified email and phone',
+          dailyLimit: 5_000_000,
+          maxBalance: 30_000_000,
+        },
+        {
+          tier: 2,
+          label: 'Tier 2',
+          requirement: 'BVN or NIN',
+          dailyLimit: 20_000_000,
+          maxBalance: 50_000_000,
+        },
+        {
+          tier: 3,
+          label: 'Tier 3',
+          requirement: 'Address and a photo ID',
+          dailyLimit: 500_000_000,
+          maxBalance: null,
+        },
+      ],
+      tier2: null,
+      tier3: null,
+    },
+    'GET /scheduled-purchases': {
+      items: [
+        {
+          id: 1,
+          label: 'Mum’s airtime',
+          service: { name: 'Airtel Airtime' },
+          beneficiary: '08129876543',
+          amount: 200_000,
+          frequency: 'weekly',
+          dayOfWeek: 1,
+          timeOfDay: '09:00',
+          status: 'active',
+          nextRunAt: new Date(Date.now() + 3 * 864e5).toISOString(),
+        },
+        {
+          id: 2,
+          label: null,
+          service: { name: 'DStv' },
+          variationName: 'Compact',
+          beneficiary: '7032145698',
+          amount: 1_570_000,
+          frequency: 'monthly',
+          dayOfMonth: 25,
+          timeOfDay: '08:00',
+          status: 'paused',
+          nextRunAt: null,
+        },
+      ],
+    },
+    'GET /referrals': {
+      code: 'ADA4821',
+      joined: 4,
+      rewarded: 2,
+      earned: 100_000,
+      program: { enabled: true, minAmount: 100_000, referrerBonus: 50_000, refereeBonus: 20_000 },
+      history: [
+        { name: 'Tunde B.', amount: 50_000, status: 'credited', at: ago(900) },
+        { name: 'Ngozi E.', amount: 50_000, status: 'credited', at: ago(5000) },
+        { name: 'Musa K.', amount: 0, status: 'pending', at: ago(8000) },
+      ],
+    },
+    'GET /waitlist/me': { items: [] },
+    'GET /content/placements': state.placements || {
+      version: 1,
+      popups: [],
+      hero: {},
+      inline: {},
+      marquee: [],
+      announcements: [],
+    },
+    ...state.routes,
+  };
+}
+
+/** Install a fetch that answers from `routes(state)`. Patterns use `:ref` for one path segment. */
+export function installMockFetch(state) {
+  window.fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    const path = u.pathname.replace(/^\/api\/v1/, '');
+    const method = init.method || 'GET';
+    const table = routes(state);
+    let handler = table[`${method} ${path}`];
+    let param;
+    if (handler === undefined) {
+      for (const [k, v] of Object.entries(table)) {
+        const [m, p] = k.split(' ');
+        if (m !== method || !p.includes(':')) continue;
+        const re = new RegExp(`^${p.replace(/:[a-z]+/g, '([^/]+)')}$`);
+        const hit = path.match(re);
+        if (hit) {
+          handler = v;
+          param = decodeURIComponent(hit[1]);
+          break;
+        }
+      }
+    }
+    await new Promise((r) => setTimeout(r, 30));
+    if (handler === undefined)
+      return new Response(
+        JSON.stringify({ error: { code: 'NOT_FOUND', message: `${method} ${path}` } }),
+        { status: 404 },
+      );
+    const body = init.body ? JSON.parse(init.body) : {};
+    const out = typeof handler === 'function' ? handler(body, param, u.searchParams) : handler;
+    return new Response(JSON.stringify(out), {
+      status: method === 'POST' && path === '/support/tickets' ? 201 : 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+}

@@ -3,7 +3,7 @@ import { T } from './ui';
 import { RADIUS, SPACE, useTheme } from '../theme';
 
 /** One-choice chips (amounts, networks). items: [{ value, label }] */
-export default function Chips({ items, value, onChange, label, scroll = false }) {
+export default function Chips({ items, value, onChange, label, scroll = false, style }) {
   const { colors } = useTheme();
   const chips = items.map((it) => {
     const on = it.value === value;
@@ -31,6 +31,7 @@ export default function Chips({ items, value, onChange, label, scroll = false })
   return scroll ? (
     <ScrollView
       horizontal
+      style={style}
       showsHorizontalScrollIndicator={false}
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
@@ -41,6 +42,7 @@ export default function Chips({ items, value, onChange, label, scroll = false })
   ) : (
     <ScrollView
       scrollEnabled={false}
+      style={style}
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
       contentContainerStyle={[styles.row, { flexWrap: 'wrap' }]}

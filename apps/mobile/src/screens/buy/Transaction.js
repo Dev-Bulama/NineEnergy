@@ -156,14 +156,21 @@ export default function Transaction({ route, navigation }) {
           >
             YOUR ELECTRICITY TOKEN
           </T>
-          <T
-            selectable
+          <View
             testID="receipt-token"
-            style={styles.tokenText}
+            accessible
             accessibilityLabel={`Token ${String(token).split('').join(' ')}`}
+            style={styles.tokenGroups}
           >
-            {formatToken(token)}
-          </T>
+            {/* Wraps between groups of digits, never inside one, so the token is never cut off. */}
+            {formatToken(token)
+              .split('-')
+              .map((g, i, all) => (
+                <T key={`${i}-${g}`} selectable style={styles.tokenText}>
+                  {i < all.length - 1 ? `${g}-` : g}
+                </T>
+              ))}
+          </View>
           {t.units && (
             <T variant="muted">{/[a-z]/i.test(String(t.units)) ? t.units : `${t.units} units`}</T>
           )}
@@ -245,9 +252,14 @@ const styles = StyleSheet.create({
   tokenText: {
     fontSize: 24,
     fontWeight: '800',
-    letterSpacing: 1.5,
+    letterSpacing: 1,
+    fontVariant: ['tabular-nums'],
+  },
+  tokenGroups: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     marginVertical: SPACE(2),
-    textAlign: 'center',
   },
   row: {
     flexDirection: 'row',

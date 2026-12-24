@@ -17,6 +17,7 @@ export default [
       'apps/mobile/android/**',
       'apps/mobile/ios/**',
       'apps/mobile/vendor/**',
+      'apps/mobile/preview/.dist/**',
     ],
   },
   js.configs.recommended,
@@ -70,6 +71,12 @@ export default [
   {
     files: ['apps/mobile/__tests__/**'],
     languageOptions: { globals: { ...globals.jest } },
+  },
+  {
+    // Browser preview used for screenshots; shoot.mjs runs in Node and logs progress.
+    files: ['apps/mobile/preview/**'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+    rules: { 'no-console': 'off' },
   },
   {
     files: ['tests/e2e/**', 'scripts/**'],
