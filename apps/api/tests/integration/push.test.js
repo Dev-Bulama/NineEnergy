@@ -50,7 +50,12 @@ describe('push notifications', () => {
       link: '/app/transactions/NE-1',
       platform: 'android',
     });
-    const log = await db('message_log').where({ channel: 'push' }).orderBy('id', 'desc').first();
+    // The log row is written in the background: wait for it.
+    let log;
+    for (let i = 0; i < 40 && !log; i++) {
+      log = await db('message_log').where({ channel: 'push' }).orderBy('id', 'desc').first();
+      if (!log) await new Promise((r) => setTimeout(r, 50));
+    }
     expect(log.status).toBe('captured');
     expect(log.recipient).not.toContain(TOKEN); // only the platform and the token's last characters
   });
