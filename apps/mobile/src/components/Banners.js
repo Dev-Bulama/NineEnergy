@@ -218,6 +218,7 @@ export function HeroSlider() {
   return (
     <View style={{ marginTop: SPACE(5) }} testID="hero-slider">
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         ref={ref}
         horizontal
         pagingEnabled={false}

@@ -14,12 +14,22 @@ appId: com.thenineenergy.app
     text: 'MTN.*'
     optional: true
 - takeScreenshot: maestro-41-receipt-from-list
-- back
+# Only step back if a receipt opened; a back on the tab itself would leave the app.
+- runFlow:
+    when:
+      visible:
+        id: 'receipt-status'
+    commands:
+      - back
 - tapOn: 'Home'
 - tapOn:
     id: 'wallet-card'
     optional: true
-- back
+- runFlow:
+    when:
+      notVisible: 'Hello, Ada.*'
+    commands:
+      - back
 - tapOn: 'Settings'
 - tapOn: 'Profile'
 - takeScreenshot: maestro-42-profile

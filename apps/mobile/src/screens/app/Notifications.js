@@ -39,6 +39,7 @@ export default function Notifications({ navigation }) {
   };
   return (
     <FlatList
+      keyboardShouldPersistTaps="handled"
       style={{ backgroundColor: colors.bg }}
       contentContainerStyle={{ padding: SPACE(5), paddingBottom: SPACE(10) + insets.bottom }}
       data={items}
