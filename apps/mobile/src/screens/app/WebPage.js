@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Linking, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { useTheme } from '../../theme';
 
@@ -82,7 +83,12 @@ export default function WebPage({ route, navigation }) {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    // The page's own buttons (Pay, Cancel) often sit at the bottom: keep them above the
+    // system navigation bar.
+    <SafeAreaView
+      edges={['bottom', 'left', 'right']}
+      style={{ flex: 1, backgroundColor: colors.bg }}
+    >
       <WebView
         source={{ uri: url }}
         onShouldStartLoadWithRequest={intercept}
@@ -110,6 +116,6 @@ export default function WebPage({ route, navigation }) {
           <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Loading" />
         </View>
       )}
-    </View>
+    </SafeAreaView>
   );
 }

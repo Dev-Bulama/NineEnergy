@@ -227,6 +227,10 @@ export function Screen({
 }) {
   const { colors } = useTheme();
   const kb = useKeyboardInset();
+  // Always keep clear of the system navigation bar at the bottom: the app draws edge to
+  // edge, so with three-button navigation the last button would sit under it. The safe
+  // area view only pads by the part that actually overlaps (0 above a tab bar).
+  const safeEdges = edges.includes('bottom') ? edges : [...edges, 'bottom'];
   const body = scroll ? (
     <ScrollView
       keyboardShouldPersistTaps="handled"
@@ -248,7 +252,7 @@ export function Screen({
     <View style={[{ flex: 1, padding: SPACE(5) }, contentStyle]}>{children}</View>
   );
   return (
-    <SafeAreaView edges={edges} style={[{ flex: 1, backgroundColor: colors.bg }, style]}>
+    <SafeAreaView edges={safeEdges} style={[{ flex: 1, backgroundColor: colors.bg }, style]}>
       <View
         ref={kb.ref}
         collapsable={false}

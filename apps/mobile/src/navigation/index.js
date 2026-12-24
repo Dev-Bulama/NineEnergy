@@ -1,5 +1,6 @@
 import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
 import { useEffect } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { navigationRef } from './ref';
 import { listenForLinks, setLinkTarget } from '../lib/openLink';
 import { createChannels, registerToken, startPush } from '../push';
@@ -49,6 +50,9 @@ const Tab = createBottomTabNavigator();
 
 function Tabs() {
   const { colors } = useTheme();
+  // A fixed height stops the tab bar adding room for the system navigation bar itself, so
+  // add it here: otherwise the gesture bar or the three buttons sit on top of the labels.
+  const bottom = useSafeAreaInsets().bottom;
   return (
     <Tab.Navigator
       screenOptions={{
@@ -58,8 +62,9 @@ function Tabs() {
         tabBarStyle: {
           backgroundColor: colors.surface1,
           borderTopColor: colors.border,
-          height: 64,
+          height: 64 + bottom,
           paddingTop: 6,
+          paddingBottom: bottom,
         },
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600', marginBottom: 6 },
       }}

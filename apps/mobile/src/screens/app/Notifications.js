@@ -7,8 +7,11 @@ import { shortDate } from '../../lib/format';
 import { useSubmit } from '../../lib/useSubmit';
 import { SPACE, useTheme } from '../../theme';
 import { openWebsite } from '../../lib/website';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function Notifications({ navigation }) {
+  // Last items scroll clear of the system navigation bar (the app draws edge to edge).
+  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const qc = useQueryClient();
   const q = useInfiniteQuery({
@@ -37,7 +40,7 @@ export default function Notifications({ navigation }) {
   return (
     <FlatList
       style={{ backgroundColor: colors.bg }}
-      contentContainerStyle={{ padding: SPACE(5), paddingBottom: SPACE(10) }}
+      contentContainerStyle={{ padding: SPACE(5), paddingBottom: SPACE(10) + insets.bottom }}
       data={items}
       keyExtractor={(n) => String(n.id)}
       refreshing={q.isRefetching && !q.isFetchingNextPage}
