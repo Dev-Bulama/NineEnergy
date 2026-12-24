@@ -639,7 +639,9 @@ describe('support tickets', () => {
     const view = (await u.c.get(`${A}/support/tickets/${ticket.reference}`)).body.ticket;
     expect(view.status).toBe('awaiting_customer');
     expect(view.messages[1]).toMatchObject({ fromStaff: true, author: 'Support team' });
-    expect((await u.c.get(`${A}/notifications`)).body.items[0]).toMatchObject({
+    // Other notifications about the ticket are written in the background, so don't rely on order.
+    const notes = (await u.c.get(`${A}/notifications`)).body.items;
+    expect(notes.find((n) => n.type === 'ticket_reply')).toMatchObject({
       type: 'ticket_reply',
       link: `/app/support/${ticket.reference}`,
     });
