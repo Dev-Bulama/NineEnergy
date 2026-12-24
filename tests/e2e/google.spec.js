@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import crypto from 'node:crypto';
 import { db, createCustomer } from './helpers/db.js';
+import { codeFor } from './helpers/outbox.js';
 import { signGoogleToken, TEST_GOOGLE_CLIENT_ID } from '../../apps/api/tests/mocks/google.js';
 
 /**
@@ -42,7 +43,10 @@ test.afterAll(async () => {
   else await db('settings').where({ key: 'auth.google' }).del();
 });
 
-test('a new customer signs up with Google and only adds a phone number', async ({ page }) => {
+test('a new customer signs up with Google and only adds a phone number', async ({
+  page,
+  request,
+}) => {
   const email = `g-${crypto.randomBytes(4).toString('hex')}@gmail.test`;
   await fakeGoogle(
     page,
@@ -53,11 +57,20 @@ test('a new customer signs up with Google and only adds a phone number', async (
   const dialog = page.getByRole('dialog', { name: 'Finish signing up' });
   await expect(dialog.getByText(email)).toBeVisible();
   await expect(dialog.getByLabel('First name')).toHaveValue('Ngozi');
-  await dialog
-    .getByRole('textbox', { name: /^Phone number/ })
-    .fill(`080${crypto.randomInt(10_000_000, 99_999_999)}`);
+  const phone = `080${crypto.randomInt(10_000_000, 99_999_999)}`;
+  await dialog.getByRole('textbox', { name: /^Phone number/ }).fill(phone);
   await dialog.getByRole('checkbox').check();
   await dialog.getByRole('button', { name: 'Create account' }).click();
+  // Google vouches for the email only. When the site requires a verified phone (auth.spec
+  // turns that on for the whole run), the phone step comes first; the email step never does.
+  const setting = await db('settings').where({ key: 'auth.requirePhoneVerification' }).first();
+  if (String(setting?.value) === 'true') {
+    await expect(page).toHaveURL(/\/verify/);
+    await page
+      .getByLabel('SMS code')
+      .fill(await codeFor(request, `+234${phone.slice(1)}`, 'verify_phone'));
+    await page.getByRole('button', { name: 'Verify phone' }).click();
+  }
   await expect(page.getByRole('heading', { name: 'Welcome, Ngozi' })).toBeVisible();
 });
 
