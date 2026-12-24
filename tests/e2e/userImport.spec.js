@@ -75,8 +75,11 @@ test('admin imports the old app’s customers; one confirms and is signed in', a
       fullPage: true,
     });
   await p.getByRole('button', { name: 'Confirm and continue' }).click();
-  await expect(p).toHaveURL(/\/app/);
-  await expect(p.getByText(/Amina/).filter({ visible: true }).first()).toBeVisible();
+  // Signed in: the dashboard, or first "verify your phone" when the site requires it.
+  await expect(p).toHaveURL(/\/(app|verify)/);
+  if (p.url().includes('/verify'))
+    await expect(p.getByRole('heading', { name: /verify/i }).first()).toBeVisible();
+  else await expect(p.getByText(/Amina/).filter({ visible: true }).first()).toBeVisible();
   await ctx.close();
 
   await page.reload();
