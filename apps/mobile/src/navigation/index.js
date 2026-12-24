@@ -24,11 +24,23 @@ import Services from '../screens/buy/Services';
 import Buy from '../screens/buy/Buy';
 import Transaction from '../screens/buy/Transaction';
 import ComingSoon from '../screens/buy/ComingSoon';
+import Transactions from '../screens/app/Transactions';
+import Notifications from '../screens/app/Notifications';
+import WebPage from '../screens/app/WebPage';
+import Wallet from '../screens/wallet/Wallet';
+import FundingResult from '../screens/wallet/FundingResult';
+import Support from '../screens/support/Support';
+import NewTicket from '../screens/support/NewTicket';
+import Ticket from '../screens/support/Ticket';
+import Profile from '../screens/settings/Profile';
+import Security from '../screens/settings/Security';
+import Kyc from '../screens/settings/Kyc';
+import Beneficiaries from '../screens/settings/Beneficiaries';
+import Scheduled from '../screens/settings/Scheduled';
+import Referrals from '../screens/settings/Referrals';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
-
-const pending = (title, webPath) => ({ component: Pending, initialParams: { title, webPath } });
 
 function Tabs() {
   const { colors } = useTheme();
@@ -54,19 +66,13 @@ function Tabs() {
       />
       <Tab.Screen
         name="Transactions"
-        {...pending('Transactions', '/app/transactions')}
-        options={{
-          tabBarIcon: ({ color }) => <BarChart3 color={color} size={24} />,
-          headerShown: true,
-        }}
+        component={Transactions}
+        options={{ tabBarIcon: ({ color }) => <BarChart3 color={color} size={24} /> }}
       />
       <Tab.Screen
         name="Support"
-        {...pending('Support', '/app/support')}
-        options={{
-          tabBarIcon: ({ color }) => <Headphones color={color} size={24} />,
-          headerShown: true,
-        }}
+        component={Support}
+        options={{ tabBarIcon: ({ color }) => <Headphones color={color} size={24} /> }}
       />
       <Tab.Screen
         name="Settings"
@@ -119,11 +125,26 @@ export default function Navigation() {
             <Stack.Screen name="Services" component={Services} />
             <Stack.Screen name="ComingSoon" component={ComingSoon} />
             <Stack.Screen name="PinSetup" component={PinSetup} />
-            <Stack.Screen name="Wallet" {...pending('Fund wallet', '/app/wallet')} />
+            <Stack.Screen name="Wallet" component={Wallet} />
             <Stack.Screen
-              name="Notifications"
-              {...pending('Notifications', '/app/notifications')}
+              name="FundingResult"
+              component={FundingResult}
+              options={{ headerBackVisible: false, gestureEnabled: false }}
             />
+            <Stack.Screen name="Notifications" component={Notifications} />
+            <Stack.Screen
+              name="WebPage"
+              component={WebPage}
+              options={({ route }) => ({ headerTitle: route.params?.title || '' })}
+            />
+            <Stack.Screen name="NewTicket" component={NewTicket} />
+            <Stack.Screen name="Ticket" component={Ticket} />
+            <Stack.Screen name="Profile" component={Profile} />
+            <Stack.Screen name="Security" component={Security} />
+            <Stack.Screen name="Kyc" component={Kyc} />
+            <Stack.Screen name="Beneficiaries" component={Beneficiaries} />
+            <Stack.Screen name="Scheduled" component={Scheduled} />
+            <Stack.Screen name="Referrals" component={Referrals} />
             <Stack.Screen name="Transaction" component={Transaction} />
             <Stack.Screen name="Pending" component={Pending} />
           </>

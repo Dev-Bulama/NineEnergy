@@ -13,12 +13,14 @@ import { APP_VERSION } from '../../config';
 import { SPACE, useTheme } from '../../theme';
 
 const LINKS = [
-  { title: 'Profile', webPath: '/app/settings/profile' },
+  { title: 'Profile', screen: 'Profile' },
+  { title: 'Wallet', screen: 'Wallet' },
   { title: 'Transaction PIN', screen: 'PinSetup' },
-  { title: 'Security', webPath: '/app/settings/security' },
-  { title: 'Verification (KYC)', webPath: '/app/settings/kyc' },
-  { title: 'Beneficiaries', webPath: '/app/settings/beneficiaries' },
-  { title: 'Refer & earn', webPath: '/app/referrals' },
+  { title: 'Security', screen: 'Security' },
+  { title: 'Verification (KYC)', screen: 'Kyc' },
+  { title: 'Saved numbers', screen: 'Beneficiaries' },
+  { title: 'Auto top-ups', screen: 'Scheduled' },
+  { title: 'Refer & earn', screen: 'Referrals' },
 ];
 
 function Row({ title, onPress, icon: Icon, right, danger, selected, role = 'button' }) {

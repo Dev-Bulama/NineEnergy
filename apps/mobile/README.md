@@ -42,6 +42,16 @@ when `apps/mobile/node_modules` exists.
 | `src/navigation/`          | Sign-in stack, verify step, and the four bottom tabs                            |
 | `src/theme/`               | Dark and light palettes from the shared brand tokens                            |
 | `src/components/icons.js`  | Every icon the app uses (one import each, to keep the bundle small)             |
+| `src/screens/buy/`         | Services, the buy form, receipt and gas/oil waitlist                            |
+| `src/screens/wallet/`      | Wallet, card funding (checkout page in a WebView) and the result screen         |
+| `src/screens/support/`     | Chat (the admin's chat link in a WebView), tickets                              |
+| `src/screens/settings/`    | Profile and account deletion, security, KYC, saved numbers, auto top-ups        |
+| `src/lib/links.js`         | Website paths (notification links) to app screens                               |
+
+Card payments: the app opens the payment provider's checkout page. When it returns to the
+website's `/app/wallet/callback`, the app stops it and asks the API to verify the payment. The
+wallet is only credited by the server. Uploading KYC tier 3 documents, two-step verification
+setup and creating auto top-ups stay on the website for now.
 
 ## Build settings
 
