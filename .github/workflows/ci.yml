@@ -74,3 +74,23 @@ jobs:
           name: screenshots
           path: docs/screenshots/
           if-no-files-found: ignore
+
+  mobile:
+    # The React Native app (apps/mobile) has its own dependencies and lockfile.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci
+      - name: Tests (Jest + React Native Testing Library)
+        run: npm test -- --ci
+      - name: Release JavaScript bundle (Android + iOS)
+        run: npm run bundle:check
