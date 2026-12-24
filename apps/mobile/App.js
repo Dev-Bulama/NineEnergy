@@ -1,0 +1,49 @@
+import { useCallback, useEffect, useState } from 'react';
+import { StatusBar, useColorScheme } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ThemeProvider } from './src/theme';
+import { AuthProvider } from './src/auth/AuthProvider';
+import AppGate from './src/AppGate';
+import Navigation from './src/navigation';
+import { getPref, setPref } from './src/lib/prefs';
+
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30 * 1000,
+      // Don't retry what the server refused; do retry once after a dropped connection.
+      retry: (count, err) => count < 1 && (err?.status === 0 || err?.status >= 500),
+    },
+  },
+});
+
+export default function App({ client = queryClient }) {
+  const system = useColorScheme();
+  const [mode, setModeState] = useState(null);
+  useEffect(() => {
+    getPref('theme').then((m) => setModeState(m || 'dark'));
+  }, []);
+  const setMode = useCallback((m) => {
+    setModeState(m);
+    setPref('theme', m);
+  }, []);
+  const active = mode || (system === 'light' ? 'light' : 'dark');
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={client}>
+          <ThemeProvider mode={active} setMode={setMode}>
+            <StatusBar barStyle={active === 'dark' ? 'light-content' : 'dark-content'} />
+            <AppGate>
+              <AuthProvider>
+                <Navigation />
+              </AuthProvider>
+            </AppGate>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}

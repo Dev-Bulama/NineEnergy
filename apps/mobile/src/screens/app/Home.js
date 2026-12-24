@@ -1,0 +1,220 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
+import {
+  ArrowRight,
+  Bell,
+  Droplet,
+  Flame,
+  Globe,
+  LayoutGrid,
+  Phone,
+  Plus,
+  Tv,
+  Wallet,
+  Zap,
+} from '../../components/icons';
+import { Button, Callout, Logo, Screen, T } from '../../components/ui';
+import TransactionRow from '../../components/TransactionRow';
+import { api } from '../../api/client';
+import { useAuth } from '../../auth/AuthProvider';
+import { naira } from '../../lib/format';
+import { RADIUS, SPACE, useTheme } from '../../theme';
+
+const QUICK = [
+  { category: 'electricity', label: 'Buy\nElectricity', icon: Zap },
+  { category: 'data', label: 'Buy\nData', icon: Globe },
+  { category: 'airtime', label: 'Buy\nAirtime', icon: Phone },
+  { category: 'gas', label: 'Buy\nGas', icon: Flame },
+];
+const MORE = [
+  { category: 'oil', label: 'Buy\nOil', icon: Droplet },
+  { category: 'tv', label: 'TV\nSubscription', icon: Tv },
+  { screen: 'Services', label: 'And More\nServices', icon: LayoutGrid },
+];
+
+function Tile({ item, onPress }) {
+  const { colors } = useTheme();
+  const Icon = item.icon;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={item.label.replace('\n', ' ')}
+      style={({ pressed }) => [
+        styles.tile,
+        {
+          backgroundColor: pressed ? colors.surface3 : colors.surface1,
+          borderColor: colors.border,
+        },
+      ]}
+    >
+      <Icon size={30} color={colors.primary} />
+      <T variant="small" color={colors.text} style={styles.tileText}>
+        {item.label}
+      </T>
+    </Pressable>
+  );
+}
+
+function SectionTitle({ title, action, onAction }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.section}>
+      <View style={[styles.bar, { backgroundColor: colors.primary }]} />
+      <T variant="heading" style={{ flex: 1 }} accessibilityRole="header">
+        {title}
+      </T>
+      {action && (
+        <Pressable onPress={onAction} accessibilityRole="link" hitSlop={10} style={styles.row}>
+          <T color={colors.primaryInk} style={{ fontWeight: '600', marginRight: 4 }}>
+            {action}
+          </T>
+          <ArrowRight size={18} color={colors.primaryInk} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+export default function Home({ navigation }) {
+  const { colors } = useTheme();
+  const { user } = useAuth();
+  const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api('/dashboard') });
+  const d = q.data;
+  const buy = (item) =>
+    item.screen
+      ? navigation.navigate(item.screen)
+      : navigation.navigate('Buy', { category: item.category });
+
+  return (
+    <Screen refreshing={q.isRefetching} onRefresh={q.refetch}>
+      <View style={[styles.row, { justifyContent: 'space-between' }]}>
+        <Logo size={46} />
+        <Pressable
+          onPress={() => navigation.navigate('Notifications')}
+          accessibilityRole="button"
+          accessibilityLabel={d?.unread ? `Notifications, ${d.unread} unread` : 'Notifications'}
+          hitSlop={10}
+        >
+          <Bell size={28} color={colors.text} />
+          {d?.unread > 0 && (
+            <View style={[styles.dot, { backgroundColor: colors.flame }]}>
+              <T variant="small" color="#FFFFFF" style={{ fontWeight: '700', fontSize: 11 }}>
+                {d.unread > 9 ? '9+' : d.unread}
+              </T>
+            </View>
+          )}
+        </Pressable>
+      </View>
+
+      <View
+        style={[styles.wallet, { backgroundColor: colors.surface1, borderColor: colors.primary }]}
+        testID="wallet-card"
+      >
+        <View style={styles.row}>
+          <View style={[styles.walletIcon, { borderColor: colors.borderStrong }]}>
+            <Wallet size={30} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1, marginLeft: SPACE(3) }}>
+            <T variant="heading" numberOfLines={1}>
+              {`Hello, ${user?.firstName || 'there'} 👋`}
+            </T>
+            <T variant="small">Powering your world, anytime!</T>
+          </View>
+        </View>
+        <T variant="muted" style={{ marginTop: SPACE(4) }}>
+          Wallet balance
+        </T>
+        <T variant="title" style={{ fontSize: 32, lineHeight: 40 }} testID="wallet-balance">
+          {d ? naira(d.balance) : q.isError ? '—' : '…'}
+        </T>
+        <Button
+          title="Fund wallet"
+          icon={Plus}
+          style={{ marginTop: SPACE(3), alignSelf: 'flex-start' }}
+          onPress={() => navigation.navigate('Wallet')}
+        />
+      </View>
+
+      {q.isError && (
+        <Callout tone="danger" style={{ marginTop: SPACE(4) }}>
+          {`${q.error.message} Pull down to try again.`}
+        </Callout>
+      )}
+
+      <View style={[styles.grid, { marginTop: SPACE(5) }]}>
+        {QUICK.map((it) => (
+          <Tile key={it.category} item={it} onPress={() => buy(it)} />
+        ))}
+      </View>
+
+      <SectionTitle
+        title="Our services"
+        action="See all"
+        onAction={() => navigation.navigate('Services')}
+      />
+      <View style={styles.grid}>
+        {MORE.map((it) => (
+          <Tile key={it.label} item={it} onPress={() => buy(it)} />
+        ))}
+      </View>
+
+      <SectionTitle
+        title="Recent transactions"
+        action="View all"
+        onAction={() => navigation.navigate('Transactions')}
+      />
+      {d?.recent?.length
+        ? d.recent.map((tx) => (
+            <TransactionRow
+              key={tx.reference}
+              tx={tx}
+              onPress={() => navigation.navigate('Transaction', { reference: tx.reference })}
+            />
+          ))
+        : d && <T variant="muted">No transactions yet. Your purchases will show here.</T>}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center' },
+  dot: {
+    position: 'absolute',
+    top: -6,
+    right: -8,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  wallet: { marginTop: SPACE(5), borderWidth: 1, borderRadius: 24, padding: SPACE(5) },
+  walletIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  grid: { flexDirection: 'row', gap: SPACE(2.5) },
+  tile: {
+    flex: 1,
+    aspectRatio: 0.95,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SPACE(1.5),
+  },
+  tileText: { textAlign: 'center', marginTop: SPACE(2), fontWeight: '600' },
+  section: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: SPACE(7),
+    marginBottom: SPACE(3),
+  },
+  bar: { width: 4, height: 24, borderRadius: 2, marginRight: SPACE(3) },
+});

@@ -14,6 +14,9 @@ export default [
       'playwright-report/**',
       'design/**',
       'docs/**',
+      'apps/mobile/android/**',
+      'apps/mobile/ios/**',
+      'apps/mobile/vendor/**',
     ],
   },
   js.configs.recommended,
@@ -43,6 +46,30 @@ export default [
       ...reactHooks.configs.recommended.rules,
       'react/prop-types': 'off',
     },
+  },
+  {
+    // React Native app (apps/mobile): JSX + hooks rules; RN globals; Jest in tests.
+    files: ['apps/mobile/**/*.js'],
+    plugins: { react, 'react-hooks': reactHooks },
+    languageOptions: {
+      globals: { __DEV__: 'readonly', fetch: 'readonly', AbortController: 'readonly' },
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+    settings: { react: { version: '19.0' } },
+    rules: {
+      ...react.configs.recommended.rules,
+      ...react.configs['jsx-runtime'].rules,
+      ...reactHooks.configs.recommended.rules,
+      'react/prop-types': 'off',
+    },
+  },
+  {
+    files: ['apps/mobile/*.config.js', 'apps/mobile/jest.setup.js'],
+    languageOptions: { sourceType: 'commonjs', globals: { ...globals.node, ...globals.jest } },
+  },
+  {
+    files: ['apps/mobile/__tests__/**'],
+    languageOptions: { globals: { ...globals.jest } },
   },
   {
     files: ['tests/e2e/**', 'scripts/**'],
