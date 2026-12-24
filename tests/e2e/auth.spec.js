@@ -3,20 +3,8 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { TOTP, Secret } from 'otpauth';
 import { createVerifiedUser, randomUser, db } from './helpers/db.js';
+import { codeFor } from './helpers/outbox.js';
 
-/** Latest code sent to an address (dev/test capture outbox). */
-async function codeFor(request, to, template) {
-  for (let i = 0; i < 20; i++) {
-    const res = await request.get(`/api/v1/dev/outbox?to=${encodeURIComponent(to)}`);
-    const msg = (await res.json()).items.find((m) => m.template === template);
-    if (msg)
-      return template === 'password_reset'
-        ? msg.text.match(/(http\S+)/)[1]
-        : msg.text.match(/\b(\d{6})\b/)[1];
-    await new Promise((r) => setTimeout(r, 150));
-  }
-  throw new Error(`no ${template} for ${to}`);
-}
 const totp = (secret) =>
   new TOTP({ secret: Secret.fromBase32(secret.replace(/\s/g, '')) }).generate();
 

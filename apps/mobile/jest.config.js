@@ -3,6 +3,9 @@ const path = require('path');
 module.exports = {
   preset: '@react-native/jest-preset',
   setupFiles: ['./jest.setup.js'],
+  // packages/shared's imports (zod) come from this app's node_modules, as in metro.config.js.
+  // Without this, Jest only finds them when the website's packages are installed too.
+  modulePaths: ['<rootDir>/node_modules'],
   moduleNameMapper: {
     // Jest picks the icon library's ES-module build; its CommonJS build needs no transform.
     '^lucide-react-native/icons/(.*)$':
