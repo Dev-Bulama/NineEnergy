@@ -19,6 +19,7 @@ appId: com.thenineenergy.app
 - inputText: 'Demo12345'
 - takeScreenshot: maestro-10-pin-keyboard
 - hideKeyboard
+- waitForAnimationToEnd
 - tapOn:
     id: 'pin-save'
 - extendedWaitUntil:

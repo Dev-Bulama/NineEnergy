@@ -11,7 +11,7 @@ import { MEDIA_DIR } from '../catalogue/importer.js';
  * load it (an old system library), only banner uploads stop working, never the whole app.
  */
 let sharpLoad;
-function loadSharp() {
+export function loadSharp() {
   sharpLoad ??= import('sharp').then(
     ({ default: sharp }) => {
       // Shared hosting caps threads per account; libvips otherwise starts one per CPU core.
@@ -105,4 +105,42 @@ export function imageUrls(key) {
 export async function removeBannerImage(key) {
   if (!/^banners\/[0-9a-f-]{36}$/.test(key || '')) return;
   await fs.rm(path.join(MEDIA_DIR, key), { recursive: true, force: true });
+}
+
+/**
+ * Logos (partners, services): kept with their transparency, scaled to fit a box, saved as
+ * PNG under a new name each time (the media folder is cached for days).
+ */
+const LOGO_BOX = { partners: [480, 240], services: [256, 256] };
+export async function saveLogo(contentBase64, folder) {
+  const buf = Buffer.from(String(contentBase64 || ''), 'base64');
+  if (!buf.length) throw bad('Choose an image.');
+  if (buf.length > 2_000_000) throw bad('Logos can be up to 2 MB.');
+  const kind = sniff(buf);
+  if (!kind || !IMAGE_TYPES.includes(kind.mime)) throw bad('Upload a PNG, JPG or WebP image.');
+  const sharp = await loadSharp();
+  let meta;
+  try {
+    meta = await sharp(buf).metadata();
+  } catch {
+    throw bad('That image couldn’t be read.');
+  }
+  if (!meta.width || !meta.height || meta.width < 48 || meta.height < 48)
+    throw bad('Use a logo at least 48 × 48 pixels.');
+  if (meta.width * meta.height > 25_000_000) throw bad('That image is too large to process.');
+  const [w, h] = LOGO_BOX[folder];
+  const key = `${folder}/${crypto.randomUUID()}.png`;
+  await fs.mkdir(path.join(MEDIA_DIR, folder), { recursive: true });
+  await sharp(buf)
+    .rotate()
+    .resize({ width: w, height: h, fit: 'inside', withoutEnlargement: true })
+    .png({ compressionLevel: 9 })
+    .toFile(path.join(MEDIA_DIR, key));
+  return key;
+}
+
+/** Remove an uploaded logo (never a file the VTpass import copied). */
+export async function removeLogo(key) {
+  if (!/^(partners|services)\/[0-9a-f-]{36}\.png$/.test(key || '')) return;
+  await fs.rm(path.join(MEDIA_DIR, key), { force: true });
 }

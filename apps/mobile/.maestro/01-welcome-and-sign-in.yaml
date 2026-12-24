@@ -7,6 +7,12 @@ appId: com.thenineenergy.app
 - extendedWaitUntil:
     visible: 'I already have an account'
     timeout: 180000
+# The test server adds made-up partner logos; the strip slides along the bottom.
+- extendedWaitUntil:
+    visible:
+      id: 'partner-strip'
+    timeout: 30000
+- assertVisible: 'OUR PARTNERS'
 - takeScreenshot: maestro-01-welcome
 - tapOn: 'I already have an account'
 - assertVisible: 'Welcome back'
@@ -17,6 +23,7 @@ appId: com.thenineenergy.app
     id: 'login-password'
 - inputText: 'Demo12345'
 - hideKeyboard
+- waitForAnimationToEnd
 - tapOn:
     id: 'login-submit'
 - extendedWaitUntil:

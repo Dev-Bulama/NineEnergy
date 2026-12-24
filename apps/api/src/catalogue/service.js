@@ -4,7 +4,11 @@ import { unitPrice } from './pricing.js';
 
 export const loadRules = (db) => db('pricing_rules').where({ is_active: true });
 
-const imageUrl = (s) => (s.image_path ? `/media/${s.image_path}` : null);
+// A logo an admin uploaded wins over the one copied from VTpass.
+export const imageUrl = (s) => {
+  const p = s.logo_path || s.image_path;
+  return p ? `/media/${p}` : null;
+};
 
 function serializeService(
   s,

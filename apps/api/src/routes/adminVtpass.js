@@ -7,7 +7,8 @@ import { describeIntegration, saveIntegration, getIntegration } from '../integra
 import { vtpass, BASE_URLS, resolveBaseUrl } from '../vtpass/client.js';
 import { audit } from '../auth/audit.js';
 import { previewCatalogue, confirmCatalogueImport } from '../catalogue/importer.js';
-import { loadRules } from '../catalogue/service.js';
+import { loadRules, imageUrl } from '../catalogue/service.js';
+import { saveLogo, removeLogo } from '../content/images.js';
 import { unitPrice } from '../catalogue/pricing.js';
 import {
   previewTransactionsFile,
@@ -185,7 +186,8 @@ export function adminVtpassRouter({ db }) {
             code: s.code,
             name: s.name,
             shortName: s.short_name,
-            image: s.image_path ? `/media/${s.image_path}` : null,
+            image: imageUrl(s),
+            customLogo: Boolean(s.logo_path),
             isActive: Boolean(s.is_active),
             upstreamMissing: Boolean(s.upstream_missing),
             productType: s.product_type,
@@ -243,6 +245,44 @@ export function adminVtpassRouter({ db }) {
       after: patch,
     });
     res.json({ ok: true });
+  });
+
+  /** Replace a service's logo with one an admin uploads (kept across catalogue imports). */
+  r.put('/admin/services/:id/logo', ...cat, async (req, res) => {
+    const { image } = z.object({ image: z.string().max(3_000_000) }).parse(req.body);
+    const s = await db('services')
+      .where({ id: Number(req.params.id) })
+      .first();
+    if (!s) throw new HttpError(404, 'NOT_FOUND', 'Service not found.');
+    const key = await saveLogo(image, 'services');
+    await db('services').where({ id: s.id }).update({ logo_path: key });
+    await removeLogo(s.logo_path);
+    await audit(db, req, {
+      action: 'catalogue.service_logo',
+      entityType: 'service',
+      entityId: s.code,
+      before: { logo: s.logo_path },
+      after: { logo: key },
+    });
+    res.json({ image: `/media/${key}` });
+  });
+
+  /** Go back to the logo VTpass publishes. */
+  r.delete('/admin/services/:id/logo', ...cat, async (req, res) => {
+    const s = await db('services')
+      .where({ id: Number(req.params.id) })
+      .first();
+    if (!s) throw new HttpError(404, 'NOT_FOUND', 'Service not found.');
+    await db('services').where({ id: s.id }).update({ logo_path: null });
+    await removeLogo(s.logo_path);
+    await audit(db, req, {
+      action: 'catalogue.service_logo',
+      entityType: 'service',
+      entityId: s.code,
+      before: { logo: s.logo_path },
+      after: { logo: null },
+    });
+    res.json({ image: s.image_path ? `/media/${s.image_path}` : null });
   });
 
   r.patch(

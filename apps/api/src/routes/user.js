@@ -307,6 +307,7 @@ export function userRouter({ db, limits }) {
         's.code as service_code',
         db.raw('COALESCE(s.short_name, s.name) as service_name'),
         's.image_path',
+        's.logo_path',
         'c.slug as category_slug',
         'v.name as variation_name',
       );

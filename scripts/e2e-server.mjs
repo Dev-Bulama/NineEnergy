@@ -63,6 +63,27 @@ const db = createDb();
   const { runId } = await previewCatalogue(db, null);
   await confirmCatalogueImport(db, runId, { activateNew: true, userId: null });
 }
+if (process.env.E2E_DEMO_PARTNERS === 'true') {
+  // Made-up partner logos so the app's welcome screen shows its sliding strip on the emulator.
+  const { default: sharp } = await import('sharp');
+  const { saveLogo } = await import('../apps/api/src/content/images.js');
+  await db('partners').del();
+  const demo = [
+    ['Demo Power', '#E63946'],
+    ['Sample Gas', '#1D7AF3'],
+    ['Test Telecom', '#2A9D8F'],
+    ['Example Bank', '#6A4C93'],
+  ];
+  for (const [i, [name, color]] of demo.entries()) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="200"><rect x="20" y="40" width="120" height="120" rx="60" fill="${color}"/><text x="160" y="120" font-family="sans-serif" font-size="44" font-weight="700" fill="#111">${name}</text></svg>`;
+    const png = await sharp(Buffer.from(svg)).png().toBuffer();
+    await db('partners').insert({
+      name,
+      logo_path: await saveLogo(png.toString('base64'), 'partners'),
+      sort: (i + 1) * 10,
+    });
+  }
+}
 createApp({ db }).listen(env.PORT, '127.0.0.1', () =>
   console.log(
     `e2e server on http://127.0.0.1:${env.PORT} (mock Paystack :${MOCK_PAYSTACK_PORT}, mock VTpass :${MOCK_VTPASS_PORT})`,

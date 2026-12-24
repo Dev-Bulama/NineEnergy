@@ -19,6 +19,7 @@ appId: com.thenineenergy.app
 - inputText: 'This ticket was sent by the automated phone test.'
 - takeScreenshot: maestro-50-ticket-keyboard
 - hideKeyboard
+- waitForAnimationToEnd
 - scrollUntilVisible:
     element:
       id: 'ticket-send'
