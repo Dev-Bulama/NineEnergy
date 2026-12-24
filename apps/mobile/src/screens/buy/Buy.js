@@ -338,6 +338,7 @@ function BuyForm({ category, service, onServiceChange, initial, navigation }) {
               <Chips
                 label="Saved"
                 scroll
+                style={{ marginTop: -SPACE(2), marginBottom: SPACE(5) }}
                 value={values.beneficiary}
                 onChange={(b) => {
                   const hit = beneficiaries.find((x) => x.beneficiary === b);

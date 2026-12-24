@@ -83,3 +83,4 @@ android/app/google-services.json
 ios/GoogleService-Info.plist
 android/keystore.properties
 *.jks
+preview/.dist
