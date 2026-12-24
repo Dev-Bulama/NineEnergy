@@ -39,3 +39,10 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 });
 global.IS_REACT_ACT_ENVIRONMENT = true;
 jest.mock('@react-native-clipboard/clipboard', () => ({ setString: jest.fn() }));
+jest.mock('react-native-webview', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  // Tests drive navigation by calling onShouldStartLoadWithRequest on this stub.
+  const WebView = (props) => React.createElement(View, { testID: 'webview', ...props });
+  return { WebView, default: WebView };
+});

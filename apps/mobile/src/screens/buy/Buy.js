@@ -21,17 +21,8 @@ import {
   VERIFY_LABEL,
 } from '../../lib/catalogue';
 import { useSubmit } from '../../lib/useSubmit';
+import { useDebounced } from '../../lib/useDebounced';
 import { RADIUS, SPACE, useTheme } from '../../theme';
-
-function useDebounced(value, ms = 300) {
-  const [v, setV] = useState(value);
-  const json = JSON.stringify(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(JSON.parse(json)), ms);
-    return () => clearTimeout(t);
-  }, [json, ms]);
-  return v;
-}
 
 function ProviderMark({ service, size = 40 }) {
   const [bg, fg] = BRAND_COLORS[service.code] || ['#262626', '#FFFFFF'];

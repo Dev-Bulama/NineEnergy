@@ -223,6 +223,13 @@ export default function Transaction({ route, navigation }) {
         )}
         <Button title="Share receipt" icon={Share2} onPress={share} />
         {!pending && <Button title="Buy again" icon={Repeat} variant="secondary" onPress={again} />}
+        {t.status !== 'successful' && (
+          <Button
+            title="Get help with this"
+            variant="secondary"
+            onPress={() => navigation.navigate('NewTicket', { transactionReference: t.reference })}
+          />
+        )}
         <Button
           title="Back to home"
           variant="ghost"
