@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, onApiEvent } from '../api/client';
+import { clearBiometricPin } from './biometricPin';
 import { clearTokens, getTokens, setTokens, setTrustToken } from './storage';
 
 const AuthContext = createContext(null);
@@ -16,6 +17,8 @@ export function AuthProvider({ children }) {
 
   const signOutLocal = useCallback(async () => {
     await clearTokens();
+    // The saved PIN belongs to this customer; the next person to sign in starts fresh.
+    await clearBiometricPin();
     qc.clear();
     setUser(null);
     setStatus('signedOut');

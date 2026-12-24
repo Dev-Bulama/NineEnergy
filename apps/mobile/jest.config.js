@@ -13,5 +13,5 @@ module.exports = {
   transformIgnorePatterns: [
     'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation|lucide-react-native|react-native-svg|react-native-screens|react-native-safe-area-context|react-native-keychain|react-native-config|react-native-gesture-handler|@react-native-async-storage|@testing-library|@tanstack)/)',
   ],
-  testPathIgnorePatterns: ['/node_modules/', '/android/', '/ios/'],
+  testPathIgnorePatterns: ['/node_modules/', '/android/', '/ios/', '/__tests__/helpers.js'],
 };

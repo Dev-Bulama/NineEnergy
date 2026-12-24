@@ -19,6 +19,11 @@ import Verify from '../screens/auth/Verify';
 import Home from '../screens/app/Home';
 import Settings from '../screens/app/Settings';
 import Pending from '../screens/app/Pending';
+import PinSetup from '../screens/app/PinSetup';
+import Services from '../screens/buy/Services';
+import Buy from '../screens/buy/Buy';
+import Transaction from '../screens/buy/Transaction';
+import ComingSoon from '../screens/buy/ComingSoon';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -110,14 +115,16 @@ export default function Navigation() {
         ) : (
           <>
             <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
-            <Stack.Screen name="Buy" {...pending('Buy', '/app/services')} />
-            <Stack.Screen name="Services" {...pending('All services', '/app/services')} />
+            <Stack.Screen name="Buy" component={Buy} />
+            <Stack.Screen name="Services" component={Services} />
+            <Stack.Screen name="ComingSoon" component={ComingSoon} />
+            <Stack.Screen name="PinSetup" component={PinSetup} />
             <Stack.Screen name="Wallet" {...pending('Fund wallet', '/app/wallet')} />
             <Stack.Screen
               name="Notifications"
               {...pending('Notifications', '/app/notifications')}
             />
-            <Stack.Screen name="Transaction" {...pending('Transaction', '/app/transactions')} />
+            <Stack.Screen name="Transaction" component={Transaction} />
             <Stack.Screen name="Pending" component={Pending} />
           </>
         )}

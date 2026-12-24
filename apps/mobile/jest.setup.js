@@ -2,7 +2,10 @@
 jest.mock('react-native-keychain', () => {
   const store = new Map();
   return {
-    ACCESSIBLE: { WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'x' },
+    ACCESSIBLE: { WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'x', WHEN_PASSCODE_SET_THIS_DEVICE_ONLY: 'p' },
+    ACCESS_CONTROL: { BIOMETRY_CURRENT_SET: 'b' },
+    getSupportedBiometryType: jest.fn(async () => null),
+    hasGenericPassword: jest.fn(async (o = {}) => store.has(o.service || 'default')),
     setGenericPassword: jest.fn(async (u, p, o = {}) => {
       store.set(o.service || 'default', { username: u, password: p });
       return true;
@@ -35,3 +38,4 @@ jest.mock('@react-native-async-storage/async-storage', () => {
   };
 });
 global.IS_REACT_ACT_ENVIRONMENT = true;
+jest.mock('@react-native-clipboard/clipboard', () => ({ setString: jest.fn() }));

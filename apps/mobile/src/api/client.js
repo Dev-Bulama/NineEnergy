@@ -83,9 +83,15 @@ export function refreshSession() {
  * Call the API. `body` objects are sent as JSON. Retries once after refreshing an expired
  * access token. Throws ApiError (status 0 = no connection).
  */
-export async function api(path, { method = 'GET', body, signal, auth = true, retry = true } = {}) {
+export async function api(
+  path,
+  { method = 'GET', body, signal, auth = true, retry = true, headers: extra = {} } = {},
+) {
   const t = auth ? await getTokens() : null;
-  const h = await headers(body !== undefined ? { 'Content-Type': 'application/json' } : {});
+  const h = await headers({
+    ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    ...extra,
+  });
   if (t?.accessToken) h.Authorization = `Bearer ${t.accessToken}`;
   let res;
   try {
@@ -100,7 +106,8 @@ export async function api(path, { method = 'GET', body, signal, auth = true, ret
     throw new ApiError(0, 'NETWORK', 'No connection. Check your internet and try again.');
   }
   if (res.status === 401 && auth && retry && t?.refreshToken && path !== '/auth/refresh') {
-    if (await refreshSession()) return api(path, { method, body, signal, auth, retry: false });
+    if (await refreshSession())
+      return api(path, { method, body, signal, auth, retry: false, headers: extra });
   }
   const data = await parse(res);
   if (res.ok) return data;

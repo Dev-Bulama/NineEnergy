@@ -2,17 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { QueryClient } from '@tanstack/react-query';
 import * as Keychain from 'react-native-keychain';
 import App from '../App';
+import { BOOT, json } from './helpers';
 
-const json = (status, body) => ({
-  ok: status < 400,
-  status,
-  text: async () => JSON.stringify(body),
-});
-const BOOT = {
-  maintenance: false,
-  minAppVersion: { ios: '1.0.0', android: '1.0.0' },
-  features: {},
-};
 const USER = {
   firstName: 'Ada',
   lastName: 'Obi',

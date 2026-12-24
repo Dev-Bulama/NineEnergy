@@ -1,13 +1,21 @@
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { Check, ChevronRight, LogOut, Moon, Sun } from '../../components/icons';
 import { Card, Screen, T } from '../../components/ui';
 import { useAuth } from '../../auth/AuthProvider';
+import {
+  biometryLabel,
+  biometryType,
+  clearBiometricPin,
+  hasBiometricPin,
+} from '../../auth/biometricPin';
 import { APP_VERSION } from '../../config';
 import { SPACE, useTheme } from '../../theme';
 
 const LINKS = [
   { title: 'Profile', webPath: '/app/settings/profile' },
-  { title: 'Security & PIN', webPath: '/app/settings/security' },
+  { title: 'Transaction PIN', screen: 'PinSetup' },
+  { title: 'Security', webPath: '/app/settings/security' },
   { title: 'Verification (KYC)', webPath: '/app/settings/kyc' },
   { title: 'Beneficiaries', webPath: '/app/settings/beneficiaries' },
   { title: 'Refer & earn', webPath: '/app/referrals' },
@@ -43,6 +51,14 @@ function Row({ title, onPress, icon: Icon, right, danger, selected, role = 'butt
 export default function Settings({ navigation }) {
   const { colors, mode, setMode } = useTheme();
   const { user, signOut } = useAuth();
+  const [bio, setBio] = useState(null);
+  useEffect(
+    () =>
+      navigation.addListener('focus', async () => {
+        setBio((await hasBiometricPin()) ? await biometryType() : null);
+      }),
+    [navigation],
+  );
   return (
     <Screen>
       <T variant="title" accessibilityRole="header">
@@ -86,10 +102,21 @@ export default function Settings({ navigation }) {
           <Row
             key={l.title}
             title={l.title}
-            onPress={() => navigation.navigate('Pending', l)}
+            onPress={() =>
+              l.screen ? navigation.navigate(l.screen) : navigation.navigate('Pending', l)
+            }
             right={<ChevronRight size={20} color={colors.subtle} />}
           />
         ))}
+        {bio && (
+          <Row
+            title={`Stop paying with ${biometryLabel(bio)}`}
+            onPress={async () => {
+              await clearBiometricPin();
+              setBio(null);
+            }}
+          />
+        )}
         <Row title="Sign out" icon={LogOut} danger onPress={signOut} />
       </Card>
       <T variant="small" style={{ textAlign: 'center', marginTop: SPACE(6) }}>
