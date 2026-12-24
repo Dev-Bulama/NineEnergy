@@ -5,7 +5,8 @@ appId: com.thenineenergy.app
 - extendedWaitUntil:
     visible: 'Hello, Ada.*'
     timeout: 60000
-- tapOn: 'Settings'
+- tapOn:
+    id: 'tab-settings'
 - tapOn: 'Transaction PIN'
 - assertVisible: 'Set your transaction PIN'
 - tapOn:
@@ -25,4 +26,5 @@ appId: com.thenineenergy.app
 - extendedWaitUntil:
     visible: 'Appearance'
     timeout: 20000
-- tapOn: 'Home'
+- tapOn:
+    id: 'tab-home'

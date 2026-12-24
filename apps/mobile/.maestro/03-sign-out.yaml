@@ -5,7 +5,8 @@ appId: com.thenineenergy.app
 - extendedWaitUntil:
     visible: 'Hello, Ada.*'
     timeout: 30000
-- tapOn: 'Settings'
+- tapOn:
+    id: 'tab-settings'
 - scrollUntilVisible:
     element: 'Sign out'
 - tapOn: 'Sign out'

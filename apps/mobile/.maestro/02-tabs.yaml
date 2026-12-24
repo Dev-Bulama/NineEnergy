@@ -5,13 +5,17 @@ appId: com.thenineenergy.app
 - extendedWaitUntil:
     visible: 'Hello, Ada.*'
     timeout: 30000
-- tapOn: 'Transactions'
+- tapOn:
+    id: 'tab-transactions'
 - takeScreenshot: maestro-03-transactions
-- tapOn: 'Support'
+- tapOn:
+    id: 'tab-support'
 - takeScreenshot: maestro-04-support
-- tapOn: 'Settings'
+- tapOn:
+    id: 'tab-settings'
 - scrollUntilVisible:
     element: 'Sign out'
 - takeScreenshot: maestro-05-settings
-- tapOn: 'Home'
+- tapOn:
+    id: 'tab-home'
 - assertVisible: 'Hello, Ada.*'

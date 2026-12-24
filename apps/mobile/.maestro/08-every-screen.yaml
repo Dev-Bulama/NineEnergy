@@ -6,7 +6,8 @@ appId: com.thenineenergy.app
     visible: 'Hello, Ada.*'
     timeout: 60000
 - takeScreenshot: maestro-40-home-after
-- tapOn: 'Transactions'
+- tapOn:
+    id: 'tab-transactions'
 - extendedWaitUntil:
     visible: 'Ikeja Electric|.*Electric.*|MTN.*'
     timeout: 20000
@@ -22,7 +23,8 @@ appId: com.thenineenergy.app
 - extendedWaitUntil:
     visible: 'Transactions'
     timeout: 10000
-- tapOn: 'Home'
+- tapOn:
+    id: 'tab-home'
 - tapOn:
     id: 'wallet-card'
     optional: true
@@ -32,7 +34,8 @@ appId: com.thenineenergy.app
       notVisible: 'Hello, Ada.*'
     commands:
       - back
-- tapOn: 'Settings'
+- tapOn:
+    id: 'tab-settings'
 - tapOn: 'Profile'
 - takeScreenshot: maestro-42-profile
 - back
@@ -65,15 +68,18 @@ appId: com.thenineenergy.app
     checked: true
 - waitForAnimationToEnd
 - takeScreenshot: maestro-48-light
-- tapOn: 'Home'
+- tapOn:
+    id: 'tab-home'
 - waitForAnimationToEnd
 - takeScreenshot: maestro-48-light-home
-- tapOn: 'Settings'
+- tapOn:
+    id: 'tab-settings'
 - tapOn: 'Dark'
 - assertVisible:
     text: 'Dark'
     checked: true
-- tapOn: 'Home'
+- tapOn:
+    id: 'tab-home'
 - tapOn:
     text: "Buy\\s*Data"
 - extendedWaitUntil:

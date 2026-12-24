@@ -72,22 +72,34 @@ function Tabs() {
       <Tab.Screen
         name="Home"
         component={Home}
-        options={{ tabBarIcon: ({ color }) => <HomeIcon color={color} size={24} /> }}
+        options={{
+          tabBarIcon: ({ color }) => <HomeIcon color={color} size={24} />,
+          tabBarButtonTestID: 'tab-home',
+        }}
       />
       <Tab.Screen
         name="Transactions"
         component={Transactions}
-        options={{ tabBarIcon: ({ color }) => <BarChart3 color={color} size={24} /> }}
+        options={{
+          tabBarIcon: ({ color }) => <BarChart3 color={color} size={24} />,
+          tabBarButtonTestID: 'tab-transactions',
+        }}
       />
       <Tab.Screen
         name="Support"
         component={Support}
-        options={{ tabBarIcon: ({ color }) => <Headphones color={color} size={24} /> }}
+        options={{
+          tabBarIcon: ({ color }) => <Headphones color={color} size={24} />,
+          tabBarButtonTestID: 'tab-support',
+        }}
       />
       <Tab.Screen
         name="Settings"
         component={Settings}
-        options={{ tabBarIcon: ({ color }) => <SettingsIcon color={color} size={24} /> }}
+        options={{
+          tabBarIcon: ({ color }) => <SettingsIcon color={color} size={24} />,
+          tabBarButtonTestID: 'tab-settings',
+        }}
       />
     </Tab.Navigator>
   );
