@@ -13,7 +13,15 @@ export default function Login({ navigation }) {
   const [form, setForm] = useState({ identifier: '', password: '' });
   const submit = useSubmit(async () => {
     const body = check(loginSchema, { ...form, remember: true });
-    const res = await api('/auth/login', { method: 'POST', body, auth: false });
+    let res;
+    try {
+      res = await api('/auth/login', { method: 'POST', body, auth: false });
+    } catch (err) {
+      // A customer from the old app: confirm the account by email code first.
+      if (err.code === 'CLAIM_REQUIRED')
+        return navigation.navigate('WelcomeBack', { identifier: form.identifier });
+      throw err;
+    }
     if (res.mfaRequired) return navigation.navigate('TwoFactor', { mfa: res });
     return acceptSession(res);
   });

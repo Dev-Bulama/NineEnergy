@@ -28,6 +28,7 @@ const Login = lazy(() => import('./pages/auth/Login.jsx'));
 const Signup = lazy(() => import('./pages/auth/Signup.jsx'));
 const Verify = lazy(() => import('./pages/auth/Verify.jsx'));
 const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword.jsx'));
+const WelcomeBack = lazy(() => import('./pages/auth/WelcomeBack.jsx'));
 const ResetPassword = lazy(() => import('./pages/auth/ResetPassword.jsx'));
 
 const AppLayout = lazy(() => import('./components/app/AppLayout.jsx'));
@@ -65,6 +66,7 @@ const UserDetail = lazy(() => import('./pages/admin/users/UserDetail.jsx'));
 const KycReview = lazy(() => import('./pages/admin/users/KycReview.jsx'));
 const DeletionRequests = lazy(() => import('./pages/admin/users/DeletionRequests.jsx'));
 const TierRequests = lazy(() => import('./pages/admin/users/TierRequests.jsx'));
+const UserImport = lazy(() => import('./pages/admin/users/UserImport.jsx'));
 const ViewAsUser = lazy(() => import('./pages/admin/users/ViewAsUser.jsx'));
 const TransactionsList = lazy(() => import('./pages/admin/transactions/TransactionsList.jsx'));
 const AdminTransactionDetail = lazy(
@@ -136,6 +138,7 @@ export default function App() {
             <Route path="admin/login" element={<Login variant="admin" />} />
           </Route>
           <Route path="forgot-password" element={<ForgotPassword />} />
+          <Route path="welcome-back" element={<WelcomeBack />} />
           <Route path="reset-password" element={<ResetPassword />} />
           <Route element={<RequireAuth />}>
             <Route path="verify" element={<Verify />} />
@@ -215,6 +218,7 @@ export default function App() {
               <Route path="users/kyc" element={<KycReview />} />
               <Route path="users/deletions" element={<DeletionRequests />} />
               <Route path="users/upgrades" element={<TierRequests />} />
+              <Route path="users/import" element={<UserImport />} />
               <Route path="users/:id" element={<UserDetail />} />
               <Route path="users/:id/view-as" element={<ViewAsUser />} />
               <Route path="vtpass" element={<VtpassLayout />}>

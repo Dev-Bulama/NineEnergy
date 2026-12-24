@@ -31,9 +31,11 @@ export async function createUser(
     roles = ['customer'],
     verified = false,
     referredBy = null,
+    passwordHash: givenHash = null, // the import passes one random hash for a whole file
+    extra = {},
   },
 ) {
-  const passwordHash = await hashSecret(password);
+  const passwordHash = givenHash || (await hashSecret(password));
   return db.transaction(async (trx) => {
     let referralCode;
     for (let i = 0; i < 5; i++) {
@@ -59,6 +61,7 @@ export async function createUser(
       terms_accepted_at: now,
       email_verified_at: verified ? now : null,
       phone_verified_at: verified ? now : null,
+      ...extra,
     });
     await trx('user_profiles').insert({ user_id: id });
     const roleRows = await trx('roles').whereIn('name', roles).select('id');

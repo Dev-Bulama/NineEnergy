@@ -145,6 +145,7 @@ export default function UsersList() {
         <span className="inline-flex flex-wrap items-center gap-1.5">
           <UserStatusBadge status={u.status} />
           {u.isStaff && <Badge tone="info">Staff</Badge>}
+          {u.imported && <Badge tone="warning">Not confirmed</Badge>}
         </span>
       ),
     },

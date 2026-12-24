@@ -1,4 +1,4 @@
-import { maskEmail, maskPhone } from '@nine/shared';
+import { maskEmail, maskPhone, CLAIM_MESSAGE } from '@nine/shared';
 import { HttpError } from '../lib/errors.js';
 import { hashSecret, verifySecret, dummyVerify } from '../lib/passwords.js';
 import { sha256, randomToken } from '../lib/crypto.js';
@@ -20,6 +20,13 @@ const INVALID = () =>
   new HttpError(401, 'INVALID_CREDENTIALS', 'Incorrect email/phone or password.');
 
 /** Fire-and-forget delivery: a failed email/SMS must not fail the request, nor log content. */
+/** An account brought over from the old app that hasn't been confirmed yet. */
+const claimRequired = (user) =>
+  new HttpError(409, 'CLAIM_REQUIRED', CLAIM_MESSAGE, {
+    email: maskEmail(user.email),
+    needsPhone: !user.phone,
+  });
+
 function deliver(promise, what) {
   promise.catch((err) => logger.warn({ what, err: err.message }, 'message delivery failed'));
 }
@@ -52,6 +59,10 @@ export async function signup(db, input, ctx) {
   if ((await captchaEnabled(db)) && !(await verifyCaptcha(db, input.captchaToken, ctx.ip))) {
     throw new HttpError(400, 'CAPTCHA_REQUIRED', 'Please complete the security check.');
   }
+  const taken =
+    (await db('users').where({ email: input.email }).first()) ||
+    (await db('users').where({ phone: input.phone }).first());
+  if (taken?.claim_required && taken.status === 'active') throw claimRequired(taken);
   if (await db('users').where({ email: input.email }).first('id')) {
     throw new HttpError(
       409,
@@ -152,6 +163,13 @@ export async function login(db, input, ctx) {
     await dummyVerify(input.password);
     await recordLogin(db, { identifier, success: false, reason: 'unknown_user', ctx });
     throw INVALID();
+  }
+
+  // Nobody knows an imported account's password: send them to "Welcome back" instead.
+  if (user.claim_required && user.status === 'active') {
+    await dummyVerify(input.password);
+    await recordLogin(db, { userId: user.id, identifier, success: false, reason: 'claim', ctx });
+    throw claimRequired(user);
   }
 
   if (user.locked_until && new Date(user.locked_until).getTime() > Date.now()) {
@@ -278,6 +296,7 @@ export async function googleSignIn(db, input, ctx) {
         'GOOGLE_MISMATCH',
         'This email is linked to a different Google account. Sign in with your password.',
       );
+    if (user.claim_required) throw claimRequired(user);
     const link = {};
     if (!user.google_sub) link.google_sub = g.sub;
     // Google has verified this address, so ours can be marked verified too.
@@ -597,6 +616,15 @@ export async function resetPassword(db, { token, password }) {
       failed_login_count: 0,
       locked_until: null,
       token_version: user.token_version + 1,
+      // The reset link went to their email, which confirms an imported account too. Without
+      // a phone number they still finish on "Welcome back", which asks for one.
+      ...(user.claim_required && user.phone
+        ? {
+            claim_required: false,
+            claimed_at: db.fn.now(),
+            email_verified_at: user.email_verified_at || db.fn.now(),
+          }
+        : {}),
     });
   await revokeAllSessions(db, user.id, { reason: 'password_reset' });
   await audit(db, null, {
@@ -606,4 +634,89 @@ export async function resetPassword(db, { token, password }) {
     entityId: user.public_id,
   });
   deliver(sendEmail(user.email, 'password_changed', { name: user.first_name }), 'password_changed');
+}
+
+// ── Welcome back (customers imported from the old app) ──────────────────────
+
+async function findClaimable(db, identifier) {
+  const user = await findByIdentifier(db, identifier.trim().toLowerCase());
+  if (!user || !user.claim_required || user.status !== 'active') return null;
+  return user;
+}
+
+const NOT_CLAIMABLE = () =>
+  new HttpError(
+    404,
+    'CLAIM_NOT_FOUND',
+    'We couldn’t find an account waiting to be confirmed. Try signing in or creating an account.',
+  );
+
+/** Send the 6-digit code to the email on file (and by SMS when we have their phone). */
+export async function startClaim(db, { identifier }) {
+  const user = await findClaimable(db, identifier);
+  if (!user) {
+    await dummyVerify('x');
+    throw NOT_CLAIMABLE();
+  }
+  const { code, resendIn } = await issueCode(db, {
+    userId: user.id,
+    channel: 'email',
+    destination: user.email,
+    purpose: 'claim_account',
+    ttlMinutes: 15,
+  });
+  deliver(sendEmail(user.email, 'claim_account', { code, name: user.first_name }), 'claim_account');
+  if (user.phone) deliver(sendSms(user.phone, 'claim_account', { code }), 'claim_account');
+  return {
+    email: maskEmail(user.email),
+    phone: user.phone ? maskPhone(user.phone) : null,
+    needsPhone: !user.phone,
+    resendIn,
+  };
+}
+
+/** Check the code, set the password (and phone), and sign them in. */
+export async function confirmClaim(db, input, ctx) {
+  const user = await findClaimable(db, input.identifier);
+  if (!user) throw NOT_CLAIMABLE();
+  const ok = await consumeCode(db, { userId: user.id, purpose: 'claim_account', code: input.code });
+  if (!ok)
+    throw new HttpError(400, 'CODE_INVALID', 'That code is wrong or has expired.', {
+      fields: { code: 'That code is wrong or has expired' },
+    });
+  let phone = user.phone;
+  if (!phone) {
+    if (!input.phone)
+      throw new HttpError(422, 'VALIDATION_ERROR', 'Enter your phone number.', {
+        fields: { phone: 'Enter your phone number' },
+      });
+    if (await db('users').where({ phone: input.phone }).whereNot({ id: user.id }).first('id'))
+      throw new HttpError(409, 'PHONE_TAKEN', 'An account with this phone number already exists.', {
+        fields: { phone: 'An account with this phone number already exists' },
+      });
+    phone = input.phone;
+  }
+  await db('users')
+    .where({ id: user.id })
+    .update({
+      password_hash: await hashSecret(input.password),
+      phone,
+      claim_required: false,
+      claimed_at: db.fn.now(),
+      email_verified_at: user.email_verified_at || db.fn.now(),
+      terms_accepted_at: db.fn.now(),
+      failed_login_count: 0,
+      locked_until: null,
+    });
+  await audit(db, null, {
+    actorId: user.id,
+    action: 'auth.account_claimed',
+    entityType: 'user',
+    entityId: user.public_id,
+  });
+  const fresh = await db('users').where({ id: user.id }).first();
+  return {
+    user: fresh,
+    ...(await completeLogin(db, fresh, { ...ctx, persistent: input.remember })),
+  };
 }

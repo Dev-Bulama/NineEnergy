@@ -32,6 +32,7 @@ import { contentRouter } from './routes/content.js';
 import { adminCmsRouter } from './routes/adminCms.js';
 import { adminCareersRouter } from './routes/adminCareers.js';
 import { partnersRouter } from './routes/partners.js';
+import { adminUserImportsRouter } from './routes/adminUserImports.js';
 import { reviewsRouter } from './routes/reviews.js';
 import { adminMessagesRouter } from './routes/adminMessages.js';
 import { chatOrdersRouter } from './routes/chatOrders.js';
@@ -245,7 +246,8 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   app.use((req, res, next) => {
     if (
       req.path === `${API_PREFIX}/admin/vtpass/imports/file` ||
-      req.path === `${API_PREFIX}/admin/banners/images`
+      req.path === `${API_PREFIX}/admin/banners/images` ||
+      req.path === `${API_PREFIX}/admin/users/imports`
     )
       return bigJson(req, res, next);
     if (UPLOAD_PATHS.some((p) => req.path.startsWith(p))) return uploadJson(req, res, next);
@@ -286,6 +288,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(authRouter({ db, limits }));
   api.use(accountRouter({ db, limits }));
   api.use(adminRouter({ db }));
+  api.use(adminUserImportsRouter({ db })); // before /admin/users/:id
   api.use(adminUsersRouter({ db }));
   api.use(adminTransactionsRouter({ db }));
   api.use(adminPromotionsRouter({ db }));

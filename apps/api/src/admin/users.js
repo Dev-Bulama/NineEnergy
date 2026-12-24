@@ -103,6 +103,7 @@ export async function listUsers(db, filters) {
       'u.phone_verified_at',
       'u.last_login_at',
       'u.created_at',
+      'u.claim_required',
       db.raw('COALESCE(w.balance, 0) as balance'),
       db.raw(
         "(SELECT COUNT(*) FROM transactions t WHERE t.user_id = u.id AND t.status <> 'initiated') as orders",
@@ -136,6 +137,7 @@ function listItem(u, roles) {
     tier: u.tier,
     twoFactor: u.two_factor_method !== 'none',
     verified: Boolean(u.email_verified_at && u.phone_verified_at),
+    imported: Boolean(u.claim_required), // from the old app, not confirmed yet
     roles: roles.map((r) => r.name),
     isStaff: roles.some((r) => r.isStaff),
     balance: Number(u.balance),
@@ -256,6 +258,8 @@ export async function userDetail(db, publicId, { permissions }) {
     phone: u.phone,
     emailVerified: Boolean(u.email_verified_at),
     phoneVerified: Boolean(u.phone_verified_at),
+    imported: Boolean(u.claim_required),
+    legacy: parseJson(u.legacy, null),
     status: u.status,
     statusReason: u.status_reason,
     statusChangedAt: u.status_changed_at,

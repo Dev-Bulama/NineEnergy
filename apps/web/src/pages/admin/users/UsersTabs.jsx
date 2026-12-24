@@ -7,7 +7,7 @@ export const kycQueueKey = ['admin', 'kyc'];
 export const deletionsKey = ['admin', 'deletion-requests'];
 export const tierRequestsKey = ['admin', 'tier-requests'];
 
-/** Users | KYC review | Upgrade requests | Deletion requests, with pending counts. */
+/** Users | KYC review | Upgrade requests | Deletion requests | Import, with pending counts. */
 export function UsersTabs() {
   const can = useCan();
   const kyc = useQuery({
@@ -38,6 +38,7 @@ export function UsersTabs() {
       label: 'Deletion requests',
       count: del.data?.items.length,
     },
+    can('users.write') && { to: '/admin/users/import', label: 'Import' },
   ].filter(Boolean);
   if (tabs.length < 2) return null;
   return <NavTabs label="User sections" tabs={tabs} />;

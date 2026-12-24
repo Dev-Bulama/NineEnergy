@@ -20,6 +20,7 @@ import Login from '../screens/auth/Login';
 import Signup from '../screens/auth/Signup';
 import TwoFactor from '../screens/auth/TwoFactor';
 import ForgotPassword from '../screens/auth/ForgotPassword';
+import WelcomeBack from '../screens/auth/WelcomeBack';
 import Verify from '../screens/auth/Verify';
 import Home from '../screens/app/Home';
 import Settings from '../screens/app/Settings';
@@ -152,6 +153,7 @@ export default function Navigation() {
             <Stack.Screen name="Signup" component={Signup} />
             <Stack.Screen name="TwoFactor" component={TwoFactor} />
             <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
+            <Stack.Screen name="WelcomeBack" component={WelcomeBack} />
           </>
         ) : user?.needsVerification ? (
           <Stack.Screen name="Verify" component={Verify} options={{ headerShown: false }} />
