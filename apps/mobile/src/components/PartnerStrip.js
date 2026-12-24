@@ -97,7 +97,11 @@ export default function PartnerStrip() {
         OUR PARTNERS
       </T>
       {reduce ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          horizontal
+          showsHorizontalScrollIndicator={false}
+        >
           {row(0)}
         </ScrollView>
       ) : (

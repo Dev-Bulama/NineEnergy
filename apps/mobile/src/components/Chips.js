@@ -30,6 +30,7 @@ export default function Chips({ items, value, onChange, label, scroll = false, s
   });
   return scroll ? (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       horizontal
       style={style}
       showsHorizontalScrollIndicator={false}
@@ -41,6 +42,7 @@ export default function Chips({ items, value, onChange, label, scroll = false, s
     </ScrollView>
   ) : (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       scrollEnabled={false}
       style={style}
       accessibilityRole="radiogroup"

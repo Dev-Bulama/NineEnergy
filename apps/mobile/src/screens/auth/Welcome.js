@@ -37,6 +37,7 @@ export default function Welcome({ navigation }) {
     <Screen scroll={false}>
       <Logo />
       <FlatList
+        keyboardShouldPersistTaps="handled"
         ref={list}
         testID="welcome-carousel"
         data={SLIDES}

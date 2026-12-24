@@ -138,3 +138,25 @@ describe('keyboard on Android', () => {
     expect(s.getByTestId('probe').props.style.paddingBottom).toBe(0);
   });
 });
+
+test('every scrolling container lets the first tap through while a field is focused', () => {
+  // A ScrollView or list without this swallows the first tap after typing (it only closes
+  // the keyboard): "I tapped ₦1,000 and nothing happened".
+  const fs = require('fs');
+  const path = require('path');
+  const missing = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (p.endsWith('.js')) {
+        const src = fs.readFileSync(p, 'utf8');
+        // The props up to the first child or self-closing end (arrows `=>` are skipped).
+        for (const m of src.matchAll(/<(ScrollView|FlatList|SectionList)\b((?:=>|[^>])*)>/g))
+          if (!m[2].includes('keyboardShouldPersistTaps')) missing.push(`${p}: ${m[1]}`);
+      }
+    }
+  };
+  walk(path.join(__dirname, '..', 'src'));
+  expect(missing).toEqual([]);
+});

@@ -40,6 +40,7 @@ export default function Transactions({ navigation }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
       <FlatList
+        keyboardShouldPersistTaps="handled"
         data={items}
         keyExtractor={(t) => t.reference}
         contentContainerStyle={{ padding: SPACE(5), paddingBottom: SPACE(10) }}
