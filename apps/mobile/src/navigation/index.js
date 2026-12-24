@@ -12,7 +12,7 @@ import {
   Settings as SettingsIcon,
 } from '../components/icons';
 import { useAuth } from '../auth/AuthProvider';
-import { Loading } from '../components/ui';
+import { Startup } from '../components/ui';
 import { useTheme } from '../theme';
 import Welcome from '../screens/auth/Welcome';
 import Login from '../screens/auth/Login';
@@ -118,7 +118,7 @@ export default function Navigation() {
       border: colors.border,
     },
   };
-  if (status === 'loading') return <Loading />;
+  if (status === 'loading') return <Startup />;
   const header = {
     headerStyle: { backgroundColor: colors.bg },
     headerTintColor: colors.text,

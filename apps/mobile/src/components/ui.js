@@ -266,6 +266,27 @@ export function Loading() {
   );
 }
 
+/**
+ * First screen while the app checks who is signed in. It continues the native splash screen
+ * (same background, the emblem in the same place and size), so the hand-over is seamless.
+ */
+export function Startup() {
+  return (
+    <View style={[styles.center, { backgroundColor: '#050505' }]} testID="startup">
+      <Image
+        source={require('../assets/emblem.png')}
+        style={{ width: 160, height: 160 }}
+        accessibilityLabel="The Nine Energy"
+      />
+      <ActivityIndicator
+        color="#FBBC04"
+        style={{ position: 'absolute', bottom: 64 }}
+        accessibilityLabel="Loading"
+      />
+    </View>
+  );
+}
+
 export function LinkText({ children, onPress, style }) {
   const { colors } = useTheme();
   return (
