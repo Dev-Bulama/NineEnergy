@@ -10,21 +10,23 @@ appId: com.thenineenergy.app
 - extendedWaitUntil:
     visible: 'Ikeja Electric|.*Electric.*|MTN.*'
     timeout: 20000
+# Journey 06 bought MTN airtime, so the list always has it; open its receipt and wait.
 - tapOn:
     text: 'MTN.*'
-    optional: true
+- extendedWaitUntil:
+    visible:
+      id: 'receipt-status'
+    timeout: 30000
 - takeScreenshot: maestro-41-receipt-from-list
-# Only step back if a receipt opened; a back on the tab itself would leave the app.
-- runFlow:
-    when:
-      visible:
-        id: 'receipt-status'
-    commands:
-      - back
+- back
+- extendedWaitUntil:
+    visible: 'Transactions'
+    timeout: 10000
 - tapOn: 'Home'
 - tapOn:
     id: 'wallet-card'
     optional: true
+- waitForAnimationToEnd
 - runFlow:
     when:
       notVisible: 'Hello, Ada.*'
