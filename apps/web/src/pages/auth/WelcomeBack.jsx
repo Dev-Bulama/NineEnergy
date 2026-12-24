@@ -57,7 +57,11 @@ export default function WelcomeBack() {
       },
     });
     setUser(res.user);
-    navigate(safeNext(params.get('next')), { replace: true });
+    const next = safeNext(params.get('next'));
+    // Same as signing up: verification only if the site requires it (Admin › Settings › Security).
+    navigate(res.user.needsVerification ? `/verify?next=${encodeURIComponent(next)}` : next, {
+      replace: true,
+    });
   });
 
   const set = (k) => (v) => {
