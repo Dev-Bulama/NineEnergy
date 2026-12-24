@@ -40,6 +40,8 @@ const PUBLIC = [
   /^\/api\/v1\/csp-report$/,
   /^\/internal\/cron\/:job$/, // CRON_SECRET, checked below
   /^\/(robots\.txt|sitemap\.xml|chat-widget)$/,
+  // App-link files Apple and Google fetch to let site links open the app.
+  /^\/\.well-known\/(assetlinks\.json|apple-app-site-association)$/,
   /^\/api\/v1\/(health|bootstrap|faqs|careers|contact|catalogue|waitlist|reviews)$/,
   /^\/api\/v1\/careers\/:slug$/, // published openings only
   /^\/api\/v1\/(cms\/blocks\/:group|cms\/pages\/:slug|services\/pages|catalogue\/:code)$/,

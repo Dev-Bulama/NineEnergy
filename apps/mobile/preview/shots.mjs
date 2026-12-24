@@ -9,6 +9,19 @@ export const SHOTS = [
   { name: '10-home', screen: null },
   { name: '11-home-light', theme: 'light' },
   { name: '12-services', screen: 'Services' },
+  { name: '13-home-banners', state: { banners: true }, wait: 4000 },
+  {
+    name: '14-home-banners-scrolled',
+    state: { banners: true },
+    act: async (p) => {
+      await p.mouse.move(195, 500);
+      await p.mouse.wheel(0, 700);
+    },
+    wait: 900,
+  },
+  { name: '15-popup', state: { banners: true, popup: true }, wait: 900 },
+  { name: '16-notifications-prompt', state: { pushPrompt: true } },
+  { name: '17-offline', state: { goOffline: true }, wait: 1500 },
   {
     name: '20-buy-airtime',
     screen: 'Buy',

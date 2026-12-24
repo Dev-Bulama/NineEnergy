@@ -142,6 +142,12 @@ export function authRouter({ db, limits }) {
   r.post('/auth/logout', async (req, res) => {
     if (req.user) {
       await revokeSession(db, req.user.id, req.sessionId, 'logout');
+      // This phone stops getting pushes for the account that signed out.
+      const device = isMobile(req) && deviceId(req, res);
+      if (device)
+        await db('user_devices')
+          .where({ user_id: req.user.id, device_id: device })
+          .update({ push_token: null, push_token_at: null });
     } else {
       // Access token expired: end the session the refresh token belongs to.
       const rt = presentedRefreshToken(req);

@@ -83,7 +83,13 @@ const schema = z.object({
   SUPERADMIN_EMAIL: z.string().default(''),
   SUPERADMIN_PASSWORD: z.string().default(''),
   SUPERADMIN_PHONE: z.string().default(''),
-  PUSH_PROVIDER: z.enum(['none', 'apns']).default('none'),
+  // Push to the apps: `live` sends through Firebase (Android) / Apple (iOS) when they are set up
+  // in Admin › Integrations; `capture` and `log` are for development and tests.
+  PUSH_DRIVER: blankAsUndefined(z.enum(['live', 'capture', 'log']).optional()),
+  // Universal / app links: the Android signing-key SHA-256 fingerprint(s), comma-separated, and
+  // the Apple team ID. Empty: /.well-known files are not served.
+  ANDROID_CERT_SHA256: z.string().default(''),
+  IOS_TEAM_ID: z.string().default(''),
   // Payments: bootstrap values; keys saved in Admin → Integrations take precedence.
   PAYSTACK_SECRET_KEY: z.string().default(''),
   PAYSTACK_PUBLIC_KEY: z.string().default(''),
@@ -154,8 +160,8 @@ if (e.NODE_ENV === 'production') {
   if (problems.length) {
     fail(`Production configuration problems:\n - ${problems.join('\n - ')}`);
   }
-  if (e.MAIL_DRIVER === 'capture' || e.SMS_DRIVER === 'capture') {
-    fail('MAIL_DRIVER/SMS_DRIVER=capture is for development and tests only.');
+  if (e.MAIL_DRIVER === 'capture' || e.SMS_DRIVER === 'capture' || e.PUSH_DRIVER === 'capture') {
+    fail('MAIL_DRIVER/SMS_DRIVER/PUSH_DRIVER=capture is for development and tests only.');
   }
 } else {
   // Fixed, public dev-only keys so local dev and tests work without setup. Never used in prod.

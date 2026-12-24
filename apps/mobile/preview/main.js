@@ -9,7 +9,10 @@ import * as Keychain from './stubs/keychain';
  */
 const q = new URLSearchParams(window.location.search);
 const state = JSON.parse(q.get('state') || '{}');
-window.__PREVIEW__ = { ...state, prefs: { theme: q.get('theme') || 'dark', ...state.prefs } };
+window.__PREVIEW__ = {
+  ...state,
+  prefs: { 'pref.theme': JSON.stringify(q.get('theme') || 'dark'), ...state.prefs },
+};
 installMockFetch(state);
 
 async function start() {

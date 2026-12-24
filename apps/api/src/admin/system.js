@@ -153,7 +153,7 @@ export async function systemHealth(db) {
     disk = null;
   }
   const providers = {};
-  for (const p of ['paystack', 'vtpass', 'termii', 'smtp', 'captcha', 'kyc', 'apns']) {
+  for (const p of ['paystack', 'vtpass', 'termii', 'smtp', 'captcha', 'kyc', 'apns', 'fcm']) {
     const d = await describeIntegration(db, p);
     providers[p] = { configured: d.enabled, source: d.source, mode: d.mode };
   }

@@ -1,9 +1,8 @@
-import {
-  NavigationContainer,
-  DarkTheme,
-  DefaultTheme,
-  createNavigationContainerRef,
-} from '@react-navigation/native';
+import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
+import { useEffect } from 'react';
+import { navigationRef } from './ref';
+import { listenForLinks, setLinkTarget } from '../lib/openLink';
+import { createChannels, registerToken, startPush } from '../push';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
@@ -45,8 +44,7 @@ import Scheduled from '../screens/settings/Scheduled';
 import Referrals from '../screens/settings/Referrals';
 
 const Stack = createNativeStackNavigator();
-/** For navigating from outside a screen: push taps, deep links, the preview harness. */
-export const navigationRef = createNavigationContainerRef();
+export { navigationRef };
 const Tab = createBottomTabNavigator();
 
 function Tabs() {
@@ -93,6 +91,21 @@ function Tabs() {
 export default function Navigation() {
   const { colors } = useTheme();
   const { status, user } = useAuth();
+  const inApp = status === 'signedIn' && !user?.needsVerification;
+  useEffect(() => listenForLinks(), []);
+  useEffect(() => {
+    if (!inApp) return setLinkTarget(false);
+    createChannels();
+    registerToken();
+    const stop = startPush();
+    // Let the screens mount before opening a link that waited for sign-in.
+    const t = setTimeout(() => setLinkTarget(true), 0);
+    return () => {
+      clearTimeout(t);
+      stop();
+      setLinkTarget(false);
+    };
+  }, [inApp]);
   const base = colors.scheme === 'dark' ? DarkTheme : DefaultTheme;
   const theme = {
     ...base,

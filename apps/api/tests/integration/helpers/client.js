@@ -67,6 +67,8 @@ export function mobile(app, { platform = 'android', deviceId = 'test-device-0001
     state,
     get: (url) => send('get', url),
     post: (url, body = {}) => send('post', url, body),
+    put: (url, body = {}) => send('put', url, body),
+    del: (url) => send('delete', url),
   };
 }
 

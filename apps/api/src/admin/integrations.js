@@ -9,6 +9,7 @@ import {
 } from '../integrations/store.js';
 import { smtpTransport } from '../messaging/index.js';
 import { env } from '../config/env.js';
+import { fcmAccessToken, parseServiceAccount, resetFcmTokenCache } from '../messaging/push.js';
 
 /**
  * Admin › Integrations. Keys are encrypted at rest (AES-256-GCM) and only ever returned
@@ -100,6 +101,19 @@ export const PROVIDERS = {
       field('privateKey', 'Private key (.p8 contents)', { secret: true, multiline: true }),
     ],
   },
+  fcm: {
+    label: 'Android push (Firebase)',
+    category: 'messaging',
+    description:
+      'Push notifications to the Android app. Firebase only delivers them; nothing is stored there.',
+    fields: [
+      field('serviceAccount', 'Service-account JSON file', {
+        secret: true,
+        multiline: true,
+        placeholder: '{ "type": "service_account", "project_id": … }',
+      }),
+    ],
+  },
   captcha: {
     label: 'Captcha (Cloudflare Turnstile)',
     category: 'security',
@@ -150,6 +164,19 @@ export async function updateIntegration(db, req, provider, input) {
   const pub = Object.fromEntries(
     def.public.map((k) => [k, String(input.public?.[k] ?? '').trim()]),
   );
+  if (provider === 'fcm' && secrets.serviceAccount) {
+    try {
+      parseServiceAccount(secrets.serviceAccount);
+    } catch (err) {
+      throw new HttpError(422, 'VALIDATION_ERROR', 'That isn’t a valid service-account file.', {
+        fields: {
+          serviceAccount: err.message.startsWith('error:')
+            ? 'The private key in the file is damaged'
+            : err.message,
+        },
+      });
+    }
+  }
   if (provider === 'apns' && secrets.privateKey) {
     try {
       crypto.createPrivateKey(secrets.privateKey);
@@ -266,6 +293,13 @@ const CHECKS = {
     const unsigned = `${b64({ alg: 'ES256', kid: keyId })}.${b64({ iss: teamId, iat: Math.floor(Date.now() / 1000) })}`;
     crypto.sign('sha256', Buffer.from(unsigned), { key, dsaEncoding: 'ieee-p1363' });
     return { ok: true, message: 'The key signs push tokens correctly.' };
+  },
+  async fcm(cfg, fetchImpl) {
+    // Signs in to Google with the service account; sends nothing to any phone.
+    const sa = parseServiceAccount(cfg.secrets.serviceAccount || '');
+    resetFcmTokenCache();
+    await fcmAccessToken(sa, fetchImpl);
+    return { ok: true, message: `Google accepted the key for project ${sa.project_id}.` };
   },
   async captcha(cfg, fetchImpl) {
     const res = await fetchImpl('https://challenges.cloudflare.com/turnstile/v0/siteverify', {

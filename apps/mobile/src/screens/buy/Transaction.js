@@ -1,3 +1,4 @@
+import { InlineBanner } from '../../components/Banners';
 import { Share, StyleSheet, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Clipboard from '@react-native-clipboard/clipboard';
@@ -228,6 +229,12 @@ export default function Transaction({ route, navigation }) {
             onPress={() => requery.run()}
           />
         )}
+        <InlineBanner
+          placement={
+            route.params?.fresh && t.status === 'successful' ? 'purchase_success' : 'receipt'
+          }
+          style={{ marginTop: 0 }}
+        />
         <Button title="Share receipt" icon={Share2} onPress={share} />
         {!pending && <Button title="Buy again" icon={Repeat} variant="secondary" onPress={again} />}
         {t.status !== 'successful' && (

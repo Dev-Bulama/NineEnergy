@@ -1,3 +1,10 @@
+import {
+  Announcements,
+  HeroSlider,
+  InlineBanner,
+  Marquee,
+  PopupFlyer,
+} from '../../components/Banners';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -15,6 +22,7 @@ import {
 } from '../../components/icons';
 import { Button, Callout, Logo, Screen, T } from '../../components/ui';
 import TransactionRow from '../../components/TransactionRow';
+import PushPrompt from '../../components/PushPrompt';
 import { api } from '../../api/client';
 import { useAuth } from '../../auth/AuthProvider';
 import { naira } from '../../lib/format';
@@ -111,6 +119,10 @@ export default function Home({ navigation }) {
         </Pressable>
       </View>
 
+      <Announcements />
+      <Marquee />
+      <PushPrompt />
+
       <View
         style={[styles.wallet, { backgroundColor: colors.surface1, borderColor: colors.primary }]}
         testID="wallet-card"
@@ -146,6 +158,8 @@ export default function Home({ navigation }) {
         </Callout>
       )}
 
+      <HeroSlider />
+
       <View style={[styles.grid, { marginTop: SPACE(5) }]}>
         {QUICK.map((it) => (
           <Tile key={it.category} item={it} onPress={() => buy(it)} />
@@ -163,6 +177,8 @@ export default function Home({ navigation }) {
         ))}
       </View>
 
+      <InlineBanner placement="app_home" />
+
       <SectionTitle
         title="Recent transactions"
         action="View all"
@@ -177,6 +193,7 @@ export default function Home({ navigation }) {
             />
           ))
         : d && <T variant="muted">No transactions yet. Your purchases will show here.</T>}
+      <PopupFlyer />
     </Screen>
   );
 }

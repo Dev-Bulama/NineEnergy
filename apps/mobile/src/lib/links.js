@@ -12,8 +12,11 @@ export function routeForLink(link) {
     return { screen: 'Transaction', params: { reference: x[1] } };
   if ((x = m(/^\/app\/support\/([A-Za-z0-9_-]{1,20})$/)))
     return { screen: 'Ticket', params: { reference: x[1] } };
-  if ((x = m(/^\/app\/buy\/([a-z0-9-]{1,60})$/)))
-    return { screen: 'Buy', params: { category: x[1] } };
+  if ((x = m(/^\/app\/buy\/([a-z0-9-]{1,60})$/))) {
+    const service = /[?&]service=([a-z0-9-]{1,60})/.exec(link)?.[1];
+    return { screen: 'Buy', params: { category: x[1], ...(service && { service }) } };
+  }
+  if ((x = m(/^\/app\/soon\/(gas|oil)$/))) return { screen: 'ComingSoon', params: { slug: x[1] } };
   const fixed = {
     '/app': { screen: 'Tabs', params: { screen: 'Home' } },
     '/app/transactions': { screen: 'Tabs', params: { screen: 'Transactions' } },
