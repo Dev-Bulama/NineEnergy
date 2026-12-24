@@ -55,13 +55,24 @@ appId: com.thenineenergy.app
 - tapOn: 'Refer & earn'
 - takeScreenshot: maestro-47-refer
 - back
-- tapOn:
+- scrollUntilVisible:
+    element: 'Light'
+    direction: UP
+- tapOn: 'Light'
+# The choice must take effect: Light is selected, and Home is drawn in the light theme.
+- assertVisible:
     text: 'Light'
-    optional: true
+    checked: true
+- waitForAnimationToEnd
 - takeScreenshot: maestro-48-light
-- tapOn:
+- tapOn: 'Home'
+- waitForAnimationToEnd
+- takeScreenshot: maestro-48-light-home
+- tapOn: 'Settings'
+- tapOn: 'Dark'
+- assertVisible:
     text: 'Dark'
-    optional: true
+    checked: true
 - tapOn: 'Home'
 - tapOn:
     text: "Buy\\s*Data"
