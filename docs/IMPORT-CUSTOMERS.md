@@ -5,9 +5,12 @@
    CSV first.
 2. **Check the preview.** Nothing is created yet. It shows new customers, emails already
    registered, rows repeated in the file, rows without a valid email, and phones that aren't
-   Nigerian mobiles. Optionally leave out inactive customers who never ordered.
-3. **Add the customers.** Accounts are created without a usable password and marked "Not
-   confirmed" in the user list. Nobody is emailed by the import.
+   Nigerian mobiles. Rows without a valid email can be downloaded, fixed and uploaded again.
+3. **Add the customers.** Everyone new in the file is added, active or inactive (a row with no
+   name shows as "Customer" until they update it). Accounts are created without a usable
+   password and marked "Not confirmed". Find them all with Users › Source › "From the old
+   app". Nobody is emailed by the import. If the server restarts part-way, open the import
+   and press "Carry on": nobody is added twice.
 4. **When a customer comes back** and signs in or signs up (website or app) with their email
    or phone, they see "Welcome back", get a 6-digit code by email (and SMS when their phone is
    valid), choose a new password, add a phone number if needed, and are signed in. A password

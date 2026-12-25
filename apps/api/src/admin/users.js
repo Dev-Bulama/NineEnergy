@@ -34,8 +34,10 @@ async function rolesFor(db, ids) {
   return out;
 }
 
-function filtered(db, { q, status, kycTier, tier, role }) {
+function filtered(db, { q, status, kycTier, tier, role, source }) {
   const query = db('users as u').leftJoin('wallets as w', 'w.user_id', 'u.id');
+  if (source === 'imported') query.whereNotNull('u.import_run_id');
+  if (source === 'unconfirmed') query.where('u.claim_required', true);
   if (status) query.where('u.status', status);
   else query.whereNot('u.status', 'deleted');
   if (kycTier) query.where('u.kyc_tier', kycTier);

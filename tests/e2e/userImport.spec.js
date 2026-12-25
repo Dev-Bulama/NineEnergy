@@ -44,7 +44,9 @@ test('admin imports the old app’s customers; one confirms and is signed in', a
       fullPage: true,
     });
   await page.getByRole('button', { name: 'Add 2 customers' }).click();
-  await expect(page.getByText(/2 customers added\. 0 have confirmed/)).toBeVisible({
+  await expect(
+    page.getByText(/2 customers added, active and inactive\. 0 have confirmed/),
+  ).toBeVisible({
     timeout: 20_000,
   });
 
@@ -88,5 +90,7 @@ test('admin imports the old app’s customers; one confirms and is signed in', a
     .filter({ hasText: `users-${tag}.csv` })
     .getByRole('button', { name: 'Open' })
     .click();
-  await expect(page.getByText(/2 customers added\. 1 have confirmed/)).toBeVisible();
+  await expect(
+    page.getByText(/2 customers added, active and inactive\. 1 have confirmed/),
+  ).toBeVisible();
 });
