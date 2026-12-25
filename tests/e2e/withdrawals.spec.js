@@ -96,6 +96,7 @@ test('the admin dashboard links to the services the platform runs on', async ({ 
   await page.context().clearCookies();
   await adminSignIn(page, support);
   await expect(page.getByRole('region', { name: 'Quick links' }).getByRole('link')).toHaveText([
+    /Paystack/,
     /Tawk\.to/,
   ]);
 });
