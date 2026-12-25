@@ -26,6 +26,7 @@ const HEADERS = {
   status: ['status', 'account status'],
 };
 const MAX_ROWS = 50_000;
+const STALE_MS = 3 * 60_000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const bad = (message) =>
@@ -130,11 +131,15 @@ export async function previewImport(db, { filename, csv }, actorId) {
       warnings: [],
     };
     if (!email || !EMAIL_RE.test(email) || email.length > 190) row.outcome = 'invalid_email';
-    else if (!row.firstName) row.outcome = 'no_name';
     else if (seenEmail.has(email)) row.outcome = 'duplicate';
     else if (existingEmails.has(email)) row.outcome = 'exists';
     if (row.outcome !== 'new') return row;
     seenEmail.add(email);
+    // Nobody is left out for a missing name: they can fix it in their profile.
+    if (!row.firstName) {
+      row.firstName = 'Customer';
+      row.warnings.push('no_name');
+    }
     if (!phone) {
       if (phoneRaw) row.warnings.push('phone_invalid');
       else row.warnings.push('phone_missing');
@@ -156,10 +161,9 @@ export async function previewImport(db, { filename, csv }, actorId) {
     new: count(isNew),
     exists: count((r) => r.outcome === 'exists'),
     duplicate: count((r) => r.outcome === 'duplicate'),
-    invalid: count((r) => r.outcome === 'invalid_email' || r.outcome === 'no_name'),
+    invalid: count((r) => r.outcome === 'invalid_email'),
     noPhone: count((r) => isNew(r) && !r.phone),
     inactive: count((r) => isNew(r) && r.warnings.includes('inactive')),
-    inactiveWithoutOrders: count((r) => isNew(r) && r.warnings.includes('inactive') && !r.orders),
     withOrders: count((r) => isNew(r) && r.orders > 0),
     withBalance: count((r) => isNew(r) && r.balance > 0),
     balanceTotal: out.filter(isNew).reduce((s, r) => s + r.balance, 0),
@@ -193,6 +197,9 @@ export async function getImport(db, id, { sample = 0 } = {}) {
     summary: parseJson(run.summary, {}),
     created: run.created_count,
     claimed,
+    // The server stopped mid-way (a restart): confirming again carries on.
+    stalled:
+      run.status === 'importing' && Date.now() - new Date(run.updated_at).getTime() > STALE_MS,
     importedAt: run.imported_at,
     createdAt: run.created_at,
     // Problems first, then the rest, so the admin sees what needs a look.
@@ -227,28 +234,42 @@ export async function discardImport(db, id) {
 
 /**
  * Create the accounts. Runs in the background (a big file takes minutes): the page polls
- * the run. Safe to start again after a crash: emails that now exist are skipped.
+ * the run. If the server restarted mid-way, confirming again carries on: emails that exist
+ * by then are skipped, so nobody is created twice and nobody is left out.
  */
-export async function confirmImport(db, id, { skipInactive = false } = {}) {
+export async function confirmImport(db, id) {
   const run = await db('user_import_runs').where({ id }).first();
   if (!run) throw new HttpError(404, 'NOT_FOUND', 'Import not found.');
   if (run.status === 'imported' || run.status === 'discarded')
     throw new HttpError(409, 'ALREADY_IMPORTED', 'This file has already been imported.');
+  const stalled =
+    run.status === 'importing' && Date.now() - new Date(run.updated_at).getTime() > STALE_MS;
+  if (run.status === 'importing' && !stalled)
+    throw new HttpError(409, 'ALREADY_IMPORTING', 'This import is already running.');
   const claimed = await db('user_import_runs')
-    .where({ id, status: run.status })
-    .update({ status: 'importing' });
+    .where({ id, status: run.status, updated_at: run.updated_at })
+    .update({ status: 'importing', updated_at: db.fn.now() });
   if (!claimed) throw new HttpError(409, 'ALREADY_IMPORTING', 'This import is already running.');
-  const job = runImport(db, run, { skipInactive }).catch(async (err) => {
+  const job = runImport(db, run).catch(async (err) => {
     logger.error({ err: err.message, run: id }, 'customer import failed');
-    await db('user_import_runs').where({ id }).update({ status: 'preview' });
+    // Back to "importing" but stale, so the admin can carry on.
+    await db('user_import_runs')
+      .where({ id })
+      .update({ updated_at: new Date(Date.now() - STALE_MS - 1000) });
   });
   return { job };
 }
 
-async function runImport(db, run, { skipInactive }) {
-  const rows = parseJson(run.rows, []).filter(
-    (r) => r.outcome === 'new' && !(skipInactive && r.warnings.includes('inactive') && !r.orders),
-  );
+/** Rows that could not be added (no valid email), for the admin to fix and upload again. */
+export async function skippedRows(db, id) {
+  const run = await db('user_import_runs').where({ id }).first();
+  if (!run) throw new HttpError(404, 'NOT_FOUND', 'Import not found.');
+  return parseJson(run.rows, []).filter((r) => r.outcome === 'invalid_email');
+}
+
+async function runImport(db, run) {
+  // Everyone new in the file, active or inactive.
+  const rows = parseJson(run.rows, []).filter((r) => r.outcome === 'new');
   // Nobody can know this password; the account is reached only through "Welcome back".
   const passwordHash = await hashSecret(crypto.randomBytes(32).toString('base64url'));
   let created = run.created_count || 0;
@@ -276,8 +297,13 @@ async function runImport(db, run, { skipInactive }) {
     });
     created += 1;
     if (created % 50 === 0)
-      await db('user_import_runs').where({ id: run.id }).update({ created_count: created });
+      await db('user_import_runs')
+        .where({ id: run.id })
+        .update({ created_count: created, updated_at: db.fn.now() });
   }
+  // Counted from the accounts themselves, so a resumed import reports the true total.
+  const [{ n }] = await db('users').where({ import_run_id: run.id }).count({ n: '*' });
+  created = Number(n);
   await db('user_import_runs')
     .where({ id: run.id })
     .update({ status: 'imported', created_count: created, imported_at: db.fn.now() });

@@ -43,6 +43,11 @@ const ROLE = [
   { value: 'customer', label: 'Customers' },
   { value: 'staff', label: 'Staff' },
 ];
+const SOURCE = [
+  { value: '', label: 'All sign-ups' },
+  { value: 'imported', label: 'From the old app' },
+  { value: 'unconfirmed', label: 'Old app, not confirmed yet' },
+];
 const SORT = [
   { value: 'newest', label: 'Newest first' },
   { value: 'oldest', label: 'Oldest first' },
@@ -73,6 +78,7 @@ export default function UsersList() {
     status: params.get('status') || '',
     kycTier: params.get('kycTier') || '',
     role: params.get('role') || '',
+    source: params.get('source') || '',
     sort: params.get('sort') || 'newest',
   };
   const page = Number(params.get('page') || 1);
@@ -191,7 +197,7 @@ export default function UsersList() {
     >
       <UsersTabs />
       <Card padded={false} className="space-y-4 p-4">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(5,minmax(0,1fr))]">
           <Input
             label="Search"
             placeholder="Name, email, phone, customer ID or referral code"
@@ -220,6 +226,12 @@ export default function UsersList() {
             options={ROLE}
             value={filters.role}
             onChange={(e) => set('role', e.target.value)}
+          />
+          <Select
+            label="Source"
+            options={SOURCE}
+            value={filters.source}
+            onChange={(e) => set('source', e.target.value)}
           />
           <Select
             label="Sort"

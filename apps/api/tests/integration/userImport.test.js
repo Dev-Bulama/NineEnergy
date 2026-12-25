@@ -38,6 +38,7 @@ describe('importing customers from the old app', () => {
       ['Copy Of Amina', mail(1).toUpperCase(), '', '0', '₦0', 'active'],
       ['Already Here', existing.email, '', '5', '₦0', 'active'],
       ['No Email', 'not-an-email', '08030000000', '0', '₦0', 'active'],
+      ['', mail(4), '', '0', '₦0', 'inactive'],
     ]);
     expect(
       (await support.c.post(`${A}/admin/users/imports`, { filename: 'u.csv', csv: file })).status,
@@ -55,14 +56,13 @@ describe('importing customers from the old app', () => {
     run = res.body;
     expect(run.status).toBe('preview');
     expect(run.summary).toMatchObject({
-      total: 6,
-      new: 3,
+      total: 7,
+      new: 4,
       exists: 1,
       duplicate: 1,
       invalid: 1,
-      noPhone: 2,
-      inactive: 1,
-      inactiveWithoutOrders: 1,
+      noPhone: 3,
+      inactive: 2,
       withOrders: 2,
       withBalance: 1,
       balanceTotal: 125050,
@@ -83,14 +83,35 @@ describe('importing customers from the old app', () => {
   });
 
   it('creates the accounts when confirmed, once, with no password anyone knows', async () => {
+    // Rows with no valid email can be downloaded to fix.
+    const skipped = await admin.c.get(`${A}/admin/users/imports/${run.id}/skipped.csv`);
+    expect(skipped.status).toBe(200);
+    expect(skipped.text).toContain('not-an-email');
+    expect(skipped.text).not.toContain(mail(1));
+
     const res = await admin.c.post(
       `${A}/admin/users/imports/${run.id}/confirm`,
-      { skipInactive: false },
+      {},
       { headers: { 'x-wait': '1' } },
     );
     expect(res.status).toBe(202);
     const done = (await admin.c.get(`${A}/admin/users/imports/${run.id}`)).body;
-    expect(done).toMatchObject({ status: 'imported', created: 3, claimed: 0 });
+    // Everyone new, active or inactive, and the row without a name too.
+    expect(done).toMatchObject({ status: 'imported', created: 4, claimed: 0 });
+    expect(
+      (
+        await db('users')
+          .where({ email: mail(4) })
+          .first()
+      ).first_name,
+    ).toBe('Customer');
+    expect(
+      (
+        await db('users')
+          .where({ email: mail(2) })
+          .first()
+      ).status,
+    ).toBe('active');
     const amina = await db('users')
       .where({ email: mail(1) })
       .first();
@@ -114,6 +135,10 @@ describe('importing customers from the old app', () => {
     expect(audit).toBeTruthy();
     const list = (await admin.c.get(`${A}/admin/users?q=${encodeURIComponent(mail(1))}`)).body;
     expect(list.items[0].imported).toBe(true);
+    const imported = (await admin.c.get(`${A}/admin/users?source=imported&pageSize=100`)).body;
+    const emails = imported.items.map((u) => u.email);
+    for (const n of [1, 2, 3, 4]) expect(emails).toContain(mail(n));
+    expect(emails).not.toContain(existing.email);
   });
 
   it('signing in or up with an imported email leads to "Welcome back"', async () => {
@@ -231,6 +256,41 @@ describe('importing customers from the old app', () => {
           .first()
       ).claim_required,
     ).toBe(1);
+  });
+
+  it('carries on after a restart stopped an import part-way, without duplicates', async () => {
+    const res = await admin.c.post(`${A}/admin/users/imports`, {
+      csv: csv([
+        ['Ada One', mail(5), '', '0', '₦0', 'active'],
+        ['Ada Two', mail(6), '', '0', '₦0', 'inactive'],
+      ]),
+    });
+    const id = res.body.id;
+    // As if the server died after the first account: "importing", untouched for 5 minutes.
+    const { createUser } = await import('../../src/auth/users.js');
+    await createUser(db, {
+      firstName: 'Ada',
+      lastName: 'One',
+      email: mail(5),
+      phone: null,
+      password: 'x-Passw0rd-x',
+      extra: { claim_required: true, import_run_id: id },
+    });
+    await db('user_import_runs')
+      .where({ id })
+      .update({ status: 'importing', updated_at: new Date(Date.now() - 5 * 60_000) });
+    expect((await admin.c.get(`${A}/admin/users/imports/${id}`)).body.stalled).toBe(true);
+    await admin.c.post(
+      `${A}/admin/users/imports/${id}/confirm`,
+      {},
+      { headers: { 'x-wait': '1' } },
+    );
+    const run = (await admin.c.get(`${A}/admin/users/imports/${id}`)).body;
+    expect(run).toMatchObject({ status: 'imported', created: 2, stalled: false });
+    const [{ n }] = await db('users')
+      .whereIn('email', [mail(5), mail(6)])
+      .count({ n: '*' });
+    expect(Number(n)).toBe(2);
   });
 
   it('a preview can be thrown away', async () => {

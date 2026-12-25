@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileUp, Users } from 'lucide-react';
 import { formatNaira } from '@nine/shared/money';
@@ -25,7 +26,6 @@ const OUTCOME = {
   exists: ['neutral', 'Already registered'],
   duplicate: ['neutral', 'Repeated in the file'],
   invalid_email: ['danger', 'No valid email'],
-  no_name: ['danger', 'No name'],
 };
 const WARNING = {
   phone_invalid: 'Phone isn’t a Nigerian mobile: they’ll add one',
@@ -33,6 +33,7 @@ const WARNING = {
   phone_taken: 'Phone belongs to another account: they’ll add one',
   inactive: 'Inactive on the old app',
   balance: 'Had a wallet balance (not credited)',
+  no_name: 'No name in the file: shown as “Customer” until they update it',
 };
 
 /** Admin › Users › Import: bring customers over from the old app's export. */
@@ -45,7 +46,6 @@ export default function UserImport() {
   const [runId, setRunId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [skipInactive, setSkipInactive] = useState(false);
   const allowed = can('users.write');
 
   const list = useQuery({
@@ -91,7 +91,7 @@ export default function UserImport() {
     try {
       await api(`/admin/users/imports/${runId}/confirm`, {
         method: 'POST',
-        body: { skipInactive },
+        body: {},
       });
       toast.success('Import started. Accounts are being created.');
       qc.invalidateQueries({ queryKey: importsKey });
@@ -109,7 +109,7 @@ export default function UserImport() {
 
   const r = run.data;
   const s = r?.summary;
-  const toCreate = s ? s.new - (skipInactive ? s.inactiveWithoutOrders : 0) : 0;
+  const toCreate = s ? s.new : 0;
 
   return (
     <AdminPage
@@ -191,19 +191,20 @@ export default function UserImport() {
           )}
           {r.status === 'preview' && (
             <>
-              {s.inactiveWithoutOrders > 0 && (
-                <label className="flex items-start gap-3 text-[15px]">
-                  <input
-                    type="checkbox"
-                    className="mt-1 h-4 w-4 accent-[var(--color-primary)]"
-                    checked={skipInactive}
-                    onChange={(e) => setSkipInactive(e.target.checked)}
-                  />
-                  <span>
-                    Leave out the {s.inactiveWithoutOrders.toLocaleString()} customers marked
-                    inactive who never ordered
-                  </span>
-                </label>
+              {s.invalid > 0 && (
+                <Callout
+                  tone="warning"
+                  title={`${s.invalid.toLocaleString()} rows have no valid email`}
+                >
+                  Customers sign back in with their email, so these rows can’t be added yet.{' '}
+                  <a
+                    className="font-semibold text-primary underline"
+                    href={`/api/v1/admin/users/imports/${r.id}/skipped.csv`}
+                  >
+                    Download them
+                  </a>
+                  , add the emails, and upload that file. Everyone else is added now.
+                </Callout>
               )}
               <div className="flex flex-wrap gap-3">
                 <Button onClick={confirm} loading={busy} disabled={toCreate < 1}>
@@ -214,17 +215,29 @@ export default function UserImport() {
                 </Button>
               </div>
               <p className="text-sm text-muted">
-                Nobody is emailed by the import. When a customer signs in or signs up with their
-                email or phone, they see “Welcome back”, get a code by email and choose a new
-                password.
+                Everyone new in the file is added, active or inactive. Nobody is emailed by the
+                import. When a customer signs in or signs up with their email or phone, they see
+                “Welcome back”, get a code by email and choose a new password.
               </p>
             </>
           )}
+          {r.stalled && (
+            <Callout tone="warning" title="The import stopped part-way">
+              The server restarted while customers were being added. Carry on to add the rest;
+              nobody is added twice.{' '}
+              <Button size="sm" className="mt-2" onClick={confirm} loading={busy}>
+                Carry on
+              </Button>
+            </Callout>
+          )}
           {r.status === 'imported' && (
             <Callout tone="success">
-              {r.created.toLocaleString()} customers added. {r.claimed.toLocaleString()} have
-              confirmed their account so far. Tip: send them a message from Notifications ›
-              Broadcasts telling them to sign in.
+              {r.created.toLocaleString()} customers added, active and inactive.{' '}
+              {r.claimed.toLocaleString()} have confirmed their account so far.
+              <Link to="/admin/users?source=imported" className="font-semibold underline">
+                See them in the user list
+              </Link>
+              . Tip: send them a message from Notifications › Broadcasts telling them to sign in.
             </Callout>
           )}
           {r.sample?.length > 0 && (

@@ -8,7 +8,9 @@ import {
   listImports,
   confirmImport,
   discardImport,
+  skippedRows,
 } from '../admin/userImport.js';
+import { sendCsv } from '../lib/csv.js';
 
 /** Admin › Users › Import: customers from the old app's export. */
 export function adminUserImportsRouter({ db }) {
@@ -42,18 +44,35 @@ export function adminUserImportsRouter({ db }) {
   });
 
   r.post('/admin/users/imports/:id/confirm', ...can, async (req, res) => {
-    const { skipInactive } = z.object({ skipInactive: z.boolean().default(false) }).parse(req.body);
     const runId = id(req);
-    const { job } = await confirmImport(db, runId, { skipInactive });
+    const { job } = await confirmImport(db, runId);
     await audit(db, req, {
       action: 'users.import',
       entityType: 'user_import',
       entityId: runId,
-      after: { skipInactive },
     });
     // Tests wait for the accounts; the admin page polls instead.
     if (req.get('x-wait') === '1') await job;
     res.status(202).json(await getImport(db, runId));
+  });
+
+  // Rows with no valid email: fix them in the spreadsheet and upload that file.
+  r.get('/admin/users/imports/:id/skipped.csv', ...can, async (req, res) => {
+    const rows = await skippedRows(db, id(req));
+    sendCsv(
+      res,
+      `not-imported-${id(req)}.csv`,
+      ['Full Name', 'Email', 'Phone', 'Orders', 'Wallet Balance', 'Status', 'Problem'],
+      rows.map((r) => [
+        `${r.firstName} ${r.lastName}`.trim(),
+        r.email,
+        r.phoneRaw,
+        r.orders,
+        (r.balance / 100).toFixed(2),
+        r.status,
+        'No valid email address',
+      ]),
+    );
   });
 
   r.delete('/admin/users/imports/:id', ...can, async (req, res) => {

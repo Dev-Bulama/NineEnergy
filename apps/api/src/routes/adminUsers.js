@@ -33,6 +33,8 @@ const listSchema = z.object({
   status: z.enum(['active', 'suspended', 'banned', 'deleted']).optional(),
   kycTier: z.coerce.number().int().min(1).max(3).optional(),
   tier: z.enum(['customer', 'agent', 'reseller']).optional(),
+  // Customers from the old app: all of them, or only those not confirmed yet.
+  source: z.enum(['imported', 'unconfirmed']).optional(),
   role: z
     .string()
     .regex(/^[a-z_]{2,40}$/)
