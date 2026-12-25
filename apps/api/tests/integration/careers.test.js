@@ -11,6 +11,7 @@ const { staff, lastAudit } = fixtures(db, app);
 const visitor = browser(app);
 
 afterAll(async () => {
+  await db('job_applications').del();
   await db('job_openings').del();
   await db.destroy();
 });
@@ -43,9 +44,13 @@ describe('careers', () => {
   });
 
   it('validates: a way to apply is required, links must be https, dates must be dates', async () => {
-    let res = await editor.c.post(`${A}/admin/careers`, { ...ROLE, applyEmail: '' });
+    let res = await editor.c.post(`${A}/admin/careers`, {
+      ...ROLE,
+      applyEmail: '',
+      applyOnSite: false,
+    });
     expect(res.status).toBe(422);
-    expect(fields(res).applyEmail).toMatch(/email address or a link/);
+    expect(fields(res).applyEmail).toMatch(/application form, or add an email address or a link/);
     res = await editor.c.post(`${A}/admin/careers`, {
       ...ROLE,
       applyEmail: '',

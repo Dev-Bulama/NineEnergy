@@ -27,6 +27,12 @@ export const STATUS_TONE = {
   cancelled: 'neutral',
   active: 'success',
   paused: 'warning',
+  paid: 'success',
+  new: 'info',
+  reviewing: 'warning',
+  shortlisted: 'info',
+  interview: 'info',
+  hired: 'success',
 };
 
 export function Badge({ tone = 'neutral', dot = false, className, children, ...rest }) {

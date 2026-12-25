@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { settleTransfer } from './withdrawals.js';
 import { fundingQuote, gatewayFee, formatNaira } from '@nine/shared';
 import { env } from '../config/env.js';
 import { HttpError } from '../lib/errors.js';
@@ -360,6 +361,13 @@ export async function handlePaystackWebhook(db, { rawBody, signature, ip }) {
       result = isTransferIn
         ? await creditVirtualAccountTransfer(db, tx)
         : await settleFunding(db, tx.reference, tx);
+    } else if (/^transfer\.(success|failed|reversed)$/.test(payload.event)) {
+      // Withdrawals sent with Paystack Transfer.
+      result = await settleTransfer(
+        db,
+        payload.data?.reference,
+        payload.event === 'transfer.success' ? 'success' : 'failed',
+      );
     }
     await db('payment_gateway_events')
       .where({ id: eventId })

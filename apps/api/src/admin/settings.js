@@ -239,6 +239,18 @@ export const SETTINGS = {
       })
       .strict(),
   },
+  withdrawals: {
+    group: 'platform',
+    label: 'Withdrawals of earnings',
+    schema: z
+      .object({
+        enabled: z.boolean(),
+        fee: z.number().int().min(0).max(1_000_000),
+        min: z.number().int().min(100).max(100_000_000),
+        maxPerDay: z.number().int().min(100).max(1_000_000_000),
+      })
+      .strict(),
+  },
   loyalty: {
     group: 'platform',
     label: 'Loyalty points',

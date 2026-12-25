@@ -31,6 +31,8 @@ import {
   Star,
   MessagesSquare,
   MessageCircle,
+  Landmark,
+  BriefcaseBusiness,
 } from 'lucide-react';
 import AdminSearch from '../admin/AdminSearch.jsx';
 import { AnnouncementBar } from '../content/Banners.jsx';
@@ -47,6 +49,7 @@ const NAV = [
   { to: '/app/services', label: 'Buy utilities', icon: ShoppingCart },
   { to: '/app/transactions', label: 'Transactions', icon: ReceiptText },
   { to: '/app/wallet', label: 'Wallet', icon: Wallet },
+  { to: '/app/withdraw', label: 'Withdraw earnings', icon: Landmark },
   { to: '/app/scheduled', label: 'Scheduled', icon: CalendarClock },
   { to: '/app/bulk', label: 'Bulk purchase', icon: Layers, resellers: true },
   { to: '/app/referrals', label: 'Refer & earn', icon: Gift },
@@ -84,6 +87,12 @@ const ADMIN_NAV = [
   { to: '/admin/promotions', label: 'Promotions', icon: Gift, any: ['promotions.manage'] },
   { to: '/admin/gas-oil', label: 'Gas & oil', icon: Flame, any: ['orders.manage'] },
   { to: '/admin/content', label: 'Content', icon: Images, any: ['content.manage'] },
+  {
+    to: '/admin/applications',
+    label: 'Job applications',
+    icon: BriefcaseBusiness,
+    any: ['careers.applications'],
+  },
   { to: '/admin/support', label: 'Support', icon: Headphones, any: ['support.manage'] },
   {
     to: '/admin/messages',

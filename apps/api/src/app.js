@@ -56,6 +56,8 @@ import { scriptSurface } from '@nine/shared/scripts';
 import { devRouter } from './routes/dev.js';
 import { walletRouter } from './routes/wallet.js';
 import { adminWalletRouter } from './routes/adminWallet.js';
+import { withdrawalsRouter } from './routes/withdrawals.js';
+import { careerApplicationsRouter } from './routes/careerApplications.js';
 import { internalRouter } from './routes/internal.js';
 import { purchasesRouter } from './routes/purchases.js';
 import { adminVtpassRouter } from './routes/adminVtpass.js';
@@ -242,6 +244,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
     `${API_PREFIX}/kyc/tier3`,
     `${API_PREFIX}/support/tickets`,
     `${API_PREFIX}/admin/tickets`,
+    `${API_PREFIX}/careers/`, // job applications with a CV
   ];
   app.use((req, res, next) => {
     if (
@@ -296,6 +299,8 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(adminNotificationsRouter({ db }));
   api.use(walletRouter({ db, limits }));
   api.use(adminWalletRouter({ db }));
+  api.use(withdrawalsRouter({ db, limits }));
+  api.use(careerApplicationsRouter({ db, limits }));
   api.use(purchasesRouter({ db, limits }));
   api.use(bulkRouter({ db, limits }));
   api.use(adminVtpassRouter({ db }));

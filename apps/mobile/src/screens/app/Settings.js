@@ -21,6 +21,7 @@ const LINKS = [
   { title: 'Saved numbers', screen: 'Beneficiaries' },
   { title: 'Auto top-ups', screen: 'Scheduled' },
   { title: 'Refer & earn', screen: 'Referrals' },
+  { title: 'Withdraw earnings', screen: 'Withdraw' },
 ];
 
 function Row({ title, onPress, icon: Icon, right, danger, selected, role = 'button' }) {

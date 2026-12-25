@@ -325,6 +325,8 @@ const SAMPLE = {
 const USES = {
   verify_email: 'Email verification code',
   claim_account: 'Welcome back code (customers from the old app)',
+  job_application: 'Job application received (to the applicant)',
+  job_application_staff: 'New job application (to the opening’s email)',
   verify_phone: 'Phone verification code (SMS)',
   mfa_setup: 'Two-step setup code (SMS)',
   pin_reset: 'Transaction PIN reset code',

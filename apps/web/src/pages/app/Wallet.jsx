@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Plus, Download, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Eye, EyeOff, Plus, Download, ArrowDownLeft, ArrowUpRight, Landmark } from 'lucide-react';
 import { formatNaira } from '@nine/shared/money';
 import {
   Card,
@@ -177,6 +178,9 @@ export default function Wallet() {
               disabled={!w || w.status !== 'active'}
             >
               Fund wallet
+            </Button>
+            <Button as={Link} to="/app/withdraw" variant="secondary" leftIcon={Landmark}>
+              Withdraw earnings
             </Button>
           </div>
           {w?.status === 'frozen' && (

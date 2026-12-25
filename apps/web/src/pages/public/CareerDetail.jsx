@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarClock, ExternalLink, MapPin, Mail } from 'lucide-react';
+import { ArrowLeft, CalendarClock, ExternalLink, MapPin, Mail, Send } from 'lucide-react';
+import ApplicationForm from '../../components/public/ApplicationForm.jsx';
 import PageHeader from '../../components/public/PageHeader.jsx';
 import ErrorState from '../../components/public/ErrorState.jsx';
 import { Badge, Button, Card, EmptyState, Skeleton } from '../../components/ui/index.js';
@@ -9,6 +10,23 @@ import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
 
 function ApplyCard({ job }) {
   const external = Boolean(job.applyUrl);
+  if (job.applyOnSite)
+    return (
+      <Card>
+        <p className="font-heading text-lg font-semibold">Interested?</p>
+        <p className="mt-1 text-[15px] text-muted">
+          Send your details and CV with the form on this page.
+        </p>
+        <Button as="a" href="#apply" className="mt-4 w-full" leftIcon={Send}>
+          Apply for this role
+        </Button>
+        {job.closesOn && (
+          <p className="mt-3 flex items-center gap-1.5 text-sm text-muted">
+            <CalendarClock className="h-4 w-4" aria-hidden /> Closes {formatDay(job.closesOn)}
+          </p>
+        )}
+      </Card>
+    );
   return (
     <Card>
       <p className="font-heading text-lg font-semibold">Interested?</p>
@@ -110,6 +128,11 @@ export default function CareerDetail() {
           <ApplyCard job={job} />
         </aside>
       </section>
+      {job.applyOnSite && (
+        <section className="mx-auto grid max-w-5xl gap-8 px-4 pb-16 sm:px-6 lg:grid-cols-[1fr_20rem]">
+          <ApplicationForm job={job} />
+        </section>
+      )}
     </>
   );
 }

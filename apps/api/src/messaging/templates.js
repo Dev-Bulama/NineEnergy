@@ -55,6 +55,27 @@ export const TEMPLATES = {
       appUrl,
     }),
   }),
+  job_application: ({ name, title, appUrl }) => ({
+    subject: `We received your application for ${title}`,
+    text: `Hi ${name}, thanks for applying for ${title} at ${APP_NAME}. Our team will review your application and contact you if you're shortlisted.`,
+    html: layout({
+      title: 'Application received',
+      intro: `Hi ${name}, thanks for applying for ${title}. Our team will review your application and contact you if you’re shortlisted.`,
+      outro: 'You don’t need to reply to this email.',
+      appUrl,
+    }),
+  }),
+  job_application_staff: ({ name, title, appUrl }) => ({
+    subject: `New application: ${title}`,
+    text: `${name} applied for ${title}. Read it in Admin › Content › Careers › Applications: ${appUrl}/admin/content/careers/applications`,
+    html: layout({
+      title: 'New job application',
+      intro: `${name} applied for ${title}.`,
+      button: { url: `${appUrl}/admin/content/careers/applications`, label: 'Open applications' },
+      outro: 'CVs are kept on the site, not attached to emails.',
+      appUrl,
+    }),
+  }),
   verify_phone: ({ code }) => ({
     text: `${code} is your ${APP_NAME} phone verification code. Expires in 10 mins. Do not share it.`,
   }),

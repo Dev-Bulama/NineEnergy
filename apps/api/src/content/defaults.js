@@ -36,6 +36,13 @@ export const DEFAULT_SETTINGS = [
     value: { pointsPer100Naira: 1, pointValue: 50, minRedeem: 200 },
     is_public: false,
   },
+  // Withdrawals of earnings (referral rewards and cashback) to a bank account; every request
+  // is approved by Finance. Amounts in kobo.
+  {
+    key: 'withdrawals',
+    value: { enabled: true, fee: 5000, min: 100000, maxPerDay: 5000000 },
+    is_public: false,
+  },
   // Reseller API (Stage 11): on/off and requests per minute per key.
   { key: 'resellerApi', value: { enabled: true, requestsPerMinute: 60 }, is_public: false },
   // Auth policy (admin-editable in Stage 7).

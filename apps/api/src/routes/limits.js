@@ -11,6 +11,8 @@ export const DEFAULT_LIMITS = {
   sensitive: { windowMs: 15 * 60_000, limit: 20 }, // password, PIN, 2FA changes
   verify: { windowMs: 5 * 60_000, limit: 30 }, // meter/smartcard checks, status checks
   purchase: { windowMs: 60_000, limit: 20 },
+  resolve: { windowMs: 15 * 60_000, limit: 30 }, // bank account name look-ups
+  apply: { windowMs: 60 * 60_000, limit: 5 }, // job applications
 };
 
 export function makeLimiter(name, overrides) {

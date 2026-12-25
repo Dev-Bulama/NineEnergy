@@ -41,11 +41,13 @@ import { formatLagos, lagosToday } from '../../../lib/wallet.js';
 import { useDocumentMeta } from '../../../lib/useDocumentTitle.js';
 import { cn } from '../../../lib/cn.js';
 import NewAdjustment from './NewAdjustment.jsx';
+import Withdrawals from './Withdrawals.jsx';
 
 const TABS = [
   { value: 'overview', label: 'Overview' },
   { value: 'fundings', label: 'Fundings' },
   { value: 'adjustments', label: 'Adjustments' },
+  { value: 'withdrawals', label: 'Withdrawals' },
   { value: 'ledger', label: 'Ledger' },
   { value: 'reconciliation', label: 'Reconciliation' },
 ];
@@ -63,6 +65,7 @@ export default function Wallets() {
   if (!can('wallet.read')) return <NoPermission />;
   const counts = {
     adjustments: overview.data?.pendingAdjustments,
+    withdrawals: overview.data?.pendingWithdrawals,
     fundings: overview.data?.fundingsInReview || undefined,
   };
   return (
@@ -80,6 +83,7 @@ export default function Wallets() {
         {tab === 'overview' && <Overview q={overview} />}
         {tab === 'fundings' && <Fundings />}
         {tab === 'adjustments' && <Adjustments />}
+        {tab === 'withdrawals' && <Withdrawals />}
         {tab === 'ledger' && <Ledger />}
         {tab === 'reconciliation' && <Reconciliation />}
       </div>
