@@ -143,6 +143,8 @@ npm run android
 ```
 
 The first build downloads Gradle and takes 5–15 minutes; later ones take about a minute.
+`npm run android` builds only for the connected phone or emulator (`--active-arch-only`);
+release builds still include every architecture.
 Debug builds talk to the test server set in `.env.development`.
 
 Problems:
@@ -151,3 +153,7 @@ Problems:
   start the emulator first.
 - After changing `.env.development` or adding a package, stop both windows and run
   `cd android && gradlew clean && cd ..`, then `npm start -- --reset-cache` and `npm run android`.
+- "Unable to connect to the child process 'Gradle Worker Daemon'" or a build that runs for
+  hours: the PC ran out of memory. Close Android Studio, browsers and other heavy apps, run
+  `cd android && gradlew --stop && cd ..`, then `npm run android` again. On a PC with 8 GB of
+  RAM, also add `org.gradle.workers.max=2` to `%USERPROFILE%\.gradle\gradle.properties`.
