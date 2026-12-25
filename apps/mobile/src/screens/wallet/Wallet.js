@@ -191,6 +191,14 @@ export default function Wallet({ navigation }) {
         </T>
       </Card>
 
+      <Button
+        title="Withdraw earnings to a bank"
+        variant="secondary"
+        icon={Landmark}
+        style={{ marginTop: SPACE(4) }}
+        onPress={() => navigation.navigate('Withdraw')}
+      />
+
       <T
         variant="heading"
         style={{ marginTop: SPACE(7), marginBottom: SPACE(3) }}

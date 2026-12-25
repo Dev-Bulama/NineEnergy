@@ -58,6 +58,18 @@ export async function paystack(db) {
     verify: (reference) => call('GET', `/transaction/verify/${encodeURIComponent(reference)}`),
     createCustomer: (p) => call('POST', '/customer', p),
     createDedicatedAccount: (p) => call('POST', '/dedicated_account', p),
+    /** Nigerian banks: [{ name, code }] (withdrawals). */
+    banks: () => call('GET', '/bank?country=nigeria&currency=NGN&perPage=200'),
+    /** { account_name, account_number } or a GATEWAY_ERROR when the account doesn't exist. */
+    resolveAccount: (accountNumber, bankCode) =>
+      call(
+        'GET',
+        `/bank/resolve?account_number=${encodeURIComponent(accountNumber)}&bank_code=${encodeURIComponent(bankCode)}`,
+      ),
+    createRecipient: (p) =>
+      call('POST', '/transferrecipient', { type: 'nuban', currency: 'NGN', ...p }),
+    /** { transfer_code, status: pending | success | otp | failed } */
+    transfer: (p) => call('POST', '/transfer', { source: 'balance', ...p }),
     /** [{ currency, balance }] in kobo: the merchant's settlement balance. */
     balance: () => call('GET', '/balance'),
   };

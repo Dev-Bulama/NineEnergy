@@ -43,6 +43,9 @@ export async function walletOverview(db) {
   const [{ review }] = await db('wallet_fundings')
     .where({ status: 'review' })
     .count({ review: '*' });
+  const [{ waiting }] = await db('withdrawals')
+    .where({ status: 'pending' })
+    .count({ waiting: '*' });
   return {
     wallets: {
       count: Number(w.n),
@@ -55,6 +58,7 @@ export async function walletOverview(db) {
     fundingsToday: { count: Number(f.n), amount: Number(f.amount), fee: Number(f.fee) },
     pendingAdjustments: Number(pending),
     fundingsInReview: Number(review),
+    pendingWithdrawals: Number(waiting),
   };
 }
 

@@ -39,6 +39,9 @@ const KOBO = new Set([
   'flatFrom',
   'cap',
   'pointValue',
+  'fee',
+  'min',
+  'maxPerDay',
 ]);
 const LONG = new Set(['maintenance.message', 'address', 'requirement']);
 const LABELS = {
@@ -78,9 +81,13 @@ const LABELS = {
   promoCodes: 'Promo codes',
   gasOil: 'Gas & oil orders (coming soon)',
   loyalty: 'Loyalty points',
+  withdrawals: 'Withdrawals of earnings',
   pointsPer100Naira: 'Points per ₦100 spent',
   pointValue: 'Each point is worth (₦)',
   minRedeem: 'Fewest points per redemption',
+  fee: 'Fee per withdrawal (₦)',
+  min: 'Smallest withdrawal (₦)',
+  maxPerDay: 'Most a customer can withdraw a day (₦)',
   enabled: 'Switched on',
   requestsPerMinute: 'Requests per minute, per key',
 };

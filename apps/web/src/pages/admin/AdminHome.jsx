@@ -18,6 +18,7 @@ import {
   ArrowRight,
   Landmark,
   CreditCard,
+  ExternalLink,
 } from 'lucide-react';
 import { formatNaira } from '@nine/shared/money';
 import {
@@ -109,6 +110,7 @@ export default function AdminHome() {
       <div className="space-y-6">
         <h1 className="font-heading text-3xl font-bold">Welcome back, {user.firstName}</h1>
         <QuickActions can={can} />
+        <QuickLinks can={can} />
       </div>
     );
 
@@ -253,6 +255,7 @@ export default function AdminHome() {
       </div>
 
       <QuickActions can={can} />
+      <QuickLinks can={can} />
     </div>
   );
 }
@@ -444,6 +447,83 @@ function Alerts({ alerts, can }) {
         </ul>
       )}
     </Card>
+  );
+}
+
+/** Dashboards of the services the platform runs on. Each opens in a new tab; sign-in is theirs. */
+export const QUICK_LINKS = [
+  {
+    name: 'Paystack',
+    what: 'Payments, transfers and settlements',
+    href: 'https://dashboard.paystack.com',
+    perms: ['wallet.read', 'integrations.manage'],
+  },
+  {
+    name: 'VTpass',
+    what: 'Utility purchases and provider wallet',
+    href: 'https://www.vtpass.com/dashboard',
+    perms: ['vtpass.manage', 'integrations.manage'],
+  },
+  {
+    name: 'Termii',
+    what: 'SMS, sender IDs and delivery reports',
+    href: 'https://accounts.termii.com',
+    perms: ['notifications.broadcast', 'integrations.manage'],
+  },
+  {
+    name: 'Tawk.to',
+    what: 'Live chat with customers',
+    href: 'https://dashboard.tawk.to',
+    perms: ['support.manage', 'scripts.manage'],
+  },
+  {
+    name: 'Google Cloud Console',
+    what: 'Google sign-in and Firebase push',
+    href: 'https://console.cloud.google.com',
+    perms: ['integrations.manage', 'settings.manage'],
+  },
+  {
+    name: 'hPanel',
+    what: 'Hosting, domain, email and database',
+    href: 'https://hpanel.hostinger.com',
+    perms: ['settings.manage', 'integrations.manage'],
+  },
+];
+
+function QuickLinks({ can }) {
+  const items = QUICK_LINKS.filter((l) => can(...l.perms));
+  if (!items.length) return null;
+  return (
+    <section aria-labelledby="links-h">
+      <h2 id="links-h" className="mb-3 flex items-center gap-2 font-heading text-xl font-semibold">
+        <ExternalLink className="h-5 w-5 text-primary" aria-hidden /> Quick links
+      </h2>
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {items.map((l) => (
+          <li key={l.name}>
+            <a
+              href={l.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex h-full items-center gap-3 rounded-card border border-line bg-surface-1 p-4 transition-colors hover:border-primary/60 hover:bg-white/5"
+            >
+              <span
+                aria-hidden
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/15 font-heading text-lg font-bold text-primary"
+              >
+                {l.name[0]}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{l.name}</span>
+                <span className="block truncate text-sm text-muted">{l.what}</span>
+              </span>
+              <ExternalLink className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

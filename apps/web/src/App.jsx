@@ -20,6 +20,8 @@ const Reviews = lazy(() => import('./pages/public/Reviews.jsx'));
 const Review = lazy(() => import('./pages/app/Review.jsx'));
 const AdminReviews = lazy(() => import('./pages/admin/content/Reviews.jsx'));
 const CareerDetail = lazy(() => import('./pages/public/CareerDetail.jsx'));
+const Withdraw = lazy(() => import('./pages/app/Withdraw.jsx'));
+const AdminApplications = lazy(() => import('./pages/admin/content/Applications.jsx'));
 const AdminCareers = lazy(() => import('./pages/admin/content/Careers.jsx'));
 const AdminPartners = lazy(() => import('./pages/admin/content/Partners.jsx'));
 
@@ -151,6 +153,7 @@ export default function App() {
               <Route index element={<AppHome />} />
               <Route path="wallet" element={<Wallet />} />
               <Route path="wallet/callback" element={<WalletCallback />} />
+              <Route path="withdraw" element={<Withdraw />} />
               <Route path="services" element={<AppServices />} />
               <Route path="buy/:category" element={<Buy />} />
               <Route path="soon/:product" element={<ComingSoon />} />
@@ -212,6 +215,7 @@ export default function App() {
                 <Route path="reviews" element={<AdminReviews />} />
                 <Route path="partners" element={<AdminPartners />} />
               </Route>
+              <Route path="applications" element={<AdminApplications />} />
               <Route path="content/new" element={<BannerEditor />} />
               <Route path="content/:id" element={<BannerEditor />} />
               <Route path="users" element={<UsersList />} />

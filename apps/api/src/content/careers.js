@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 /**
- * Careers: job openings shown on /careers. Applicants apply by email or on an external form
- * (apply_email / apply_url); the app stores no applications or CVs.
+ * Careers: job openings shown on /careers. Applicants apply on the site (form with a CV,
+ * read in Admin › Content › Careers › Applications), by email, or on an external form.
  */
 export const EMPLOYMENT_TYPES = ['full_time', 'part_time', 'contract', 'internship'];
 
@@ -31,15 +31,16 @@ export const openingSchema = z
         .refine((u) => u.startsWith('https://'), 'The link must start with https://'),
     ),
     closesOn: optional(z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2027-01-31')),
+    applyOnSite: z.boolean().default(true),
     isPublished: z.boolean(),
   })
   .strict()
   .superRefine((v, ctx) => {
-    if (!v.applyEmail && !v.applyUrl)
+    if (!v.applyOnSite && !v.applyEmail && !v.applyUrl)
       ctx.addIssue({
         code: 'custom',
         path: ['applyEmail'],
-        message: 'Add an email address or a link where people apply',
+        message: 'Turn on the application form, or add an email address or a link',
       });
   });
 
@@ -65,6 +66,7 @@ export const publicOpening = (r) => ({
   description: r.description,
   applyEmail: r.apply_email,
   applyUrl: r.apply_url,
+  applyOnSite: r.apply_on_site === undefined ? true : Boolean(r.apply_on_site),
   closesOn: dateOnly(r.closes_on),
   postedAt: r.published_at,
 });
@@ -109,3 +111,41 @@ export function listOpenOpenings(db) {
     .andWhere((q) => q.whereNull('closes_on').orWhere('closes_on', '>=', todayInLagos()))
     .orderBy([{ column: 'sort' }, { column: 'id' }]);
 }
+
+// ── Applications ────────────────────────────────────────────────────────────
+
+export const APPLICATION_STATUSES = [
+  'new',
+  'reviewing',
+  'shortlisted',
+  'interview',
+  'rejected',
+  'hired',
+];
+
+export const applicationSchema = z
+  .object({
+    fullName: text(150),
+    email: z.string().trim().toLowerCase().email('Enter a valid email address').max(190),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^\+?[\d\s()-]{7,20}$/, 'Enter a valid phone number'),
+    location: optional(z.string().trim().max(120)),
+    link: optional(
+      z
+        .string()
+        .trim()
+        .max(500)
+        .url('Enter a full link, starting https://')
+        .refine((u) => /^https?:\/\//.test(u), 'Enter a full link, starting https://'),
+    ),
+    coverLetter: optional(z.string().trim().max(5000)),
+    cv: z.object({
+      name: z.string().max(200),
+      content: z.string().min(1, 'Attach your CV').max(7_000_000),
+    }),
+    consent: z.literal(true, { error: 'Please agree so we can keep your application' }),
+    website: z.string().max(0).optional(), // honeypot
+  })
+  .strict();

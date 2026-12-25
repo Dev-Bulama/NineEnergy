@@ -26,12 +26,26 @@ export function adminCareersRouter({ db }) {
     apply_email: o.applyEmail,
     apply_url: o.applyUrl,
     closes_on: o.closesOn,
+    apply_on_site: o.applyOnSite,
     is_published: o.isPublished,
   });
 
   r.get('/admin/careers', ...can, async (_req, res) => {
     const rows = await db('job_openings').orderBy([{ column: 'sort' }, { column: 'id' }]);
-    res.set('Cache-Control', 'no-store').json({ items: rows.map(adminOpening) });
+    const counts = Object.fromEntries(
+      (
+        await db('job_applications')
+          .groupBy('job_id')
+          .select('job_id', db.raw("SUM(status = 'new') as fresh"))
+          .count({ n: '*' })
+      ).map((c) => [Number(c.job_id), { total: Number(c.n), new: Number(c.fresh) }]),
+    );
+    res.set('Cache-Control', 'no-store').json({
+      items: rows.map((o) => ({
+        ...adminOpening(o),
+        applications: counts[Number(o.id)] || { total: 0, new: 0 },
+      })),
+    });
   });
 
   r.post('/admin/careers', ...can, async (req, res) => {
@@ -81,6 +95,13 @@ export function adminCareersRouter({ db }) {
 
   r.delete('/admin/careers/:id', ...can, async (req, res) => {
     const before = await find(id(req));
+    // Applications (and their CVs) belong to this opening: keep them, hide the opening instead.
+    if (await db('job_applications').where({ job_id: before.id }).first('id'))
+      throw new HttpError(
+        409,
+        'HAS_APPLICATIONS',
+        'This opening has applications. Unpublish it instead, so they’re kept.',
+      );
     await db('job_openings').where({ id: before.id }).del();
     await audit(db, req, {
       action: 'career.delete',

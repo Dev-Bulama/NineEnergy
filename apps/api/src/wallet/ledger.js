@@ -21,6 +21,9 @@ export const SYSTEM_ACCOUNTS = {
   providerVtpass: { code: 'system:provider:vtpass', name: 'VTpass float' },
   promotions: { code: 'system:promotions', name: 'Bonuses, cashback and referrals' },
   salesPending: { code: 'system:sales:pending', name: 'Purchases awaiting provider confirmation' },
+  payoutsPending: { code: 'system:payouts:pending', name: 'Withdrawals awaiting payout' },
+  payoutsPaid: { code: 'system:payouts:paid', name: 'Withdrawals paid to bank accounts' },
+  withdrawalFees: { code: 'system:withdrawal_fees', name: 'Withdrawal fee income' },
   salesRevenue: { code: 'system:sales:revenue', name: 'Sales margin (charged − provider cost)' },
 };
 

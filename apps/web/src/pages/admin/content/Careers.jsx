@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
@@ -30,6 +31,7 @@ const EMPTY = {
   applyEmail: '',
   applyUrl: '',
   closesOn: '',
+  applyOnSite: true,
   isPublished: false,
 };
 const TYPES = EMPLOYMENT_TYPES.map(([value, label]) => ({ value, label }));
@@ -46,6 +48,7 @@ function OpeningForm({ opening, departments, onClose, onSaved }) {
               applyEmail: opening.applyEmail || '',
               applyUrl: opening.applyUrl || '',
               closesOn: opening.closesOn || '',
+              applyOnSite: opening.applyOnSite !== false,
             },
       );
   }, [opening]);
@@ -61,6 +64,7 @@ function OpeningForm({ opening, departments, onClose, onSaved }) {
       applyEmail: f.applyEmail,
       applyUrl: f.applyUrl,
       closesOn: f.closesOn,
+      applyOnSite: f.applyOnSite,
       isPublished: f.isPublished,
     };
     const out =
@@ -164,9 +168,23 @@ function OpeningForm({ opening, departments, onClose, onSaved }) {
         />
         <fieldset className="space-y-4 rounded-input border border-line p-4">
           <legend className="px-1 text-[15px] font-medium">How people apply</legend>
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-[15px] font-medium">Application form on the site</p>
+              <p className="text-sm text-muted">
+                People fill in their details and attach a CV (PDF). Read them in Job applications.
+              </p>
+            </div>
+            <Toggle
+              label="Application form on the site"
+              checked={f.applyOnSite}
+              onChange={(v) => setF({ ...f, applyOnSite: v })}
+            />
+          </div>
           <p className="text-sm text-muted">
-            Add an email address, a link to an application form, or both (the link is used first).
-            Applications go there; the site does not store them.
+            {f.applyOnSite
+              ? 'Optional: an email address is told about each new application (CVs stay on the site).'
+              : 'Add an email address, a link to an application form, or both (the link is used first).'}
           </p>
           <Input
             label="Application email"
@@ -281,6 +299,16 @@ export default function Careers() {
                     {o.location}
                     {o.closesOn && o.isOpen ? ` · closes ${formatDay(o.closesOn)}` : ''}
                   </p>
+                  {o.applications?.total > 0 && (
+                    <Link
+                      to={`/admin/applications?job=${o.id}`}
+                      className="mt-1 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {o.applications.total}{' '}
+                      {o.applications.total === 1 ? 'application' : 'applications'}
+                      {o.applications.new ? ` · ${o.applications.new} new` : ''}
+                    </Link>
+                  )}
                 </div>
                 <div className="flex shrink-0 gap-1">
                   <Button
@@ -316,7 +344,9 @@ export default function Careers() {
                     onClick={() =>
                       setAction({
                         title: 'Delete this opening?',
-                        body: `${o.title}. Its page stops working straight away.`,
+                        body: o.applications?.total
+                          ? `${o.title} has applications, so it can’t be deleted. Turn off “Show on the careers page” instead.`
+                          : `${o.title}. Its page stops working straight away.`,
                         cta: 'Delete',
                         tone: 'danger',
                         run: () => api(`/admin/careers/${o.id}`, { method: 'DELETE' }),

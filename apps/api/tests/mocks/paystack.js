@@ -140,6 +140,47 @@ export async function startMockPaystack({
     res.redirect(303, `${t.callbackUrl}?trxref=${t.reference}&reference=${t.reference}`);
   });
 
+  // Withdrawals: banks, account names and transfers. Account numbers ending 0000 don't
+  // exist; 9999 make the transfer fail (webhook transfer.failed); 8888 ask for an OTP.
+  const BANKS = [
+    { name: 'Access Bank', code: '044', active: true },
+    { name: 'Guaranty Trust Bank', code: '058', active: true },
+    { name: 'Opay', code: '999992', active: true },
+    { name: 'Zenith Bank', code: '057', active: true },
+  ];
+  const recipients = new Map();
+  const transfers = new Map();
+  app.get('/bank', auth, (_req, res) => res.json({ status: true, data: BANKS }));
+  app.get('/bank/resolve', auth, (req, res) => {
+    const { account_number: acct, bank_code: code } = req.query;
+    if (!/^\d{10}$/.test(acct) || acct.endsWith('0000') || !BANKS.some((b) => b.code === code))
+      return res.status(422).json({ status: false, message: 'Could not resolve account name' });
+    res.json({ status: true, data: { account_number: acct, account_name: 'ADA OBI TEST' } });
+  });
+  app.post('/transferrecipient', auth, (req, res) => {
+    const code = `RCP_${++seq}`;
+    recipients.set(code, req.body);
+    res.json({ status: true, data: { recipient_code: code, active: true } });
+  });
+  app.post('/transfer', auth, async (req, res) => {
+    const r = recipients.get(req.body.recipient);
+    if (!r) return res.status(400).json({ status: false, message: 'Invalid recipient' });
+    const t = {
+      transfer_code: `TRF_${++seq}`,
+      reference: req.body.reference,
+      amount: req.body.amount,
+      status: r.account_number.endsWith('8888') ? 'otp' : 'pending',
+    };
+    transfers.set(t.reference, t);
+    res.json({ status: true, data: t });
+    if (t.status === 'pending')
+      setTimeout(() => {
+        const failed = r.account_number.endsWith('9999');
+        t.status = failed ? 'failed' : 'success';
+        sendWebhook(failed ? 'transfer.failed' : 'transfer.success', t).catch(() => {});
+      }, 30);
+  });
+
   // Test controls
   app.post('/_mock/transfer', async (req, res) => {
     const { customer_code: customerCode, amount } = req.body;
@@ -177,6 +218,7 @@ export async function startMockPaystack({
     secretKey,
     sign,
     txData: (ref) => txData(txs.get(ref)),
+    transfers,
     setWebhookUrl: (u) => (webhookUrl = u),
     close: () => new Promise((r) => server.close(r)),
   };
