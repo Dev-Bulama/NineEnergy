@@ -7,6 +7,7 @@ import { nairaToKobo, lagosStamp } from './mapping.js';
 import { getSetting } from '../services/settings.js';
 import { mirrorResponse } from './mirror.js';
 import { applyOutcome, requeryTransaction } from '../orders/purchase.js';
+import { notifyStaff } from '../admin/workQueue.js';
 
 // ── File import (VTpass dashboard export: CSV or Excel) ──────────────────────────────
 
@@ -630,6 +631,17 @@ async function requestRefund(db, { t, v, note }, actor) {
       );
     throw err;
   }
+  notifyStaff(
+    db,
+    'refunds.approve',
+    {
+      type: 'staff.refund_request',
+      title: `Refund for ${t.reference} waiting for approval`,
+      body: note.slice(0, 500),
+      link: '/admin/transactions/refunds',
+    },
+    { except: actor.id },
+  );
   return { refundRequest: await db('refund_requests').where({ id }).first() };
 }
 

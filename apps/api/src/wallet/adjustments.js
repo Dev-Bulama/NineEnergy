@@ -1,6 +1,8 @@
 import { HttpError } from '../lib/errors.js';
 import { audit } from '../auth/audit.js';
 import { ensureWallet, postJournal, systemAccountId } from './ledger.js';
+import { notifyStaff } from '../admin/workQueue.js';
+import { formatNaira } from '@nine/shared';
 
 /**
  * Manual wallet credit/debit with maker-checker: one staff member requests, a different one
@@ -23,6 +25,17 @@ export async function requestAdjustment(db, req, { userId, direction, amount, re
     entityId: id,
     after: { user: user.public_id, direction, amount, reason },
   });
+  notifyStaff(
+    db,
+    'wallet.credit.approve',
+    {
+      type: 'staff.adjustment_request',
+      title: `Wallet ${direction} waiting for approval`,
+      body: `${formatNaira(amount)}: ${reason}`.slice(0, 500),
+      link: '/admin/wallet',
+    },
+    { except: req.user.id },
+  );
   return db('manual_adjustments').where({ id }).first();
 }
 

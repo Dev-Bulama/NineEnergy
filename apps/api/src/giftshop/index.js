@@ -8,6 +8,7 @@ import { notifyLater } from '../notifications/index.js';
 import { postJournal, systemAccountId, ensureWallet, newReference } from '../wallet/ledger.js';
 import { buildOrder, createPurchase } from '../orders/purchase.js';
 import { saveLogo, removeLogo } from '../content/images.js';
+import { notifyStaff } from '../admin/workQueue.js';
 
 /**
  * Gift shop. Customers earn 1 gift point for each successful purchase (web, app and
@@ -327,6 +328,12 @@ export async function redeem(db, user, body) {
       source_id: id,
     });
   });
+  notifyStaff(db, 'giftshop.manage', {
+    type: 'staff.gift_claim',
+    title: 'New gift claim',
+    body: `${user.first_name} ${user.last_name} claimed a gift (${reference}).`,
+    link: '/admin/gift-shop',
+  });
   return serializeRedemption(await redemptionQuery(db).where('g.reference', reference).first());
 }
 
@@ -417,8 +424,9 @@ const MESSAGES = {
 
 function tell(db, r, status, note) {
   const [title, body] = MESSAGES[status](r);
+  // Wallet: it is about the customer's own claim (pushed by default), not an offer.
   notifyLater(db, r.user_id, {
-    category: 'promotions',
+    category: 'wallet',
     type: `gift.${status}`,
     title: status === 'delivered' && r.kind === 'physical' ? 'Your gift has been delivered' : title,
     body: note && status === 'rejected' ? `${body} ${note}` : body,

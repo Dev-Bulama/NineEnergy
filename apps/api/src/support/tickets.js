@@ -3,6 +3,7 @@ import { HttpError } from '../lib/errors.js';
 import { parseJson } from '../lib/json.js';
 import { saveUpload } from '../lib/uploads.js';
 import { notifyLater } from '../notifications/index.js';
+import { notifyStaff } from '../admin/workQueue.js';
 
 /** Support tickets: customers open and reply; staff reply from the admin console (Stage 7). */
 
@@ -74,6 +75,12 @@ export async function createTicket(
     },
     { email: true },
   );
+  notifyStaff(db, 'support.manage', {
+    type: 'staff.ticket_new',
+    title: `New ticket ${reference}`,
+    body: `${user.first_name} ${user.last_name}: “${subject}”`.slice(0, 500),
+    link: `/admin/support/${reference}`,
+  });
   return getTicket(db, user, reference);
 }
 
@@ -165,6 +172,18 @@ export async function replyTicket(
         ...(staff && !k.assigned_to ? { assigned_to: user.id } : {}),
       });
   });
+  if (!staff)
+    notifyStaff(
+      db,
+      'support.manage',
+      {
+        type: 'staff.ticket_reply',
+        title: `Customer replied on ${k.reference}`,
+        body: `“${k.subject}”`,
+        link: `/admin/support/${k.reference}`,
+      },
+      { to: k.assigned_to ? [k.assigned_to] : null },
+    );
   if (staff)
     notifyLater(
       db,

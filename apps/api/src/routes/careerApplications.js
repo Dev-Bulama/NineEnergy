@@ -10,6 +10,7 @@ import { sendEmail } from '../messaging/index.js';
 import { getOpening } from '../services/content.js';
 import { applicationSchema, APPLICATION_STATUSES } from '../content/careers.js';
 import { makeLimiter } from './limits.js';
+import { notifyStaff } from '../admin/workQueue.js';
 
 const SLUG = /^[a-z0-9-]{1,120}$/;
 
@@ -80,6 +81,12 @@ export function careerApplicationsRouter({ db, limits }) {
       link: data.link,
       cover_letter: data.coverLetter,
       cv_upload_id: cv.id,
+    });
+    notifyStaff(db, 'careers.applications', {
+      type: 'staff.application_new',
+      title: `New application: ${job.title}`,
+      body: `${data.fullName} applied.`,
+      link: '/admin/applications',
     });
     sendEmail(data.email, 'job_application', { name: data.fullName, title: job.title }).catch(
       (err) => logger.warn({ err: err.message }, 'application receipt failed'),

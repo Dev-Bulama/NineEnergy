@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -42,7 +43,7 @@ import { useBootstrap } from '../../lib/queries.js';
 import { cn } from '../../lib/cn.js';
 import { Drawer, Badge, useToast } from '../ui/index.js';
 import { useNotificationStream, useUnread } from '../../lib/notifications.js';
-import { useStaffUnread } from '../../lib/staffMessages.js';
+import { useStaffUnread, useWorkQueue } from '../../lib/staffMessages.js';
 import ThemeToggle from '../ThemeToggle.jsx';
 
 const NAV = [
@@ -108,7 +109,7 @@ const ADMIN_NAV = [
   },
   {
     to: '/admin/notifications',
-    label: 'Notifications',
+    label: 'Send notifications',
     icon: Megaphone,
     any: ['notifications.broadcast'],
   },
@@ -151,7 +152,16 @@ export function Avatar({ user, className }) {
   );
 }
 
-function NavItems({ items, admin, unread, messages = 0, isStaff, onNavigate, onLogout }) {
+function NavItems({
+  items,
+  admin,
+  unread,
+  messages = 0,
+  work = {},
+  isStaff,
+  onNavigate,
+  onLogout,
+}) {
   const item = ({ isActive }) =>
     cn(
       'flex items-center gap-3.5 rounded-input px-4 py-3 font-heading text-[16px] font-medium transition-colors',
@@ -161,14 +171,16 @@ function NavItems({ items, admin, unread, messages = 0, isStaff, onNavigate, onL
     <nav aria-label={admin ? 'Admin' : 'Account'}>
       <ul className="space-y-1">
         {items.map(({ to, end, label, icon: Icon, badge }) => {
-          const n = badge === 'messages' ? messages : badge ? unread : 0;
+          // Admin pages show how many items wait for this staff member there.
+          const waiting = admin && !badge ? work[to] || 0 : 0;
+          const n = badge === 'messages' ? messages : badge ? unread : waiting;
           return (
             <li key={to}>
               <NavLink to={to} end={end} className={item} onClick={onNavigate}>
                 <Icon className="h-5 w-5 shrink-0" aria-hidden />
                 <span className="flex-1">{label}</span>
                 {n > 0 && (
-                  <Badge tone="count" aria-label={`${n} unread`}>
+                  <Badge tone="count" aria-label={waiting ? `${n} waiting` : `${n} unread`}>
                     {n > 99 ? '99+' : n}
                   </Badge>
                 )}
@@ -230,9 +242,15 @@ export default function AppLayout({ variant = 'app' }) {
   const [menu, setMenu] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const menuRef = useRef(null);
-  const live = useNotificationStream((n) => toast.info(n.title));
+  const qc = useQueryClient();
+  const live = useNotificationStream((n) => {
+    toast.info(n.title);
+    // Something new for staff: refresh the sidebar counts straight away.
+    if (n.category === 'staff') qc.invalidateQueries({ queryKey: ['admin', 'work-queue'] });
+  });
   const unread = useUnread(live).data ?? 0;
   const messages = useStaffUnread(admin, live);
+  const work = useWorkQueue(admin, live);
 
   useEffect(() => setMenu(false), [location.pathname]);
   useEffect(() => {
@@ -284,6 +302,7 @@ export default function AppLayout({ variant = 'app' }) {
           admin={admin}
           unread={unread}
           messages={messages}
+          work={work}
           isStaff={user.isStaff}
           onLogout={signOut}
         />
@@ -401,6 +420,7 @@ export default function AppLayout({ variant = 'app' }) {
           admin={admin}
           unread={unread}
           messages={messages}
+          work={work}
           isStaff={user.isStaff}
           onNavigate={() => setDrawer(false)}
           onLogout={signOut}

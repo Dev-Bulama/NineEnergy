@@ -3,6 +3,7 @@ import { requireStaff, requirePermission } from '../middleware/auth.js';
 import { z } from 'zod';
 import { serializeUser } from '../auth/users.js';
 import { dashboard, balances } from '../admin/dashboard.js';
+import { workQueue } from '../admin/workQueue.js';
 
 const ymd = z
   .string()
@@ -19,6 +20,11 @@ export function adminRouter({ db }) {
 
   r.get('/admin/me', async (req, res) => {
     res.set('Cache-Control', 'no-store').json({ user: await serializeUser(db, req.user) });
+  });
+
+  // What is waiting for this staff member, per area (sidebar badges).
+  r.get('/admin/work-queue', async (req, res) => {
+    res.set('Cache-Control', 'no-store').json(await workQueue(db, req.access?.permissions));
   });
 
   r.get('/admin/dashboard', requirePermission('dashboard.view'), async (req, res) => {
