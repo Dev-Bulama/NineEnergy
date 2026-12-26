@@ -5,7 +5,8 @@ import { phoneSchema } from '@nine/shared/schemas/auth';
  * Gas & oil "coming soon": who wants to hear when delivery launches. Joining twice is fine
  * (same answer, no new row), and the answer never says whether an email was already listed.
  */
-export const PRODUCTS = ['gas', 'oil'];
+/** Coming-soon products people can ask to hear about: gas and oil delivery, NECO PINs. */
+export const PRODUCTS = ['gas', 'oil', 'neco'];
 
 const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address').max(190));
 

@@ -52,8 +52,8 @@ export default function WaitlistForm({ product, id }) {
       </div>
       {joined ? (
         <Callout tone="success" icon={CheckCircle2}>
-          You’re on the list. We’ll {user ? 'notify you' : 'email you'} when {copy.short} starts in
-          your area.
+          You’re on the list. We’ll {user ? 'notify you' : 'email you'} when {copy.short}{' '}
+          {copy.area ? 'starts in your area' : 'are available'}.
         </Callout>
       ) : (
         <form

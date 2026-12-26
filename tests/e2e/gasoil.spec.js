@@ -46,7 +46,7 @@ test('visitors and customers ask to hear about gas & oil, and Operations sees th
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(customer.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   const soon = page.getByRole('list', { name: 'Coming soon' });
-  await expect(soon.getByRole('link')).toHaveCount(2);
+  await expect(soon.getByRole('link')).toHaveCount(3); // gas, oil and NECO PINs
   await qualityGates(page);
   await soon.getByRole('link', { name: /Fuel & oil/ }).click();
   await expect(
