@@ -20,19 +20,15 @@ import { SPACE, useTheme } from '../../theme';
 export default function Marketer({ navigation }) {
   const q = useQuery({ queryKey: ['marketer'], queryFn: () => api('/marketer/me') });
   if (q.isPending) return <Loading />;
-  if (q.isError)
-    return (
-      <Screen edges={['left', 'right']}>
-        <Callout tone="danger">{q.error.message}</Callout>
-      </Screen>
-    );
   return (
     <Screen edges={['left', 'right']} refreshing={q.isRefetching} onRefresh={q.refetch}>
       <T variant="title">Marketer</T>
       <T variant="muted" style={{ marginBottom: SPACE(5) }}>
         Sign people up to The Nine Energy with your own marketer code.
       </T>
-      {q.data.isMarketer ? (
+      {q.isError ? (
+        <Callout tone="danger">{q.error.message}</Callout>
+      ) : q.data.isMarketer ? (
         <Dashboard m={q.data} />
       ) : (
         <Join e={q.data} onBuy={() => navigation.navigate('Services')} />
