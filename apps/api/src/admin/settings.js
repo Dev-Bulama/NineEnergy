@@ -251,6 +251,11 @@ export const SETTINGS = {
       })
       .strict(),
   },
+  giftShop: {
+    group: 'platform',
+    label: 'Gift shop',
+    schema: z.object({ enabled: z.boolean() }).strict(),
+  },
   marketers: {
     group: 'platform',
     label: 'Marketers',

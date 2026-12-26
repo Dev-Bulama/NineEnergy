@@ -59,6 +59,14 @@ appId: com.thenineenergy.app
 - takeScreenshot: maestro-47-refer
 - back
 - scrollUntilVisible:
+    element: 'Gift shop'
+- tapOn: 'Gift shop'
+- extendedWaitUntil:
+    visible: 'Every successful purchase earns you 1 point. Swap your points for gifts.'
+    timeout: 15000
+- takeScreenshot: maestro-47-giftshop
+- back
+- scrollUntilVisible:
     element: 'Marketer'
 - tapOn: 'Marketer'
 - extendedWaitUntil:

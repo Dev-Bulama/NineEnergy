@@ -58,6 +58,7 @@ import { walletRouter } from './routes/wallet.js';
 import { adminWalletRouter } from './routes/adminWallet.js';
 import { withdrawalsRouter } from './routes/withdrawals.js';
 import { marketersRouter } from './routes/marketers.js';
+import { giftShopRouter } from './routes/giftshop.js';
 import { careerApplicationsRouter } from './routes/careerApplications.js';
 import { internalRouter } from './routes/internal.js';
 import { purchasesRouter } from './routes/purchases.js';
@@ -302,6 +303,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(adminWalletRouter({ db }));
   api.use(withdrawalsRouter({ db, limits }));
   api.use(marketersRouter({ db }));
+  api.use(giftShopRouter({ db }));
   api.use(careerApplicationsRouter({ db, limits }));
   api.use(purchasesRouter({ db, limits }));
   api.use(bulkRouter({ db, limits }));

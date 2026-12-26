@@ -27,6 +27,11 @@ export const PERMISSIONS = [
   ['content.manage', 'Manage banners, CMS pages and FAQs', 'content'],
   ['careers.applications', 'Read job applications and CVs', 'content'],
   ['promotions.manage', 'Manage promo codes, cashback and referral rules', 'content'],
+  [
+    'giftshop.manage',
+    'Manage gift shop items; approve, send, ship or decline gift claims',
+    'content',
+  ],
   ['scripts.manage', 'Manage chatbot and widget scripts (Super Admin only)', 'settings'],
   ['support.manage', 'Handle support tickets', 'support'],
   ['support.oversee', 'See every agent’s ticket replies and activity (supervisors)', 'support'],

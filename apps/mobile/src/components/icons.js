@@ -15,6 +15,7 @@ export { default as Eye } from 'lucide-react-native/icons/eye';
 export { default as EyeOff } from 'lucide-react-native/icons/eye-off';
 export { default as Flame } from 'lucide-react-native/icons/flame';
 export { default as Gift } from 'lucide-react-native/icons/gift';
+export { default as Package } from 'lucide-react-native/icons/package';
 export { default as Globe } from 'lucide-react-native/icons/globe';
 export { default as Headphones } from 'lucide-react-native/icons/headphones';
 export { default as Home } from 'lucide-react-native/icons/house';

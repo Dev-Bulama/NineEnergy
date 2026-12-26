@@ -111,11 +111,11 @@ export async function removeBannerImage(key) {
  * Logos (partners, services): kept with their transparency, scaled to fit a box, saved as
  * PNG under a new name each time (the media folder is cached for days).
  */
-const LOGO_BOX = { partners: [480, 240], services: [256, 256] };
+const LOGO_BOX = { partners: [480, 240], services: [256, 256], gifts: [600, 600] };
 export async function saveLogo(contentBase64, folder) {
   const buf = Buffer.from(String(contentBase64 || ''), 'base64');
   if (!buf.length) throw bad('Choose an image.');
-  if (buf.length > 2_000_000) throw bad('Logos can be up to 2 MB.');
+  if (buf.length > 2_000_000) throw bad('Images can be up to 2 MB.');
   const kind = sniff(buf);
   if (!kind || !IMAGE_TYPES.includes(kind.mime)) throw bad('Upload a PNG, JPG or WebP image.');
   const sharp = await loadSharp();
@@ -126,7 +126,7 @@ export async function saveLogo(contentBase64, folder) {
     throw bad('That image couldn’t be read.');
   }
   if (!meta.width || !meta.height || meta.width < 48 || meta.height < 48)
-    throw bad('Use a logo at least 48 × 48 pixels.');
+    throw bad('Use an image at least 48 × 48 pixels.');
   if (meta.width * meta.height > 25_000_000) throw bad('That image is too large to process.');
   const [w, h] = LOGO_BOX[folder];
   const key = `${folder}/${crypto.randomUUID()}.png`;
@@ -141,6 +141,6 @@ export async function saveLogo(contentBase64, folder) {
 
 /** Remove an uploaded logo (never a file the VTpass import copied). */
 export async function removeLogo(key) {
-  if (!/^(partners|services)\/[0-9a-f-]{36}\.png$/.test(key || '')) return;
+  if (!/^(partners|services|gifts)\/[0-9a-f-]{36}\.png$/.test(key || '')) return;
   await fs.rm(path.join(MEDIA_DIR, key), { force: true });
 }

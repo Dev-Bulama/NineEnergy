@@ -2,13 +2,16 @@ import { Platform } from 'react-native';
 import { API_BASE, APP_VERSION } from '../config';
 import { getTokens, setTokens, clearTokens, getDeviceId, getTrustToken } from '../auth/storage';
 
-/** Error with the API's code, message and per-field messages ({ error: {code,message,fields} }). */
+/**
+ * Error with the API's code, message and per-field messages. The server sends them as
+ * { error: { code, message, details: { fields } } }; a bare `fields` is accepted too.
+ */
 export class ApiError extends Error {
   constructor(status, code, message, extra = {}) {
     super(message);
     this.status = status;
     this.code = code;
-    this.fields = extra.fields || {};
+    this.fields = extra.details?.fields || extra.fields || {};
     this.details = extra;
   }
 }

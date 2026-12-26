@@ -47,6 +47,7 @@ export const DEFAULT_SETTINGS = [
   // Marketers: customers who have made this many successful purchases can join and get a
   // marketer code. Tracking only (who signed up whom, and when); no commission is paid.
   { key: 'marketers', value: { enabled: true, minPurchases: 1 }, is_public: false },
+  { key: 'giftShop', value: { enabled: true }, is_public: false },
   // Reseller API (Stage 11): on/off and requests per minute per key.
   { key: 'resellerApi', value: { enabled: true, requestsPerMinute: 60 }, is_public: false },
   // Auth policy (admin-editable in Stage 7).
@@ -355,6 +356,7 @@ export const DEFAULT_BLOCKS = {
           { label: 'FAQs', href: '/faqs' },
           { label: 'Careers', href: '/careers' },
           { label: 'Marketers', href: '/marketers' },
+          { label: 'Gift shop', href: '/app/gift-shop' },
           { label: 'Reviews', href: '/reviews' },
           { label: 'Contact', href: '/contact' },
         ],
