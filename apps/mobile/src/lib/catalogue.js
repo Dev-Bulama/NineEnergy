@@ -61,8 +61,12 @@ export const VERIFY_LABEL = {
 
 export const PENDING = ['pending', 'processing', 'initiated'];
 
-/** Gas and oil show "Coming soon" until the admin switches gas & oil on. */
-export const SOON_SERVICES = ['gas', 'oil'];
+/**
+ * Gas and oil show "Coming soon" until the admin switches gas & oil on; NECO PINs until a
+ * provider sells them (VTpass doesn't).
+ */
+export const SOON_SERVICES = ['gas', 'oil', 'neco'];
+const DELIVERY = ['gas', 'oil'];
 export const SOON_COPY = {
   gas: {
     name: 'Cooking gas delivery',
@@ -86,6 +90,17 @@ export const SOON_COPY = {
       'Pay from your wallet',
     ],
   },
+  neco: {
+    name: 'NECO PINs',
+    short: 'NECO PINs',
+    icon: GraduationCap,
+    points: [
+      'NECO result checker PINs',
+      'NECO registration PINs',
+      'PIN shown on your receipt and sent by email',
+      'Pay from your wallet',
+    ],
+  },
 };
 
 export const useCatalogue = () =>
@@ -105,7 +120,7 @@ export const useBootstrap = () =>
 export function useComingSoon() {
   const { data } = useBootstrap();
   const live = Boolean(data?.features?.gasOil);
-  return (slug) => !live && SOON_SERVICES.includes(slug);
+  return (slug) => (DELIVERY.includes(slug) ? !live : SOON_SERVICES.includes(slug));
 }
 
 /** "1500" / "1,500.50" / "₦2000" → kobo, or null. */

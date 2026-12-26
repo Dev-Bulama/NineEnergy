@@ -269,3 +269,56 @@ test('gas shows coming soon and joins the waitlist', async () => {
   await fireEvent.press(await screen.findByText('Tell me when it launches'));
   expect(await screen.findByText('You’re on the list')).toBeTruthy();
 });
+
+test('the Exam PINs tile opens WAEC result checker PINs', async () => {
+  const education = {
+    slug: 'education',
+    name: 'Exam PINs',
+    icon: 'graduation-cap',
+    services: [
+      {
+        code: 'waec',
+        shortName: 'WAEC Result Checker PIN',
+        name: 'WAEC Result Checker PIN',
+        verify: 'none',
+        minAmount: null,
+        variations: [
+          { code: 'waecdirect', name: 'WAEC Result Checker PIN', fixedPrice: true, price: 90000 },
+        ],
+        fields: [
+          { key: 'variation', label: 'Product', type: 'variation', required: true },
+          { key: 'quantity', label: 'Quantity', type: 'quantity', required: true },
+          { key: 'beneficiary', label: 'Phone number', type: 'phone', required: true },
+        ],
+      },
+    ],
+  };
+  server(
+    base({
+      'GET /catalogue': [200, { categories: [...CATALOGUE.categories, education] }],
+    }),
+  );
+  await render(<App client={client()} />);
+  await fireEvent.press(await screen.findByLabelText('Exam PINs'));
+  expect((await screen.findAllByText('WAEC Result Checker PIN')).length).toBeGreaterThan(0);
+  expect(await screen.findByText('Quantity')).toBeTruthy();
+});
+
+test('NECO PINs are listed as coming soon and join the waitlist', async () => {
+  server(
+    base({
+      'GET /waitlist/me': [200, { products: [] }],
+      'POST /waitlist': (init) => {
+        expect(JSON.parse(init.body)).toEqual({ product: 'neco' });
+        return [201, { ok: true, product: 'neco' }];
+      },
+    }),
+  );
+  await render(<App client={client()} />);
+  await fireEvent.press(await screen.findByLabelText('And More Services'));
+  expect(await screen.findByText(/cable TV and exam PINs/)).toBeTruthy();
+  await fireEvent.press(await screen.findByText('NECO PINs'));
+  expect(await screen.findByText('NECO result checker PINs')).toBeTruthy();
+  await fireEvent.press(await screen.findByText('Tell me when it launches'));
+  expect(await screen.findByText('You’re on the list')).toBeTruthy();
+});
