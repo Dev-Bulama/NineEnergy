@@ -21,6 +21,7 @@ const LINKS = [
   { title: 'Saved numbers', screen: 'Beneficiaries' },
   { title: 'Auto top-ups', screen: 'Scheduled' },
   { title: 'Refer & earn', screen: 'Referrals' },
+  { title: 'Marketer', screen: 'Marketer' },
   { title: 'Withdraw earnings', screen: 'Withdraw' },
 ];
 
