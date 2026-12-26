@@ -37,6 +37,37 @@ Set the version once in `apps/mobile/package.json` (`"version": "1.0.0"`).
 
 ## Android (on Windows)
 
+### 0. Let Windows build long file paths (once per PC)
+
+Without this the build stops with `ninja: error: ... Filename longer than 260 characters`.
+One of the native files has a path over 260 characters wherever the project lives, so moving
+the folder doesn't help. Windows must allow long paths, and the `ninja` program that Android
+Studio's CMake 3.22.1 uses must be a version that understands them (1.12 or later).
+
+In a Command Prompt opened **as administrator**:
+
+```bat
+reg add HKLM\SYSTEM\CurrentControlSet\Control\FileSystem /v LongPathsEnabled /t REG_DWORD /d 1 /f
+```
+
+Then, in a normal Command Prompt, replace ninja (the old one is kept as `ninja-old.exe`):
+
+```bat
+cd %LOCALAPPDATA%\Android\Sdk\cmake\3.22.1\bin
+ren ninja.exe ninja-old.exe
+curl -L -o ninja.zip https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-win.zip
+tar -xf ninja.zip
+del ninja.zip
+ninja --version
+```
+
+Restart the PC, then delete the old native build folders before building again:
+
+```bat
+cd C:\dev\NineEnergy\apps\mobile\android
+rmdir /s /q app\.cxx app\build
+```
+
 ### 1. Create the upload key (once)
 
 Keep the file and passwords safe and **out of git**. Losing them means asking Google to reset
