@@ -11,6 +11,7 @@ import {
   Bell,
   CheckCheck,
   Settings,
+  Shield,
 } from 'lucide-react';
 import { Card, Button, Callout, Skeleton, EmptyState } from '../../components/ui/index.js';
 import { useNotifications, markRead, markAllRead, useUnread } from '../../lib/notifications.js';
@@ -25,6 +26,7 @@ const ICONS = {
   reminders: CalendarClock,
   support: Headphones,
   promotions: Megaphone,
+  staff: Shield,
 };
 
 /** Notification centre: everything we've told the customer, newest first. */

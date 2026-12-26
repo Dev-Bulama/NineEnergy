@@ -21,6 +21,7 @@ import {
   closeTicket,
   canReadUpload,
 } from '../support/tickets.js';
+import { notifyStaff } from '../admin/workQueue.js';
 
 const file = z.object({
   fileName: z.string().trim().max(190).optional(),
@@ -163,6 +164,12 @@ export function userRouter({ db, limits }) {
       wallet_balance: Number(wallet?.balance || 0),
     });
     await db('users').where({ id: req.user.id }).update({ deletion_requested_at: new Date() });
+    notifyStaff(db, 'users.write', {
+      type: 'staff.deletion_request',
+      title: 'Account deletion requested',
+      body: `${req.user.first_name} ${req.user.last_name} asked us to delete their account.`,
+      link: '/admin/users/deletions',
+    });
     await audit(db, req, {
       action: 'account.deletion_request',
       entityType: 'user',

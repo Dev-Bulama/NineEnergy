@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { HttpError } from '../lib/errors.js';
 import { notifyLater } from '../notifications/index.js';
+import { notifyStaff } from '../admin/workQueue.js';
 
 /** Customers ask to become an agent or reseller; staff approve or decline. */
 
@@ -50,6 +51,12 @@ export async function requestTier(db, user, input) {
     business_name: data.businessName,
     monthly_volume: data.monthlyVolume || null,
     use_case: data.useCase || null,
+  });
+  notifyStaff(db, 'users.write', {
+    type: 'staff.upgrade_request',
+    title: `Upgrade request: ${data.tier}`,
+    body: `${data.businessName} asked to become ${data.tier === 'reseller' ? 'a reseller' : 'an agent'}.`,
+    link: '/admin/users/upgrades',
   });
   return serialize(await db('tier_requests').where({ id }).first());
 }

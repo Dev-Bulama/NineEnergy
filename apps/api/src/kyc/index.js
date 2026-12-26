@@ -6,6 +6,7 @@ import { getIntegration } from '../integrations/store.js';
 import { getSetting } from '../services/settings.js';
 import { saveUpload } from '../lib/uploads.js';
 import { notifyLater } from '../notifications/index.js';
+import { notifyStaff } from '../admin/workQueue.js';
 
 /**
  * KYC tiers. Tier 1: verified email + phone (on sign-up). Tier 2: BVN or NIN checked with an
@@ -222,6 +223,12 @@ export async function submitTier3(db, user, { address, city, state, idType, docu
     .insert({ user_id: user.id, address, city, state })
     .onConflict('user_id')
     .merge(['address', 'city', 'state']);
+  notifyStaff(db, 'kyc.review', {
+    type: 'staff.kyc_pending',
+    title: 'Tier 3 documents to review',
+    body: `${user.first_name} ${user.last_name} sent ${String(idType).replace(/_/g, ' ')} for review.`,
+    link: '/admin/users/kyc',
+  });
   return { id, status: 'pending' };
 }
 

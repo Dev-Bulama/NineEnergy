@@ -9,6 +9,7 @@ import {
   requirePermission,
 } from '../middleware/auth.js';
 import { audit } from '../auth/audit.js';
+import { notifyStaff } from '../admin/workQueue.js';
 
 /**
  * Customer reviews. Customers who have bought something write one review (and can edit it,
@@ -142,6 +143,12 @@ export function reviewsRouter({ db }) {
         user_id: req.user.id,
       });
     const row = await db('reviews').where({ user_id: req.user.id }).first();
+    notifyStaff(db, 'content.manage', {
+      type: 'staff.review_pending',
+      title: existing ? 'A review was edited' : 'New customer review',
+      body: `${input.rating}★ from ${req.user.first_name}: waiting for approval.`,
+      link: '/admin/content/reviews',
+    });
     res.status(existing ? 200 : 201).json({ review: ownReview(row) });
   });
 

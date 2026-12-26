@@ -13,6 +13,18 @@ export function useStaffUnread(enabled, live) {
   return enabled ? (q.data ?? 0) : 0;
 }
 
+/** What is waiting for this staff member, totalled per admin page (sidebar badges). */
+export function useWorkQueue(enabled, live) {
+  const q = useQuery({
+    queryKey: ['admin', 'work-queue'],
+    queryFn: ({ signal }) => api('/admin/work-queue', { signal }),
+    enabled,
+    refetchInterval: live ? 120_000 : 45_000,
+    staleTime: 10_000,
+  });
+  return enabled ? q.data?.byNav || {} : {};
+}
+
 export const useStaffDirectory = () =>
   useQuery({
     queryKey: ['staff-messages', 'staff'],

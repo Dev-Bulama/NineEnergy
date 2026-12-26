@@ -7,6 +7,7 @@ import { paystack } from '../integrations/paystack.js';
 import { verifyPin } from '../auth/pin.js';
 import { notifyLater } from '../notifications/index.js';
 import { ensureWallet, newReference, postJournal, systemAccountId } from './ledger.js';
+import { notifyStaff } from '../admin/workQueue.js';
 
 /**
  * Withdrawals of earnings to a Nigerian bank account.
@@ -158,6 +159,12 @@ export async function requestWithdrawal(db, user, input) {
       createdBy: user.id,
       lines,
     });
+  });
+  notifyStaff(db, 'withdrawals.approve', {
+    type: 'staff.withdrawal_request',
+    title: `Withdrawal ${reference} waiting for approval`,
+    body: `${formatNaira(body.amount)} to ${account.bankName}`,
+    link: '/admin/wallet',
   });
   return serialize(await db('withdrawals').where({ id }).first());
 }
