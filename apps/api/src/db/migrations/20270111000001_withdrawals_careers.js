@@ -73,8 +73,9 @@ export async function down(knex) {
     await knex.schema.alterTable('job_openings', (t) => t.dropColumn('apply_on_site'));
   await knex.schema.dropTableIfExists('job_applications');
   // The ledger is append-only: once a withdrawal has been posted the type stays allowed.
+  // (Later types, such as gift postings, also keep it: shrink only if every row fits.)
   const [{ n }] = await knex('ledger_transactions')
-    .whereIn('type', ['withdrawal', 'withdrawal_reversal'])
+    .whereNotIn('type', BASE.replace(/'/g, '').split(','))
     .count({ n: '*' });
   if (Number(n) === 0)
     await knex.raw(`ALTER TABLE ledger_transactions MODIFY type ENUM(${BASE}) NOT NULL`);

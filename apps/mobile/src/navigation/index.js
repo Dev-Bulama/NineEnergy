@@ -45,6 +45,7 @@ import Beneficiaries from '../screens/settings/Beneficiaries';
 import Scheduled from '../screens/settings/Scheduled';
 import Referrals from '../screens/settings/Referrals';
 import Marketer from '../screens/settings/Marketer';
+import GiftShop from '../screens/settings/GiftShop';
 import Withdraw from '../screens/wallet/Withdraw';
 
 const Stack = createNativeStackNavigator();
@@ -187,6 +188,7 @@ export default function Navigation() {
             <Stack.Screen name="Scheduled" component={Scheduled} />
             <Stack.Screen name="Referrals" component={Referrals} />
             <Stack.Screen name="Marketer" component={Marketer} />
+            <Stack.Screen name="GiftShop" component={GiftShop} options={{ title: 'Gift shop' }} />
             <Stack.Screen name="Withdraw" component={Withdraw} />
             <Stack.Screen name="Transaction" component={Transaction} />
             <Stack.Screen name="Pending" component={Pending} />

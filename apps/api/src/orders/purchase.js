@@ -22,6 +22,7 @@ import { notify } from '../notifications/index.js';
 import { evaluatePromo } from '../promotions/promo.js';
 import { awardCashback, clawbackCashback } from '../promotions/cashback.js';
 import { awardPoints, reversePoints } from '../promotions/loyalty.js';
+import { awardGiftPoint, reverseGiftPoint, settleGiftTransaction } from '../giftshop/index.js';
 import { maybeRewardReferral } from '../promotions/referrals.js';
 import { mirrorResponse } from '../vtpass/mirror.js';
 
@@ -514,6 +515,7 @@ export async function applyOutcome(
       });
       await clawbackCashback(trx, t, ids.wallet);
       await reversePoints(trx, t);
+      await reverseGiftPoint(trx, t);
       await trx('promo_redemptions').where({ transaction_id: t.id }).update({ status: 'released' });
       await trx('transactions')
         .where({ id: t.id })
@@ -547,6 +549,10 @@ export async function applyOutcome(
       transactionId,
     }).catch(() => {});
   if (notify.some((n) => n.kind === 'success')) await afterSuccess(db, transactionId);
+  if (notify.length)
+    await settleGiftTransaction(db, transactionId).catch((err) =>
+      logger.warn({ err: err.message }, 'gift settle failed'),
+    );
   // Resellers with a webhook hear about every settled order (success, failure or reversal).
   if (notify.length) await queueTransactionEvent(db, transactionId);
   for (const n of notify)
@@ -561,6 +567,7 @@ async function afterSuccess(db, transactionId) {
   try {
     await awardCashback(db, transactionId);
     await awardPoints(db, transactionId);
+    await awardGiftPoint(db, transactionId);
     const t = await db('transactions').where({ id: transactionId }).first('user_id', 'total');
     await maybeRewardReferral(db, t.user_id, 'first_purchase', Number(t.total));
   } catch (err) {

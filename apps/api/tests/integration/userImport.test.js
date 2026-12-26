@@ -9,7 +9,8 @@ const app = createApp({ db, webDistDir: '/nonexistent' });
 const { staff, customer } = fixtures(db, app);
 const tag = String(Date.now() % 1e7);
 const mail = (n) => `old${n}.${tag}@example.com`;
-const phone = (n) => `080${tag}${n}`.slice(0, 11);
+// Always 11 digits on a real network prefix, whatever the clock says.
+const phone = (n) => `0803${tag.padStart(7, '0').slice(-6)}${n}`;
 
 afterAll(async () => {
   await db.destroy();

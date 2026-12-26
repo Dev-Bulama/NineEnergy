@@ -83,6 +83,7 @@ const LABELS = {
   loyalty: 'Loyalty points',
   withdrawals: 'Withdrawals of earnings',
   marketers: 'Marketers',
+  giftShop: 'Gift shop (1 point per successful purchase)',
   minPurchases: 'Successful purchases needed to become a marketer',
   pointsPer100Naira: 'Points per ₦100 spent',
   pointValue: 'Each point is worth (₦)',

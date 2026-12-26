@@ -91,3 +91,14 @@ test('API field errors are kept', async () => {
     fields: { email: 'Taken' },
   });
 });
+
+test('field errors in the server’s details are kept', async () => {
+  fetch.mockResolvedValueOnce(
+    json(422, {
+      error: { code: 'VALIDATION_ERROR', message: 'Check', details: { fields: { phone: 'Bad' } } },
+    }),
+  );
+  await expect(
+    api('/auth/signup', { method: 'POST', body: {}, auth: false }),
+  ).rejects.toMatchObject({ fields: { phone: 'Bad' } });
+});

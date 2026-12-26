@@ -47,6 +47,8 @@ const Notifications = lazy(() => import('./pages/app/Notifications.jsx'));
 const Scheduled = lazy(() => import('./pages/app/Scheduled.jsx'));
 const Referrals = lazy(() => import('./pages/app/Referrals.jsx'));
 const Marketer = lazy(() => import('./pages/app/Marketer.jsx'));
+const GiftShop = lazy(() => import('./pages/app/GiftShop.jsx'));
+const AdminGiftShop = lazy(() => import('./pages/admin/giftshop/GiftShop.jsx'));
 const AdminMarketers = lazy(() => import('./pages/admin/marketers/Marketers.jsx'));
 const AdminMarketerDetail = lazy(() => import('./pages/admin/marketers/MarketerDetail.jsx'));
 const Support = lazy(() => import('./pages/app/Support.jsx'));
@@ -171,6 +173,7 @@ export default function App() {
               <Route path="scheduled" element={<Scheduled />} />
               <Route path="referrals" element={<Referrals />} />
               <Route path="marketer" element={<Marketer />} />
+              <Route path="gift-shop" element={<GiftShop />} />
               <Route path="review" element={<Review />} />
               <Route path="support" element={<Support />} />
               <Route path="support/new" element={<NewTicket />} />
@@ -225,6 +228,7 @@ export default function App() {
               <Route path="content/new" element={<BannerEditor />} />
               <Route path="content/:id" element={<BannerEditor />} />
               <Route path="marketers" element={<AdminMarketers />} />
+              <Route path="gift-shop" element={<AdminGiftShop />} />
               <Route path="marketers/:id" element={<AdminMarketerDetail />} />
               <Route path="users" element={<UsersList />} />
               <Route path="users/kyc" element={<KycReview />} />
