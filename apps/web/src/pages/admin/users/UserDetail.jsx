@@ -313,6 +313,16 @@ export default function UserDetail() {
                   '—'
                 ),
               ],
+              [
+                'Signed up by marketer',
+                u.marketer ? (
+                  <Link to={`/admin/marketers/${u.marketer.id}`} className="text-primary underline">
+                    {u.marketer.name} ({u.marketer.code})
+                  </Link>
+                ) : (
+                  '—'
+                ),
+              ],
               ['Referrals', u.referrals],
               ...(u.legacy
                 ? [

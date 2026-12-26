@@ -1,3 +1,4 @@
+import { marketerOf } from '../marketers/index.js';
 import crypto from 'node:crypto';
 import { HttpError } from '../lib/errors.js';
 import { parseJson } from '../lib/json.js';
@@ -279,6 +280,7 @@ export async function userDetail(db, publicId, { permissions }) {
     failedLogins: Number(u.failed_login_count),
     referralCode: u.referral_code,
     referredBy: referrer ? { id: referrer.public_id, name: name(referrer) } : null,
+    marketer: await marketerOf(db, u.id),
     referrals: Number(referrals),
     avatarUrl: profile?.avatar_url || null,
     address: profile

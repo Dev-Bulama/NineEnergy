@@ -16,6 +16,7 @@ const CmsPage = lazy(() => import('./pages/public/CmsPage.jsx'));
 const Faqs = lazy(() => import('./pages/public/Faqs.jsx'));
 const Contact = lazy(() => import('./pages/public/Contact.jsx'));
 const Careers = lazy(() => import('./pages/public/Careers.jsx'));
+const PublicMarketers = lazy(() => import('./pages/public/Marketers.jsx'));
 const Reviews = lazy(() => import('./pages/public/Reviews.jsx'));
 const Review = lazy(() => import('./pages/app/Review.jsx'));
 const AdminReviews = lazy(() => import('./pages/admin/content/Reviews.jsx'));
@@ -45,6 +46,9 @@ const TransactionDetail = lazy(() => import('./pages/app/TransactionDetail.jsx')
 const Notifications = lazy(() => import('./pages/app/Notifications.jsx'));
 const Scheduled = lazy(() => import('./pages/app/Scheduled.jsx'));
 const Referrals = lazy(() => import('./pages/app/Referrals.jsx'));
+const Marketer = lazy(() => import('./pages/app/Marketer.jsx'));
+const AdminMarketers = lazy(() => import('./pages/admin/marketers/Marketers.jsx'));
+const AdminMarketerDetail = lazy(() => import('./pages/admin/marketers/MarketerDetail.jsx'));
 const Support = lazy(() => import('./pages/app/Support.jsx'));
 const NewTicket = lazy(() =>
   import('./pages/app/Support.jsx').then((m) => ({ default: m.NewTicket })),
@@ -127,6 +131,7 @@ export default function App() {
           <Route path="faqs" element={<Faqs />} />
           <Route path="contact" element={<Contact />} />
           <Route path="careers" element={<Careers />} />
+          <Route path="marketers" element={<PublicMarketers />} />
           <Route path="reviews" element={<Reviews />} />
           <Route path="careers/:slug" element={<CareerDetail />} />
           <Route path="developers" element={<ApiDocs />} />
@@ -165,6 +170,7 @@ export default function App() {
               <Route path="notifications" element={<Notifications />} />
               <Route path="scheduled" element={<Scheduled />} />
               <Route path="referrals" element={<Referrals />} />
+              <Route path="marketer" element={<Marketer />} />
               <Route path="review" element={<Review />} />
               <Route path="support" element={<Support />} />
               <Route path="support/new" element={<NewTicket />} />
@@ -218,6 +224,8 @@ export default function App() {
               <Route path="applications" element={<AdminApplications />} />
               <Route path="content/new" element={<BannerEditor />} />
               <Route path="content/:id" element={<BannerEditor />} />
+              <Route path="marketers" element={<AdminMarketers />} />
+              <Route path="marketers/:id" element={<AdminMarketerDetail />} />
               <Route path="users" element={<UsersList />} />
               <Route path="users/kyc" element={<KycReview />} />
               <Route path="users/deletions" element={<DeletionRequests />} />

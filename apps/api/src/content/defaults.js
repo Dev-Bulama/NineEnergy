@@ -1,3 +1,4 @@
+import { PRIVACY_BODY } from './privacy.js';
 /**
  * Default public-site content. Seeded with INSERT … IGNORE so admin edits are never
  * overwritten by a re-seed. This is real launch copy (not demo data), safe for production.
@@ -43,6 +44,9 @@ export const DEFAULT_SETTINGS = [
     value: { enabled: true, fee: 5000, min: 100000, maxPerDay: 5000000 },
     is_public: false,
   },
+  // Marketers: customers who have made this many successful purchases can join and get a
+  // marketer code. Tracking only (who signed up whom, and when); no commission is paid.
+  { key: 'marketers', value: { enabled: true, minPurchases: 1 }, is_public: false },
   // Reseller API (Stage 11): on/off and requests per minute per key.
   { key: 'resellerApi', value: { enabled: true, requestsPerMinute: 60 }, is_public: false },
   // Auth policy (admin-editable in Stage 7).
@@ -350,6 +354,7 @@ export const DEFAULT_BLOCKS = {
           { label: 'About Us', href: '/about' },
           { label: 'FAQs', href: '/faqs' },
           { label: 'Careers', href: '/careers' },
+          { label: 'Marketers', href: '/marketers' },
           { label: 'Reviews', href: '/reviews' },
           { label: 'Contact', href: '/contact' },
         ],
@@ -422,14 +427,7 @@ export const DEFAULT_PAGES = [
     seo_title: 'Privacy Policy | The Nine Energy',
     seo_description:
       'How The Nine Energy collects, uses and protects your personal data (NDPA 2023).',
-    body: [
-      DRAFT_NOTICE,
-      { type: 'h2', text: 'Overview' },
-      {
-        type: 'p',
-        text: 'This policy will describe what personal data we collect, why, how long we keep it, who we share it with and your rights under the Nigeria Data Protection Act 2023.',
-      },
-    ],
+    body: PRIVACY_BODY,
   },
   {
     slug: 'refund-policy',

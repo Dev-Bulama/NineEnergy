@@ -53,6 +53,7 @@ const NAV = [
   { to: '/app/scheduled', label: 'Scheduled', icon: CalendarClock },
   { to: '/app/bulk', label: 'Bulk purchase', icon: Layers, resellers: true },
   { to: '/app/referrals', label: 'Refer & earn', icon: Gift },
+  { to: '/app/marketer', label: 'Marketer', icon: Megaphone },
   { to: '/app/review', label: 'Write a review', icon: Star },
   { to: '/app/rewards', label: 'Rewards', icon: Sparkles, feature: 'loyalty' },
   { to: '/app/notifications', label: 'Notifications', icon: Bell, badge: true },
@@ -70,6 +71,7 @@ const ADMIN_NAV = [
     any: ['transactions.read'],
   },
   { to: '/admin/users', label: 'Users', icon: Users, any: ['users.read'] },
+  { to: '/admin/marketers', label: 'Marketers', icon: Megaphone, any: ['marketers.manage'] },
   {
     to: '/admin/chat-orders',
     label: 'Chat orders',

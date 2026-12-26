@@ -82,6 +82,8 @@ const LABELS = {
   gasOil: 'Gas & oil orders (coming soon)',
   loyalty: 'Loyalty points',
   withdrawals: 'Withdrawals of earnings',
+  marketers: 'Marketers',
+  minPurchases: 'Successful purchases needed to become a marketer',
   pointsPer100Naira: 'Points per ₦100 spent',
   pointValue: 'Each point is worth (₦)',
   minRedeem: 'Fewest points per redemption',

@@ -1,4 +1,5 @@
 import { maskEmail, maskPhone, CLAIM_MESSAGE } from '@nine/shared';
+import { resolveSignupCode } from '../marketers/index.js';
 import { HttpError } from '../lib/errors.js';
 import { hashSecret, verifySecret, dummyVerify } from '../lib/passwords.js';
 import { sha256, randomToken } from '../lib/crypto.js';
@@ -78,19 +79,12 @@ export async function signup(db, input, ctx) {
       fields: { phone: 'An account with this phone number already exists' },
     });
   }
-  let referredBy = null;
-  if (input.referralCode) {
-    const ref = await db('users')
-      .where({ referral_code: input.referralCode, status: 'active' })
-      .first('id');
-    if (!ref) {
-      throw new HttpError(422, 'INVALID_REFERRAL', 'That referral code isn’t valid.', {
-        fields: { referralCode: 'That referral code isn’t valid' },
-      });
-    }
-    referredBy = ref.id;
-  }
-  const userId = await createUser(db, { ...input, referredBy });
+  const { referredBy, marketerId } = await resolveSignupCode(db, input.referralCode);
+  const userId = await createUser(db, {
+    ...input,
+    referredBy,
+    extra: marketerId ? { marketer_id: marketerId } : {},
+  });
   const user = await db('users').where({ id: userId }).first();
 
   // Codes go out only for what this site requires (Admin › Settings › Security).
@@ -332,17 +326,7 @@ export async function googleSignIn(db, input, ctx) {
     throw new HttpError(409, 'PHONE_TAKEN', 'An account with this phone number already exists.', {
       fields: { phone: 'An account with this phone number already exists' },
     });
-  let referredBy = null;
-  if (input.referralCode) {
-    const ref = await db('users')
-      .where({ referral_code: input.referralCode, status: 'active' })
-      .first('id');
-    if (!ref)
-      throw new HttpError(422, 'INVALID_REFERRAL', 'That referral code isn’t valid.', {
-        fields: { referralCode: 'That referral code isn’t valid' },
-      });
-    referredBy = ref.id;
-  }
+  const { referredBy, marketerId } = await resolveSignupCode(db, input.referralCode);
   // No password yet: a long random one nobody knows. "Forgot password" sets a real one.
   const userId = await createUser(db, {
     firstName: firstName.slice(0, 80),
@@ -351,6 +335,7 @@ export async function googleSignIn(db, input, ctx) {
     phone: input.phone,
     password: randomToken(32),
     referredBy,
+    extra: marketerId ? { marketer_id: marketerId } : {},
   });
   await db('users')
     .where({ id: userId })
