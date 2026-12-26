@@ -1,0 +1,55 @@
+name: Test APK
+
+# A release APK to install on a phone by hand: JavaScript bundled (no PC or Metro needed),
+# debug-signed (not for the Play Store), pointed at the test site until thenineenergy.com is
+# live. Set the repository variable TEST_API_URL to point it elsewhere. Download it from the
+# run's "nine-test-apk" artifact.
+on:
+  push:
+    branches: [develop, main, 'claude/**']
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/shared/**'
+      - '.github/workflows/mobile-test-apk.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: test-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Point the app at the test site
+        env:
+          API_URL: ${{ vars.TEST_API_URL || 'https://safiyadanchadi.com.ng' }}
+        run: |
+          printf 'API_URL=%s\nAPP_ENV=staging\n' "$API_URL" > .env.production
+          cat .env.production
+      - name: Build (phones with 64-bit ARM chips, which is nearly all of them)
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+      - name: Name it
+        run: cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/nine-energy-test.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nine-test-apk
+          path: ${{ runner.temp }}/nine-energy-test.apk
+          retention-days: 14
