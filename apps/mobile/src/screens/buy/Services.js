@@ -1,7 +1,13 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Callout, Loading, Screen, T } from '../../components/ui';
 import { ChevronRight } from '../../components/icons';
-import { CATEGORY_ICONS, SOON_COPY, useCatalogue, useComingSoon } from '../../lib/catalogue';
+import {
+  CATEGORY_ICONS,
+  SOON_COPY,
+  SOON_SERVICES,
+  useCatalogue,
+  useComingSoon,
+} from '../../lib/catalogue';
 import { RADIUS, SPACE, useTheme } from '../../theme';
 
 function Row({ icon: Icon, title, subtitle, onPress, badge }) {
@@ -49,7 +55,7 @@ export default function Services({ navigation }) {
         Pay bills
       </T>
       <T variant="muted" style={{ marginTop: SPACE(1), marginBottom: SPACE(5) }}>
-        Airtime, data, electricity and TV, paid from your wallet.
+        Airtime, data, electricity, cable TV and exam PINs, paid from your wallet.
       </T>
       {q.isError && <Callout tone="danger">{`${q.error.message} Pull down to try again.`}</Callout>}
       {q.data?.categories.length === 0 && (
@@ -69,7 +75,7 @@ export default function Services({ navigation }) {
           onPress={() => navigation.navigate('Buy', { category: c.slug })}
         />
       ))}
-      {['gas', 'oil'].filter(soon).map((slug) => (
+      {SOON_SERVICES.filter(soon).map((slug) => (
         <Row
           key={slug}
           icon={SOON_COPY[slug].icon}

@@ -13,6 +13,7 @@ import {
   Droplet,
   Flame,
   Globe,
+  GraduationCap,
   LayoutGrid,
   Phone,
   Plus,
@@ -38,6 +39,7 @@ const QUICK = [
 const MORE = [
   { category: 'oil', label: 'Buy\nOil', icon: Droplet },
   { category: 'tv-subscription', label: 'TV\nSubscription', icon: Tv },
+  { category: 'education', label: 'Exam\nPINs', icon: GraduationCap },
   { screen: 'Services', label: 'And More\nServices', icon: LayoutGrid },
 ];
 

@@ -4,15 +4,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BellRing, CheckCircle2 } from '../../components/icons';
 import { Button, Callout, Card, Screen, T } from '../../components/ui';
 import { api } from '../../api/client';
-import { SOON_COPY } from '../../lib/catalogue';
+import { SOON_COPY, SOON_SERVICES } from '../../lib/catalogue';
 import { useSubmit } from '../../lib/useSubmit';
 import { SPACE, useTheme } from '../../theme';
 
-/** Gas and oil delivery while in coming-soon mode: what's coming, and "tell me". */
+/** Coming-soon services (gas and oil delivery, NECO PINs): what's coming, and "tell me". */
 export default function ComingSoon({ route }) {
   const { colors } = useTheme();
   const qc = useQueryClient();
-  const slug = route.params?.slug === 'oil' ? 'oil' : 'gas';
+  const slug = SOON_SERVICES.includes(route.params?.slug) ? route.params.slug : 'gas';
   const copy = SOON_COPY[slug];
   const Icon = copy.icon;
   const mine = useQuery({ queryKey: ['waitlist', 'me'], queryFn: () => api('/waitlist/me') });
