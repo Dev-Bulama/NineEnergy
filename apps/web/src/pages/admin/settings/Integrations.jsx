@@ -47,7 +47,14 @@ function EditModal({ item, onClose }) {
     onClose();
     return out;
   });
-  const set = (part, k, v) => setForm((f) => ({ ...f, [part]: { ...f[part], [k]: v } }));
+  // Nothing saved yet and switched off: typing a key switches it on (the usual intent).
+  const firstSetup = !item.enabled && !Object.values(item.secrets || {}).some(Boolean);
+  const set = (part, k, v) =>
+    setForm((f) => ({
+      ...f,
+      ...(part === 'secrets' && v && firstSetup ? { enabled: true } : {}),
+      [part]: { ...f[part], [k]: v },
+    }));
   const fieldErr = (k) =>
     save.fields[`secrets.${k}`] || save.fields[`public.${k}`] || save.fields[k];
   return (
@@ -84,6 +91,12 @@ function EditModal({ item, onClose }) {
             label={`Use ${item.label}`}
           />
         </div>
+        {!form.enabled && (
+          <Callout tone="warning">
+            {item.label} is switched off, so it won’t be used even with keys saved. Turn on “Use{' '}
+            {item.label}” to use it.
+          </Callout>
+        )}
         {item.category === 'payments' && (
           <Select
             label="Mode"
@@ -93,6 +106,11 @@ function EditModal({ item, onClose }) {
               { value: 'test', label: 'Test keys' },
               { value: 'live', label: 'Live keys' },
             ]}
+            hint={
+              item.provider === 'paystack'
+                ? 'Set from the secret key when you save (sk_test_ or sk_live_).'
+                : undefined
+            }
           />
         )}
         {item.fields.map((f) =>

@@ -63,7 +63,7 @@ for (const [w, h] of VP) {
   await page.getByRole('tab', { name: 'Bank transfer' }).click();
   await shot(page, 'fund-modal-transfer', w, false);
   await page.getByRole('dialog').getByRole('button', { name: 'Get my account number' }).click();
-  await page.getByRole('dialog').getByText('Wema Bank').waitFor();
+  await page.getByRole('dialog').getByText('Test Bank').waitFor();
   await page.keyboard.press('Escape');
   await page.reload();
   await page.getByTestId('wallet-balance').waitFor();

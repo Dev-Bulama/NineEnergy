@@ -93,7 +93,7 @@ test.describe('wallet', () => {
     const u = await createVerifiedUser();
     await signIn(page, u);
     await page.getByRole('button', { name: 'Get my account number' }).click();
-    await expect(page.getByText('Wema Bank')).toBeVisible();
+    await expect(page.getByText('Test Bank')).toBeVisible(); // test keys use Paystack's test bank
     await expect(page.getByLabel(/^Account number/)).toHaveText(/^\d{10}$/);
   });
 });

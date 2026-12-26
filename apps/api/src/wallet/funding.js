@@ -264,7 +264,8 @@ export async function getOrCreateVirtualAccount(db, user) {
   });
   const acct = await gateway.createDedicatedAccount({
     customer: customer.customer_code,
-    preferred_bank: cfg.preferredBank,
+    // Paystack's test mode only issues accounts at its pretend "test-bank".
+    preferred_bank: gateway.secretKey.startsWith('sk_test_') ? 'test-bank' : cfg.preferredBank,
   });
   await db('virtual_accounts')
     .insert({
