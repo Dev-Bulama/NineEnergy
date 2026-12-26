@@ -8,6 +8,11 @@ export const PERMISSIONS = [
   ['users.write', 'Edit, suspend and unlock users', 'users'],
   ['users.impersonate', 'View as user (read-only)', 'users'],
   ['kyc.review', 'Review KYC submissions', 'users'],
+  [
+    'marketers.manage',
+    'See marketers and the customers they signed up; suspend marketers',
+    'users',
+  ],
   ['transactions.read', 'View transactions', 'transactions'],
   ['transactions.manage', 'Requery, resolve and request refunds', 'transactions'],
   ['refunds.approve', 'Approve reconciliation refunds (checker)', 'transactions'],
@@ -112,6 +117,7 @@ export const ROLES = [
     ['dashboard.view', 'users.read', 'transactions.read', 'orders.manage', 'support.manage'],
   ],
   ['customer', 'Customer', 'Default role for registered users', false, []],
+  ['marketer', 'Marketer', 'Customer who signs others up with a marketer code', false, []],
 ];
 
 export const STAFF_ROLES = ROLES.filter((r) => r[3]).map((r) => r[0]);

@@ -72,7 +72,10 @@ test.describe('navigation', () => {
     await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
     await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy Policy' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
-    await expect(page.getByRole('note')).toContainText('DRAFT');
+    // The full policy, not the old DRAFT placeholder.
+    await expect(page.getByRole('note')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Your rights' })).toBeVisible();
+    await expect(page.getByText(/Nigeria Data Protection Act 2023/).first()).toBeVisible();
   });
 });
 

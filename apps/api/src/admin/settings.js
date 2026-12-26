@@ -251,6 +251,16 @@ export const SETTINGS = {
       })
       .strict(),
   },
+  marketers: {
+    group: 'platform',
+    label: 'Marketers',
+    schema: z
+      .object({
+        enabled: z.boolean(),
+        minPurchases: z.number().int().min(0).max(1000),
+      })
+      .strict(),
+  },
   loyalty: {
     group: 'platform',
     label: 'Loyalty points',

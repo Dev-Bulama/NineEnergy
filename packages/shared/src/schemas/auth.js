@@ -1,5 +1,6 @@
 import { z } from './z.js';
 import { normalizeNgPhone } from '../phone.js';
+import { NIGERIAN_STATES } from '../constants.js';
 
 const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address').max(190));
 
@@ -47,6 +48,12 @@ export const signupSchema = z.object({
     .or(z.literal('')),
   acceptTerms: z.literal(true, { error: 'You must accept the Terms and Privacy Policy' }),
   captchaToken: z.string().max(2048).optional(),
+});
+
+/** Joining as a marketer, from a customer account that has made purchases. */
+export const marketerApplySchema = z.object({
+  state: z.enum(NIGERIAN_STATES, { error: 'Choose your state' }),
+  acceptTerms: z.literal(true, { error: 'Accept the marketer terms to continue' }),
 });
 
 /**
