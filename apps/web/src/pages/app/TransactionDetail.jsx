@@ -105,7 +105,10 @@ export default function TransactionDetail() {
     repeat.set('amount', String(t.amount));
 
   const rows = [
-    ['Service', `${t.service.shortName}${t.variation ? ` · ${t.variation}` : ''}`],
+    [
+      'Service',
+      `${t.service.shortName}${t.variation && t.variation !== t.service.shortName ? ` · ${t.variation}` : ''}`,
+    ],
     ['Beneficiary', t.beneficiary],
     t.customerName && ['Customer', t.customerName],
     t.customerAddress && ['Address', t.customerAddress],

@@ -122,6 +122,40 @@ test.describe('purchases', () => {
     await expect(page.getByText('₦1,850.00').first()).toBeVisible();
   });
 
+  test('buy WAEC result checker PINs; NECO is coming soon with a waitlist', async ({
+    page,
+  }, info) => {
+    const u = await createCustomer({ balance: 1_000_000 });
+    await signIn(page, u, '/app/services');
+    await expect(page.getByText(/cable TV and exam PINs/)).toBeVisible();
+    await page.getByRole('link', { name: /Exam PINs/ }).click();
+    await expect(page).toHaveURL(/\/app\/buy\/education$/);
+    await page.getByLabel('Quantity').fill('2');
+    await page.getByRole('textbox', { name: /^Phone number/ }).fill('08011111111');
+    await expect(page.getByLabel('Review and confirm')).toContainText('₦1,800.00');
+    await noAxeViolations(page);
+    await payWithPin(page);
+    await expect(page.getByRole('heading', { name: 'Payment successful' })).toBeVisible();
+    const pins = page.getByRole('region', { name: 'Your PINs' });
+    await expect(pins.getByText('098765432110')).toBeVisible();
+    await expect(pins.getByText('098765432111')).toBeVisible();
+    if (process.env.SHOTS_DIR)
+      await page.screenshot({
+        path: `${process.env.SHOTS_DIR}/waec-receipt-${info.project.name}.png`,
+        fullPage: true,
+      });
+
+    await page.goto('/app/services');
+    await page
+      .getByRole('list', { name: 'Coming soon' })
+      .getByRole('link', { name: /NECO PIN/ })
+      .click();
+    await expect(page.getByRole('heading', { name: 'NECO PINs', level: 1 })).toBeVisible();
+    await page.getByRole('button', { name: /Notify me/ }).click();
+    await expect(page.getByText(/when NECO PINs are available/)).toBeVisible();
+    await noAxeViolations(page);
+  });
+
   test('a failed purchase is refunded automatically', async ({ page }) => {
     const u = await createCustomer({ balance: 100_000 });
     await signIn(page, u, '/app/buy/airtime');

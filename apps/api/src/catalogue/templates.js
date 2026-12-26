@@ -75,7 +75,7 @@ export const CATEGORY_DEFAULTS = {
     ],
   },
   education: {
-    name: 'Education',
+    name: 'Exam PINs',
     icon: 'graduation-cap',
     sort: 5,
     fields: [
@@ -149,9 +149,9 @@ const SHORT = {
   gotv: 'GOtv',
   startimes: 'StarTimes',
   showmax: 'Showmax',
-  waec: 'WAEC Result Checker',
-  'waec-registration': 'WAEC Registration',
-  jamb: 'JAMB',
+  waec: 'WAEC Result Checker PIN',
+  'waec-registration': 'WAEC Registration PIN',
+  jamb: 'JAMB PIN',
 };
 
 export function shortName(code, name) {

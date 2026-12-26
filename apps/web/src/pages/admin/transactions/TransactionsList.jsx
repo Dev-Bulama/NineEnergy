@@ -35,7 +35,7 @@ const CATEGORY = [
   { value: 'data', label: 'Data' },
   { value: 'electricity-bill', label: 'Electricity' },
   { value: 'tv-subscription', label: 'TV' },
-  { value: 'education', label: 'Education' },
+  { value: 'education', label: 'Exam PINs' },
 ];
 const CHANNEL = [
   { value: '', label: 'All channels' },

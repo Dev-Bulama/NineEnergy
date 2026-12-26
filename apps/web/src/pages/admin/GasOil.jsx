@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download, Droplet, Flame, Users } from 'lucide-react';
+import { Download, Droplet, Flame, Users, GraduationCap } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -16,7 +16,7 @@ import { api, apiDownload } from '../../lib/api.js';
 import { formatLagos } from '../../lib/wallet.js';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
 
-const PRODUCT = { gas: 'Cooking gas', oil: 'Fuel & oil' };
+const PRODUCT = { gas: 'Cooking gas', oil: 'Fuel & oil', neco: 'NECO PIN' };
 const PLATFORM = { web: 'Web', ios: 'iOS', android: 'Android' };
 
 /** Admin › Gas & oil: coming-soon mode. Who asked to hear about the launch. */
@@ -90,15 +90,16 @@ export default function GasOil() {
     >
       <Callout title="Coming soon mode">
         Customers see gas and oil marked “Coming soon” on the website, the dashboard and the app,
-        with a “Notify me” button. Ordering, delivery slots, zones, riders and vendors come in a
-        later release, when you’re ready to launch.
+        with a “Notify me” button. NECO PINs are listed the same way until a provider sells them
+        (VTpass doesn’t). Ordering, delivery slots, zones, riders and vendors come in a later
+        release, when you’re ready to launch.
       </Callout>
       {q.isError && <Callout tone="danger">We couldn’t load the waitlist.</Callout>}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon={Users}
           label="On the waitlist"
-          value={d ? (d.counts.gas + d.counts.oil).toLocaleString() : '…'}
+          value={d ? (d.counts.gas + d.counts.oil + d.counts.neco).toLocaleString() : '…'}
         />
         <StatCard
           icon={Flame}
@@ -109,6 +110,11 @@ export default function GasOil() {
           icon={Droplet}
           label="Fuel & oil"
           value={d ? d.counts.oil.toLocaleString() : '…'}
+        />
+        <StatCard
+          icon={GraduationCap}
+          label="NECO PIN"
+          value={d ? d.counts.neco.toLocaleString() : '…'}
         />
       </div>
       <Card padded={false} className="space-y-4 p-4 md:p-5">
@@ -123,6 +129,7 @@ export default function GasOil() {
             { value: '', label: 'All' },
             { value: 'gas', label: 'Cooking gas' },
             { value: 'oil', label: 'Fuel & oil' },
+            { value: 'neco', label: 'NECO PIN' },
           ]}
         />
         <DataTable

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Droplet, Flame } from 'lucide-react';
+import { Droplet, Flame, GraduationCap } from 'lucide-react';
 import { useComingSoon } from '../../lib/comingSoon.js';
 import { Callout, Skeleton, ServiceTile, EmptyState } from '../../components/ui/index.js';
 import { useCatalogue, CATEGORY_ICONS } from '../../lib/purchases.js';
@@ -13,12 +13,15 @@ export default function Services() {
   const upcoming = [
     { slug: 'gas', title: 'Cooking gas', icon: Flame },
     { slug: 'oil', title: 'Fuel & oil', icon: Droplet },
+    { slug: 'neco', title: 'NECO PIN', icon: GraduationCap },
   ].filter((s) => soon(s.slug));
   return (
     <div className="space-y-8">
       <div>
         <h1 className="font-heading text-3xl font-bold">Pay bills</h1>
-        <p className="mt-1 text-muted">Airtime, data, electricity and TV, paid from your wallet.</p>
+        <p className="mt-1 text-muted">
+          Airtime, data, electricity, cable TV and exam PINs, paid from your wallet.
+        </p>
       </div>
       {q.isError && (
         <Callout tone="danger">We couldn’t load services. Refresh to try again.</Callout>
@@ -57,9 +60,7 @@ export default function Services() {
             <h2 id="soon-heading" className="font-heading text-xl font-semibold">
               Coming soon
             </h2>
-            <p className="mt-1 text-sm text-muted">
-              Gas and fuel delivered to your door. Ask to be told when they launch.
-            </p>
+            <p className="mt-1 text-sm text-muted">Ask to be told when they launch.</p>
           </div>
           <ul
             className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"
