@@ -59,6 +59,14 @@ appId: com.thenineenergy.app
 - takeScreenshot: maestro-47-refer
 - back
 - scrollUntilVisible:
+    element: 'Marketer'
+- tapOn: 'Marketer'
+- extendedWaitUntil:
+    visible: 'Sign people up to The Nine Energy with your own marketer code.'
+    timeout: 15000
+- takeScreenshot: maestro-47-marketer
+- back
+- scrollUntilVisible:
     element: 'Light'
     direction: UP
 - tapOn: 'Light'
@@ -74,6 +82,10 @@ appId: com.thenineenergy.app
 - takeScreenshot: maestro-48-light-home
 - tapOn:
     id: 'tab-settings'
+# Settings keeps its scroll position; the theme choice is at the top.
+- scrollUntilVisible:
+    element: 'Dark'
+    direction: UP
 - tapOn: 'Dark'
 - assertVisible:
     text: 'Dark'
