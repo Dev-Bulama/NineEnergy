@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { requireStaff, requirePermission } from '../middleware/auth.js';
 import { checkLedgerIntegrity } from '../wallet/ledger.js';
 import { requestAdjustment, decideAdjustment } from '../wallet/adjustments.js';
-import { describeIntegration, saveIntegration } from '../integrations/store.js';
+import { describeIntegration, getIntegration, saveIntegration } from '../integrations/store.js';
+import { HttpError } from '../lib/errors.js';
 import { audit } from '../auth/audit.js';
 
 /** Admin money endpoints. Full screens arrive with the admin panel (Stage 7). */
@@ -150,6 +151,32 @@ export function adminWalletRouter({ db }) {
         })
         .parse(req.body);
       const before = await describeIntegration(db, 'paystack');
+      const current = await getIntegration(db, 'paystack');
+      const key = input.secrets.secretKey || current.secrets.secretKey || '';
+      if (input.enabled && !key)
+        throw new HttpError(
+          422,
+          'VALIDATION_ERROR',
+          'Add the secret key before switching Paystack on.',
+          {
+            fields: { secretKey: 'Paste the secret key (sk_test_… or sk_live_…)' },
+          },
+        );
+      // The key says which mode it is: a test key with "Live" picked would never take payments.
+      if (key.startsWith('sk_test_')) input.mode = 'test';
+      else if (key.startsWith('sk_live_')) input.mode = 'live';
+      const pk = input.public.publicKey;
+      if (pk && key && pk.slice(3, 7) !== key.slice(3, 7))
+        throw new HttpError(
+          422,
+          'VALIDATION_ERROR',
+          'The public and secret keys are from different modes.',
+          {
+            fields: {
+              publicKey: `Use the ${key.slice(3, 7)} public key (pk_${key.slice(3, 7)}_…)`,
+            },
+          },
+        );
       await saveIntegration(db, 'paystack', input, req.user.id);
       const after = await describeIntegration(db, 'paystack');
       await audit(db, req, {

@@ -333,7 +333,8 @@ describe('dedicated virtual accounts', () => {
     const { c, id } = await verifiedCustomer();
     const r = await c.post(`${A}/wallet/virtual-account`);
     expect(r.status).toBe(201);
-    expect(r.body.virtualAccount).toMatchObject({ bankName: 'Wema Bank' });
+    // Test keys: Paystack only issues accounts at its pretend test bank.
+    expect(r.body.virtualAccount).toMatchObject({ bankName: 'Test Bank' });
     expect(r.body.virtualAccount.accountNumber).toMatch(/^\d{10}$/);
     const again = await c.post(`${A}/wallet/virtual-account`);
     expect(again.body.virtualAccount.accountNumber).toBe(r.body.virtualAccount.accountNumber);
@@ -496,6 +497,24 @@ describe('integrations and cron', () => {
     expect(keep.body.secrets.secretKey).toBe('sk_test_****mock'); // blank keeps the old key
     const financeOnly = await staff(['finance']);
     expect((await financeOnly.get(`${A}/admin/integrations/paystack`)).status).toBe(403);
+
+    // The key decides the mode: a test key with "Live" picked is saved as test.
+    const live = await admin.put(`${A}/admin/integrations/paystack`, {
+      enabled: true,
+      mode: 'live',
+      secrets: { secretKey: '' },
+      public: { publicKey: 'pk_test_abc123' },
+    });
+    expect(live.body.mode).toBe('test');
+    // Public and secret keys from different modes are refused.
+    const mixed = await admin.put(`${A}/admin/integrations/paystack`, {
+      enabled: true,
+      mode: 'test',
+      secrets: { secretKey: '' },
+      public: { publicKey: 'pk_live_abc123' },
+    });
+    expect(mixed.status).toBe(422);
+    expect(mixed.body.error.details.fields.publicKey).toMatch(/pk_test_/);
   });
 
   it('runs jobs only with the cron secret', async () => {

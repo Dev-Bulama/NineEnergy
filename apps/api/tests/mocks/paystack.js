@@ -106,7 +106,10 @@ export async function startMockPaystack({
         id: ++seq,
         account_number: number,
         account_name: `NINE ENERGY/${c.first_name} ${c.last_name}`.toUpperCase(),
-        bank: { name: 'Wema Bank', slug: 'wema-bank' },
+        bank:
+          req.body.preferred_bank === 'test-bank'
+            ? { name: 'Test Bank', slug: 'test-bank' }
+            : { name: 'Wema Bank', slug: 'wema-bank' },
         customer: { customer_code: req.body.customer },
       },
     });
