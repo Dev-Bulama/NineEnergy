@@ -25,6 +25,7 @@ export function routeForLink(link) {
     '/app/services': { screen: 'Services' },
     '/app/notifications': { screen: 'Notifications' },
     '/app/referrals': { screen: 'Referrals' },
+    '/app/marketer': { screen: 'Marketer' },
     '/app/withdraw': { screen: 'Withdraw' },
     '/app/settings/profile': { screen: 'Profile' },
     '/app/settings/security': { screen: 'Security' },
