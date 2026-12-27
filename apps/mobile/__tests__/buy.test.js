@@ -288,7 +288,12 @@ test('gas shows coming soon and joins the waitlist', async () => {
     }),
   );
   await render(<App client={client()} />);
-  await fireEvent.press(await screen.findByLabelText('Buy Gas'));
+  // Gas is on the More page (three dots), not the home tiles.
+  expect(await screen.findByLabelText('Buy Airtime')).toBeTruthy();
+  expect(screen.queryByLabelText('Buy Gas')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('More services'));
+  expect(await screen.findByText('Coming soon')).toBeTruthy();
+  await fireEvent.press(await screen.findByText('Cooking gas delivery'));
   await fireEvent.press(await screen.findByText('Tell me when it launches'));
   expect(await screen.findByText('You’re on the list')).toBeTruthy();
 });
@@ -338,7 +343,7 @@ test('NECO PINs are listed as coming soon and join the waitlist', async () => {
     }),
   );
   await render(<App client={client()} />);
-  await fireEvent.press(await screen.findByLabelText('And More Services'));
+  await fireEvent.press(await screen.findByLabelText('More services'));
   expect(await screen.findByText(/cable TV and exam PINs/)).toBeTruthy();
   await fireEvent.press(await screen.findByText('NECO PINs'));
   expect(await screen.findByText('NECO result checker PINs')).toBeTruthy();

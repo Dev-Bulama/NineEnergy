@@ -7,6 +7,14 @@ export const SHOTS = [
   { name: '02-sign-in', signedOut: true, act: click('I already have an account') },
   { name: '03-sign-up', signedOut: true, act: click('Get started') },
   { name: '10-home', screen: null },
+  {
+    name: '10a-home-tiles',
+    act: async (p) => {
+      await p.mouse.move(195, 500);
+      await p.mouse.wheel(0, 650);
+    },
+    wait: 900,
+  },
   { name: '11-home-light', theme: 'light' },
   { name: '12-services', screen: 'Services' },
   { name: '13-home-banners', state: { banners: true }, wait: 4000 },
