@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createCustomer, db } from './helpers/db.js';
+import { createCustomer } from './helpers/db.js';
 import { qualityGates } from './helpers/admin.js';
 
 /** Stage 11 extras: cookie consent, installable app, rewards. */
@@ -64,40 +64,11 @@ test.describe('installable app', () => {
   });
 });
 
-test('rewards appear when the admin switches loyalty points on', async ({ page }, info) => {
-  // The feature switch is site-wide: one project flips it so parallel runs don't race.
-  test.skip(info.project.name !== 'desktop', 'site-wide switch');
-  const row = await db('settings').where({ key: 'features' }).first();
-  const features = typeof row.value === 'string' ? JSON.parse(row.value) : row.value;
+test('the old Rewards page now opens the gift shop', async ({ page }) => {
   const c = await createCustomer({ balance: 100_000 });
-  await db('loyalty_points').insert({
-    user_id: c.id,
-    type: 'earn',
-    points: 450,
-    description: 'MTN purchase TXN-E2E',
-  });
   await page.goto('/login?next=%2Fapp%2Frewards');
   await page.getByLabel('Email or phone number').fill(c.email);
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(c.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  // Off (the default): no Rewards in the menu, and the page says so.
-  await expect(page.getByText('Rewards aren’t available yet')).toBeVisible();
-
-  await db('settings')
-    .where({ key: 'features' })
-    .update({ value: JSON.stringify({ ...features, loyalty: true }) });
-  try {
-    await page.reload();
-    await expect(page.getByTestId('points-balance')).toHaveText('450', { timeout: 15_000 });
-    await qualityGates(page);
-    await page.getByLabel('Points to use').fill('400');
-    await expect(page.getByText('You’ll get ₦200.00')).toBeVisible();
-    await page.getByRole('button', { name: 'Add to wallet' }).click();
-    await expect(page.getByTestId('points-balance')).toHaveText('50');
-    await expect(page.getByText('Used').first()).toBeVisible();
-  } finally {
-    await db('settings')
-      .where({ key: 'features' })
-      .update({ value: JSON.stringify(features) });
-  }
+  await expect(page).toHaveURL(/\/app\/gift-shop$/);
 });

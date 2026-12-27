@@ -3,7 +3,7 @@ import { audit } from '../auth/audit.js';
 import { getSetting, setSetting } from '../services/settings.js';
 import { normalizeCode } from '../promotions/promo.js';
 
-/** Admin › Promotions: promo codes, cashback rules and the referral programme. */
+/** Admin › Promotions: promo codes and the referral programme. */
 
 const like = (q) => `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
 const num = (v) => (v == null ? null : Number(v));
@@ -248,111 +248,6 @@ export async function promoRedemptions(db, id, { page = 1, pageSize = 25 } = {})
       createdAt: r.created_at,
     })),
   };
-}
-
-// ── Cashback ──
-
-const serializeRule = (r, scope) => ({
-  id: r.id,
-  name: r.name,
-  percentBp: Number(r.percent_bp),
-  cap: num(r.cap),
-  minAmount: Number(r.min_amount),
-  scope: scope(r),
-  startsAt: r.starts_at,
-  endsAt: r.ends_at,
-  isActive: Boolean(r.is_active),
-  state: promoState(r),
-  createdAt: r.created_at,
-});
-
-export async function listCashbackRules(db) {
-  const rows = await db('cashback_rules').orderBy('id', 'desc');
-  const scope = await scopeNames(db, rows);
-  const since = new Date(Date.now() - 30 * 86_400_000);
-  const [paid] = await db('transactions')
-    .where('cashback', '>', 0)
-    .where('status', 'successful')
-    .where('created_at', '>=', since)
-    .count({ n: '*' })
-    .sum({ total: 'cashback' });
-  return {
-    items: rows.map((r) => serializeRule(r, scope)),
-    summary: { last30Days: { count: Number(paid.n), total: Number(paid.total || 0) } },
-  };
-}
-
-async function getRule(db, id) {
-  const { items } = await listCashbackRules(db);
-  const r = items.find((x) => x.id === Number(id));
-  if (!r) throw notFound('Cashback rule');
-  return r;
-}
-
-const ruleRow = (input) => {
-  const row = {};
-  const map = {
-    name: 'name',
-    percentBp: 'percent_bp',
-    cap: 'cap',
-    minAmount: 'min_amount',
-    startsAt: 'starts_at',
-    endsAt: 'ends_at',
-    isActive: 'is_active',
-  };
-  for (const [k, col] of Object.entries(map))
-    if (input[k] !== undefined)
-      row[col] = (k === 'startsAt' || k === 'endsAt') && input[k] ? new Date(input[k]) : input[k];
-  if (input.scope !== undefined) {
-    row.category_id = input.scope.type === 'category' ? input.scope.id : null;
-    row.service_id = input.scope.type === 'service' ? input.scope.id : null;
-  }
-  return row;
-};
-
-export async function createCashbackRule(db, req, input) {
-  checkDates(input.startsAt, input.endsAt);
-  await checkScope(db, scopeIds(input.scope));
-  const [id] = await db('cashback_rules').insert(ruleRow(input));
-  const after = await getRule(db, id);
-  await audit(db, req, {
-    action: 'cashback.create',
-    entityType: 'cashback_rule',
-    entityId: id,
-    after,
-  });
-  return after;
-}
-
-export async function updateCashbackRule(db, req, id, input) {
-  const before = await getRule(db, id);
-  checkDates(
-    input.startsAt !== undefined ? input.startsAt : before.startsAt,
-    input.endsAt !== undefined ? input.endsAt : before.endsAt,
-  );
-  if (input.scope) await checkScope(db, scopeIds(input.scope));
-  const row = ruleRow(input);
-  if (Object.keys(row).length) await db('cashback_rules').where({ id }).update(row);
-  const after = await getRule(db, id);
-  await audit(db, req, {
-    action: 'cashback.update',
-    entityType: 'cashback_rule',
-    entityId: id,
-    before,
-    after,
-  });
-  return after;
-}
-
-export async function deleteCashbackRule(db, req, id) {
-  const before = await getRule(db, id);
-  await db('cashback_rules').where({ id }).del();
-  await audit(db, req, {
-    action: 'cashback.delete',
-    entityType: 'cashback_rule',
-    entityId: id,
-    before,
-  });
 }
 
 // ── Referrals ──

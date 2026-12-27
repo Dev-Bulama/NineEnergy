@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { nextRunAt } from '../../src/orders/scheduled.js';
-import { pickCashbackRule, cashbackAmount } from '../../src/promotions/cashback.js';
 import { promoDiscount, normalizeCode } from '../../src/promotions/promo.js';
 import { sniff } from '../../src/lib/uploads.js';
 import { lagosDayStart } from '../../src/orders/purchase.js';
@@ -45,27 +44,6 @@ describe('nextRunAt (Africa/Lagos, UTC+1)', () => {
   it('a Lagos day starts at 23:00 UTC the evening before', () => {
     expect(iso(lagosDayStart(new Date('2026-12-21T23:30:00Z')))).toBe('2026-12-21T23:00:00.000Z');
     expect(iso(lagosDayStart(new Date('2026-12-21T22:30:00Z')))).toBe('2026-12-20T23:00:00.000Z');
-  });
-});
-
-describe('cashback rules', () => {
-  const rules = [
-    { id: 1, is_active: 1, percent_bp: 50, min_amount: 0 },
-    { id: 2, is_active: 1, category_id: 7, percent_bp: 100, min_amount: 0 },
-    { id: 3, is_active: 1, service_id: 3, percent_bp: 200, cap: 1000, min_amount: 100_000 },
-    { id: 4, is_active: 0, service_id: 3, percent_bp: 900, min_amount: 0 },
-    { id: 5, is_active: 1, service_id: 3, percent_bp: 900, ends_at: '2020-01-01', min_amount: 0 },
-  ];
-  it('the most specific active rule wins', () => {
-    expect(pickCashbackRule(rules, { serviceId: 3, categoryId: 7, total: 200_000 }).id).toBe(3);
-    expect(pickCashbackRule(rules, { serviceId: 3, categoryId: 7, total: 50_000 }).id).toBe(2);
-    expect(pickCashbackRule(rules, { serviceId: 9, categoryId: 8, total: 50_000 }).id).toBe(1);
-    expect(pickCashbackRule([], { serviceId: 9, categoryId: 8, total: 50_000 })).toBeNull();
-  });
-  it('rounds down and applies the cap', () => {
-    expect(cashbackAmount({ percent_bp: 150 }, 99_999)).toBe(1_499);
-    expect(cashbackAmount({ percent_bp: 200, cap: 1000 }, 200_000)).toBe(1000);
-    expect(cashbackAmount(null, 200_000)).toBe(0);
   });
 });
 

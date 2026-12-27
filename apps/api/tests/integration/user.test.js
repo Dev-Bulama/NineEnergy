@@ -207,7 +207,7 @@ describe('dashboard', () => {
   });
 });
 
-describe('promo codes and cashback', () => {
+describe('promo codes (no cashback)', () => {
   it('applies a promo code at checkout, enforces limits, and releases it on refund', async () => {
     await db('promo_codes').insert({
       code: 'SAVE10',
@@ -265,38 +265,20 @@ describe('promo codes and cashback', () => {
     expect((await checkLedgerIntegrity(db)).ok).toBe(true);
   });
 
-  it('credits cashback after delivery, once, from the most specific rule', async () => {
-    const airtime = await db('service_categories').where({ slug: 'airtime' }).first('id');
-    const mtn = await db('services').where({ code: 'mtn' }).first('id');
-    const [r1] = await db('cashback_rules').insert({
-      name: 'All airtime 1%',
-      category_id: airtime.id,
-      percent_bp: 100,
-    });
-    const [r2] = await db('cashback_rules').insert({
-      name: 'MTN 2%, max ₦10',
-      service_id: mtn.id,
-      percent_bp: 200,
-      cap: 1_000,
-    });
+  it('pays no cashback, even if an old rule is still switched on', async () => {
+    const [r1] = await db('cashback_rules').insert({ name: 'Old rule 5%', percent_bp: 500 });
     const u = await customer();
     const before = await balanceOf(u.id);
     const ok = await buy(u.c, { amount: 100_000 });
     const t = await db('transactions').where({ reference: ok.body.transaction.reference }).first();
-    expect(Number(t.cashback)).toBe(1_000); // 2% of ₦1,000 = ₦20, capped at ₦10
-    expect(await balanceOf(u.id)).toBe(before - 100_000 + 1_000);
-    const glo = await buy(u.c, { service: 'glo', amount: 100_000 });
-    const g = await db('transactions').where({ reference: glo.body.transaction.reference }).first();
-    expect(Number(g.cashback)).toBe(1_000); // 1% category rule
+    expect(Number(t.cashback)).toBe(0);
+    expect(await balanceOf(u.id)).toBe(before - 100_000);
     const types = (await u.c.get(`${A}/notifications`)).body.items.map((n) => n.type);
-    expect(types.filter((x) => x === 'cashback')).toHaveLength(2);
-    const failed = await buy(u.c, { beneficiary: '08099999999' });
-    const f = await db('transactions')
-      .where({ reference: failed.body.transaction.reference })
-      .first();
-    expect(Number(f.cashback)).toBe(0);
-    expect((await checkLedgerIntegrity(db)).ok).toBe(true);
-    await db('cashback_rules').whereIn('id', [r1, r2]).del();
+    expect(types).not.toContain('cashback');
+    // Points into wallet money is gone too: gift points are spent in the gift shop only.
+    expect((await u.c.get(`${A}/me/loyalty`)).status).toBe(404);
+    expect((await u.c.post(`${A}/me/loyalty/redeem`, { points: 100 })).status).toBe(404);
+    await db('cashback_rules').where({ id: r1 }).del();
   });
 });
 

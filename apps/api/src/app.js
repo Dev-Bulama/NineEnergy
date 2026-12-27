@@ -39,7 +39,6 @@ import { chatOrdersRouter } from './routes/chatOrders.js';
 import { adminScriptsRouter } from './routes/adminScripts.js';
 import { resellerRouter } from './routes/reseller.js';
 import { developerRouter } from './routes/developer.js';
-import { loyaltyRouter } from './routes/loyalty.js';
 import { adminResellersRouter } from './routes/adminResellers.js';
 import { bulkRouter } from './routes/bulk.js';
 import { gasOilRouter } from './routes/gasOil.js';
@@ -287,7 +286,6 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(gasOilRouter({ db }));
   api.use(resellerRouter({ db }));
   api.use(developerRouter({ db }));
-  api.use(loyaltyRouter({ db }));
   api.use(adminResellersRouter({ db }));
   api.use(authRouter({ db, limits }));
   api.use(accountRouter({ db, limits }));

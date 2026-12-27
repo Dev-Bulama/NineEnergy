@@ -21,8 +21,8 @@ import {
 } from '../vtpass/mapping.js';
 import { notify } from '../notifications/index.js';
 import { evaluatePromo } from '../promotions/promo.js';
-import { awardCashback, clawbackCashback } from '../promotions/cashback.js';
-import { awardPoints, reversePoints } from '../promotions/loyalty.js';
+import { clawbackCashback } from '../promotions/cashback.js';
+import { reversePoints } from '../promotions/loyalty.js';
 import { awardGiftPoint, reverseGiftPoint, settleGiftTransaction } from '../giftshop/index.js';
 import { maybeRewardReferral } from '../promotions/referrals.js';
 import { mirrorResponse } from '../vtpass/mirror.js';
@@ -566,8 +566,6 @@ export async function applyOutcome(
 /** Rewards that follow a delivered order. Failures are logged, never surfaced to the buyer. */
 async function afterSuccess(db, transactionId) {
   try {
-    await awardCashback(db, transactionId);
-    await awardPoints(db, transactionId);
     await awardGiftPoint(db, transactionId);
     const t = await db('transactions').where({ id: transactionId }).first('user_id', 'total');
     await maybeRewardReferral(db, t.user_id, 'first_purchase', Number(t.total));

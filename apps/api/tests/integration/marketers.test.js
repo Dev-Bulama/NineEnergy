@@ -3,6 +3,7 @@ import { createApp } from '../../src/app.js';
 import { createDb } from '../../src/db/knex.js';
 import { previewCatalogue, confirmCatalogueImport } from '../../src/catalogue/importer.js';
 import { getSetting, setSetting } from '../../src/services/settings.js';
+import { maybeRewardReferral } from '../../src/promotions/referrals.js';
 import { startMockVtpass } from '../mocks/vtpass.js';
 import { browser, newUser } from './helpers/client.js';
 import { fixtures, A } from './helpers/fixtures.js';
@@ -109,6 +110,15 @@ describe('marketers', () => {
     expect(Number(r.referred_by)).toBe(m.id);
     me = (await m.c.get(`${A}/marketer/me`)).body;
     expect(me.counts.total).toBe(2);
+    // …but marketers earn no referral bonus from it.
+    const refId = (await db('users').where({ email: ref.u.email }).first('id')).id;
+    const before = (await m.c.get(`${A}/wallet`)).body.balance;
+    const reward = await maybeRewardReferral(db, refId, 'first_funding', 500_000);
+    expect(reward).toMatchObject({ a: 0 });
+    const row = await db('referral_rewards').where({ referee_id: refId }).first();
+    expect(row).toMatchObject({ status: 'skipped', note: 'Marketers get no referral bonus' });
+    expect(Number(row.referrer_amount)).toBe(0);
+    expect((await m.c.get(`${A}/wallet`)).body.balance).toBe(before);
 
     expect((await signUpCustomer('MKNOPE22')).res.status).toBe(422);
   });

@@ -367,7 +367,6 @@ async function customerRoutes(page) {
     '/app/notifications',
     '/app/scheduled',
     '/app/referrals',
-    '/app/rewards',
     '/app/support',
     '/app/support/new',
     `/app/support/${seeded.ticket}`,

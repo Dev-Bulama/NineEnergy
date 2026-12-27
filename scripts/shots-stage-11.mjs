@@ -115,10 +115,6 @@ for (const [w, h] of VP) {
   await cp.getByRole('heading', { level: 1 }).waitFor();
   await settle(cp);
   await cp.screenshot({ path: `${out}/developers-upgrade-${w}.png`, fullPage: true });
-  await cp.goto(`${base}/app/rewards`);
-  await cp.getByTestId('points-balance').waitFor();
-  await settle(cp);
-  await cp.screenshot({ path: `${out}/rewards-${w}.png`, fullPage: true });
 
   // Agent: keys and webhook, bulk purchase
   const a = await createCustomer({ balance: 2_500_000 });

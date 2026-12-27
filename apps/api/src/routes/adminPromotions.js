@@ -7,10 +7,6 @@ import {
   updatePromoCode,
   deletePromoCode,
   promoRedemptions,
-  listCashbackRules,
-  createCashbackRule,
-  updateCashbackRule,
-  deleteCashbackRule,
   referralProgram,
   updateReferralProgram,
 } from '../admin/promotions.js';
@@ -56,27 +52,6 @@ const createPromo = z.object({
   isActive: z.boolean().default(true),
 });
 const updatePromo = z.object(promoFields).partial().strict();
-
-const ruleFields = {
-  name: z.string().trim().min(2).max(100),
-  percentBp: z.number().int().min(1).max(5000), // up to 50%
-  cap: kobo.nullable(),
-  minAmount: kobo,
-  scope,
-  startsAt: date,
-  endsAt: date,
-  isActive: z.boolean(),
-};
-const createRule = z.object({
-  ...ruleFields,
-  cap: kobo.nullable().default(null),
-  minAmount: kobo.default(0),
-  scope: scope.default({ type: 'all' }),
-  startsAt: date.default(null),
-  endsAt: date.default(null),
-  isActive: z.boolean().default(true),
-});
-const updateRule = z.object(ruleFields).partial().strict();
 
 const referralSettings = z
   .object({
@@ -139,22 +114,6 @@ export function adminPromotionsRouter({ db }) {
   });
   r.get('/admin/promo-codes/:id/redemptions', manage, async (req, res) => {
     res.json(await promoRedemptions(db, id.parse(req.params.id), page.parse(req.query)));
-  });
-
-  r.get('/admin/cashback-rules', manage, async (_req, res) => {
-    res.set('Cache-Control', 'no-store').json(await listCashbackRules(db));
-  });
-  r.post('/admin/cashback-rules', manage, async (req, res) => {
-    res.status(201).json(await createCashbackRule(db, req, createRule.parse(req.body)));
-  });
-  r.patch('/admin/cashback-rules/:id', manage, async (req, res) => {
-    res.json(
-      await updateCashbackRule(db, req, id.parse(req.params.id), updateRule.parse(req.body)),
-    );
-  });
-  r.delete('/admin/cashback-rules/:id', manage, async (req, res) => {
-    await deleteCashbackRule(db, req, id.parse(req.params.id));
-    res.status(204).end();
   });
 
   r.get('/admin/referrals', manage, async (_req, res) => {

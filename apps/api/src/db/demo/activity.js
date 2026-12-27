@@ -142,7 +142,6 @@ async function seedDemoEngagement(db, ids, rand) {
   const H = 3_600_000;
   const now = Date.now();
   const at = (hoursAgo) => new Date(now - hoursAgo * H);
-  const airtime = await db('service_categories').where({ slug: 'airtime' }).first('id');
   const data = await db('service_categories').where({ slug: 'data' }).first('id');
   await db('promo_codes')
     .insert([
@@ -183,11 +182,6 @@ async function seedDemoEngagement(db, ids, rand) {
     ])
     .onConflict('code')
     .ignore();
-  if (!(await db('cashback_rules').first('id')))
-    await db('cashback_rules').insert([
-      { name: 'Airtime 1% back', category_id: airtime?.id ?? null, percent_bp: 100, cap: 10_000 },
-      { name: 'Weekend 2% (paused)', percent_bp: 200, cap: 20_000, is_active: false },
-    ]);
   for (const id of ids.slice(1, 8)) await db('users').where({ id }).update({ referred_by: ids[0] });
   for (const id of ids.slice(9, 12))
     await db('users').where({ id }).update({ referred_by: ids[8] });
