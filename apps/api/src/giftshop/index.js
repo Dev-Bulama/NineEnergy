@@ -9,6 +9,7 @@ import { postJournal, systemAccountId, ensureWallet, newReference } from '../wal
 import { buildOrder, createPurchase } from '../orders/purchase.js';
 import { saveLogo, removeLogo } from '../content/images.js';
 import { notifyStaff } from '../admin/workQueue.js';
+import { myVouchers } from './vouchers.js';
 
 /**
  * Gift shop. Customers earn 1 gift point for each successful purchase (web, app and
@@ -248,6 +249,7 @@ export async function myGiftShop(db, userId) {
     balance: await pointsBalance(db, userId),
     purchasesCounted: Number(earned),
     items: cfg.enabled ? await listItems(db) : [],
+    vouchers: cfg.enabled ? await myVouchers(db, userId) : [],
     redemptions: (
       await redemptionQuery(db)
         .where('g.user_id', userId)

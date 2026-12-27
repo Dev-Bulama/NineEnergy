@@ -26,12 +26,21 @@ const STATUS = {
   rejected: 'Declined, points returned',
   failed: 'Not delivered, value in wallet',
 };
+/** "2027-01-31" → "31 Jan 2027" (a date with no time). */
+const dayOf = (ymd) =>
+  new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-NG', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 const pts = (n) => `${n.toLocaleString()} point${n === 1 ? '' : 's'}`;
 
 /** Gift shop: 1 point per successful purchase; swap points for airtime, data or products. */
 export default function GiftShop() {
   const q = useQuery({ queryKey: ['gift-shop'], queryFn: () => api('/gift-shop') });
   const [chosen, setChosen] = useState(null);
+  const [claimed, setClaimed] = useState(null);
   if (q.isPending) return <Loading />;
   const d = q.data;
   return (
@@ -56,6 +65,10 @@ export default function GiftShop() {
               {`${d.purchasesCounted} purchase${d.purchasesCounted === 1 ? '' : 's'} counted so far`}
             </T>
           </Card>
+          {claimed ? <Callout tone="success">{claimed}</Callout> : null}
+          {d.enabled && d.vouchers?.length > 0 && (
+            <Vouchers vouchers={d.vouchers} onClaimed={setClaimed} />
+          )}
           {d.enabled && (
             <>
               <T variant="heading" style={styles.h}>
@@ -89,6 +102,50 @@ export default function GiftShop() {
       )}
       <ClaimSheet gift={chosen} onClose={() => setChosen(null)} />
     </Screen>
+  );
+}
+
+/** Vouchers our team sent: claiming one adds its points to the customer's gift points. */
+function Vouchers({ vouchers, onClaimed }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(null);
+  const [error, setError] = useState(null);
+  const claim = async (v) => {
+    setBusy(v.id);
+    setError(null);
+    try {
+      const out = await api(`/gift-shop/vouchers/${v.id}/claim`, { method: 'POST' });
+      qc.setQueryData(['gift-shop'], out.shop);
+      onClaimed(`${pts(out.points)} added to your points`);
+    } catch (err) {
+      setError(err.message);
+      qc.invalidateQueries({ queryKey: ['gift-shop'] });
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <>
+      <T variant="heading" style={styles.h}>
+        Vouchers for you
+      </T>
+      {error ? <Callout tone="danger">{error}</Callout> : null}
+      {vouchers.map((v) => (
+        <Card key={v.id}>
+          <T style={{ fontWeight: '600' }}>{v.title}</T>
+          {v.message ? <T variant="muted">{v.message}</T> : null}
+          <T variant="muted">{`Claim by ${dayOf(v.claimBy)}`}</T>
+          <Button
+            title={`Claim ${pts(v.points)}`}
+            loading={busy === v.id}
+            disabled={Boolean(busy)}
+            onPress={() => claim(v)}
+            style={{ marginTop: SPACE(2) }}
+            testID={`voucher-claim-${v.id}`}
+          />
+        </Card>
+      ))}
+    </>
   );
 }
 

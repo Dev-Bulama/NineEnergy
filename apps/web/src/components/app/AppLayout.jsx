@@ -88,7 +88,12 @@ const ADMIN_NAV = [
   },
   { to: '/admin/reports', label: 'Reports', icon: BarChart3, any: ['reports.view'] },
   { to: '/admin/promotions', label: 'Promotions', icon: Gift, any: ['promotions.manage'] },
-  { to: '/admin/gift-shop', label: 'Gift shop', icon: PackageOpen, any: ['giftshop.manage'] },
+  {
+    to: '/admin/gift-shop',
+    label: 'Gift shop',
+    icon: PackageOpen,
+    any: ['giftshop.manage', 'vouchers.send', 'vouchers.approve'],
+  },
   { to: '/admin/gas-oil', label: 'Gas & oil', icon: Flame, any: ['orders.manage'] },
   { to: '/admin/content', label: 'Content', icon: Images, any: ['content.manage'] },
   {

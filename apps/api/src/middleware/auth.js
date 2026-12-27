@@ -89,6 +89,17 @@ export function requireStaff({ db }) {
   };
 }
 
+/** Use after requireStaff. At least one of the permissions (a page makers and checkers share). */
+export function requireAnyPermission(...keys) {
+  return (req, _res, next) => {
+    const have = new Set(req.access?.permissions || []);
+    if (!keys.some((k) => have.has(k))) {
+      return next(new HttpError(403, 'FORBIDDEN', 'You don’t have permission to do that.'));
+    }
+    next();
+  };
+}
+
 /** Use after requireStaff. All listed permissions are required. */
 export function requirePermission(...keys) {
   return (req, _res, next) => {
