@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
-import { Check, ChevronRight, LogOut, Moon, Sun } from '../../components/icons';
-import { Card, Screen, T } from '../../components/ui';
+import { Pressable, StyleSheet, Switch } from 'react-native';
+import { Check, ChevronRight, Fingerprint, LogOut, Moon, Sun } from '../../components/icons';
+import { Callout, Card, Screen, T } from '../../components/ui';
 import { useAuth } from '../../auth/AuthProvider';
 import {
   biometryLabel,
@@ -9,6 +9,7 @@ import {
   clearBiometricPin,
   hasBiometricPin,
 } from '../../auth/biometricPin';
+import { appLockEnabled, disableAppLock, enableAppLock } from '../../auth/appLock';
 import { APP_VERSION } from '../../config';
 import { SPACE, useTheme } from '../../theme';
 
@@ -32,7 +33,9 @@ function Row({ title, onPress, icon: Icon, right, danger, selected, role = 'butt
     <Pressable
       onPress={onPress}
       accessibilityRole={role}
-      accessibilityState={role === 'radio' ? { checked: Boolean(selected) } : undefined}
+      accessibilityState={
+        role === 'radio' || role === 'switch' ? { checked: Boolean(selected) } : undefined
+      }
       style={({ pressed }) => [
         styles.row,
         { borderColor: colors.border, opacity: pressed ? 0.7 : 1 },
@@ -57,13 +60,31 @@ export default function Settings({ navigation }) {
   const { colors, mode, setMode } = useTheme();
   const { user, signOut } = useAuth();
   const [bio, setBio] = useState(null);
+  // What the phone offers (fingerprint / Face ID), and whether the app lock is on.
+  const [device, setDevice] = useState(null);
+  const [lock, setLock] = useState(false);
+  const [lockError, setLockError] = useState(null);
   useEffect(
     () =>
       navigation.addListener('focus', async () => {
-        setBio((await hasBiometricPin()) ? await biometryType() : null);
+        const type = await biometryType();
+        setDevice(type);
+        setBio((await hasBiometricPin()) ? type : null);
+        setLock(await appLockEnabled());
       }),
     [navigation],
   );
+  const toggleLock = async () => {
+    setLockError(null);
+    try {
+      if (lock) {
+        await disableAppLock();
+        setLock(false);
+      } else setLock(await enableAppLock());
+    } catch (err) {
+      setLockError(err.message);
+    }
+  };
   return (
     <Screen>
       <T variant="title" accessibilityRole="header">
@@ -98,6 +119,43 @@ export default function Settings({ navigation }) {
           />
         ))}
       </Card>
+
+      {device && (
+        <>
+          <T variant="label" style={{ marginTop: SPACE(6) }}>
+            Sign-in
+          </T>
+          <Card style={{ paddingVertical: 0 }}>
+            <Row
+              title={`Sign in with ${biometryLabel(device)}`}
+              icon={Fingerprint}
+              role="switch"
+              selected={lock}
+              onPress={toggleLock}
+              right={
+                <Switch
+                  value={lock}
+                  onValueChange={toggleLock}
+                  trackColor={{ false: colors.borderStrong, true: colors.primary }}
+                  thumbColor="#FFFFFF"
+                  accessibilityLabel={`Sign in with ${biometryLabel(device)}`}
+                  testID="app-lock-switch"
+                />
+              }
+            />
+          </Card>
+          <T variant="small" style={{ marginTop: SPACE(2) }}>
+            {lock
+              ? `The app asks for your ${biometryLabel(device)} when you open it.`
+              : `Open the app with your ${biometryLabel(device)} instead of signing in again.`}
+          </T>
+          {lockError && (
+            <Callout tone="danger" style={{ marginTop: SPACE(2) }}>
+              {lockError}
+            </Callout>
+          )}
+        </>
+      )}
 
       <T variant="label" style={{ marginTop: SPACE(6) }}>
         Account

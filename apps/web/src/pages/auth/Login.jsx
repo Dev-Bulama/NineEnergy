@@ -12,6 +12,7 @@ import {
 } from '../../components/auth/fields.jsx';
 import { AuthHeading } from '../../components/auth/AuthLayout.jsx';
 import GoogleSignIn from '../../components/auth/GoogleSignIn.jsx';
+import PasskeySignIn from '../../components/auth/PasskeySignIn.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth, safeNext } from '../../lib/auth.jsx';
 import { useSubmit } from '../../lib/useSubmit.js';
@@ -160,6 +161,9 @@ export default function Login({ variant = 'user' }) {
           Sign in
         </Button>
       </form>
+      <div className="mt-5">
+        <PasskeySignIn remember={form.remember} onSignedIn={finish} onMfa={setMfa} />
+      </div>
       {!admin && config.data?.google && (
         <div className="mt-5">
           <GoogleSignIn

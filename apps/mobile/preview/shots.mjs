@@ -16,6 +16,13 @@ export const SHOTS = [
     wait: 900,
   },
   { name: '11-home-light', theme: 'light' },
+  { name: '18-unlock', state: { biometry: 'Fingerprint', appLock: 'locked' }, wait: 900 },
+  { name: '18a-unlock-face', state: { biometry: 'FaceID', appLock: 'locked' }, wait: 900 },
+  {
+    name: '19-settings-fingerprint',
+    screen: 'Settings',
+    state: { biometry: 'Fingerprint', appLock: 'on' },
+  },
   { name: '12-services', screen: 'Services' },
   { name: '13-home-banners', state: { banners: true }, wait: 4000 },
   {

@@ -1,3 +1,4 @@
+import { View } from 'react-native';
 import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
 import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,6 +31,7 @@ import Services from '../screens/buy/Services';
 import Buy from '../screens/buy/Buy';
 import Transaction from '../screens/buy/Transaction';
 import ComingSoon from '../screens/buy/ComingSoon';
+import Unlock from '../screens/auth/Unlock';
 import Transactions from '../screens/app/Transactions';
 import Notifications from '../screens/app/Notifications';
 import WebPage from '../screens/app/WebPage';
@@ -111,7 +113,7 @@ function Tabs() {
 
 export default function Navigation() {
   const { colors } = useTheme();
-  const { status, user } = useAuth();
+  const { status, user, locked } = useAuth();
   const inApp = status === 'signedIn' && !user?.needsVerification;
   useEffect(() => listenForLinks(), []);
   useEffect(() => {
@@ -147,54 +149,58 @@ export default function Navigation() {
     headerTitle: '',
   };
   return (
-    <NavigationContainer ref={navigationRef} theme={theme}>
-      <Stack.Navigator screenOptions={header}>
-        {status !== 'signedIn' ? (
-          <>
-            <Stack.Screen name="Welcome" component={Welcome} options={{ headerShown: false }} />
-            <Stack.Screen name="Login" component={Login} />
-            <Stack.Screen name="Signup" component={Signup} />
-            <Stack.Screen name="TwoFactor" component={TwoFactor} />
-            <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
-            <Stack.Screen name="WelcomeBack" component={WelcomeBack} />
-          </>
-        ) : user?.needsVerification ? (
-          <Stack.Screen name="Verify" component={Verify} options={{ headerShown: false }} />
-        ) : (
-          <>
-            <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
-            <Stack.Screen name="Buy" component={Buy} />
-            <Stack.Screen name="Services" component={Services} />
-            <Stack.Screen name="ComingSoon" component={ComingSoon} />
-            <Stack.Screen name="PinSetup" component={PinSetup} />
-            <Stack.Screen name="Wallet" component={Wallet} />
-            <Stack.Screen
-              name="FundingResult"
-              component={FundingResult}
-              options={{ headerBackVisible: false, gestureEnabled: false }}
-            />
-            <Stack.Screen name="Notifications" component={Notifications} />
-            <Stack.Screen
-              name="WebPage"
-              component={WebPage}
-              options={({ route }) => ({ headerTitle: route.params?.title || '' })}
-            />
-            <Stack.Screen name="NewTicket" component={NewTicket} />
-            <Stack.Screen name="Ticket" component={Ticket} />
-            <Stack.Screen name="Profile" component={Profile} />
-            <Stack.Screen name="Security" component={Security} />
-            <Stack.Screen name="Kyc" component={Kyc} />
-            <Stack.Screen name="Beneficiaries" component={Beneficiaries} />
-            <Stack.Screen name="Scheduled" component={Scheduled} />
-            <Stack.Screen name="Referrals" component={Referrals} />
-            <Stack.Screen name="Marketer" component={Marketer} />
-            <Stack.Screen name="GiftShop" component={GiftShop} options={{ title: 'Gift shop' }} />
-            <Stack.Screen name="Withdraw" component={Withdraw} />
-            <Stack.Screen name="Transaction" component={Transaction} />
-            <Stack.Screen name="Pending" component={Pending} />
-          </>
-        )}
-      </Stack.Navigator>
-    </NavigationContainer>
+    <View style={{ flex: 1 }}>
+      <NavigationContainer ref={navigationRef} theme={theme}>
+        <Stack.Navigator screenOptions={header}>
+          {status !== 'signedIn' ? (
+            <>
+              <Stack.Screen name="Welcome" component={Welcome} options={{ headerShown: false }} />
+              <Stack.Screen name="Login" component={Login} />
+              <Stack.Screen name="Signup" component={Signup} />
+              <Stack.Screen name="TwoFactor" component={TwoFactor} />
+              <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
+              <Stack.Screen name="WelcomeBack" component={WelcomeBack} />
+            </>
+          ) : user?.needsVerification ? (
+            <Stack.Screen name="Verify" component={Verify} options={{ headerShown: false }} />
+          ) : (
+            <>
+              <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+              <Stack.Screen name="Buy" component={Buy} />
+              <Stack.Screen name="Services" component={Services} />
+              <Stack.Screen name="ComingSoon" component={ComingSoon} />
+              <Stack.Screen name="PinSetup" component={PinSetup} />
+              <Stack.Screen name="Wallet" component={Wallet} />
+              <Stack.Screen
+                name="FundingResult"
+                component={FundingResult}
+                options={{ headerBackVisible: false, gestureEnabled: false }}
+              />
+              <Stack.Screen name="Notifications" component={Notifications} />
+              <Stack.Screen
+                name="WebPage"
+                component={WebPage}
+                options={({ route }) => ({ headerTitle: route.params?.title || '' })}
+              />
+              <Stack.Screen name="NewTicket" component={NewTicket} />
+              <Stack.Screen name="Ticket" component={Ticket} />
+              <Stack.Screen name="Profile" component={Profile} />
+              <Stack.Screen name="Security" component={Security} />
+              <Stack.Screen name="Kyc" component={Kyc} />
+              <Stack.Screen name="Beneficiaries" component={Beneficiaries} />
+              <Stack.Screen name="Scheduled" component={Scheduled} />
+              <Stack.Screen name="Referrals" component={Referrals} />
+              <Stack.Screen name="Marketer" component={Marketer} />
+              <Stack.Screen name="GiftShop" component={GiftShop} options={{ title: 'Gift shop' }} />
+              <Stack.Screen name="Withdraw" component={Withdraw} />
+              <Stack.Screen name="Transaction" component={Transaction} />
+              <Stack.Screen name="Pending" component={Pending} />
+            </>
+          )}
+        </Stack.Navigator>
+      </NavigationContainer>
+      {/* Over the app, not instead of it: unlocking returns to the same screen. */}
+      {status === 'signedIn' && locked && <Unlock />}
+    </View>
   );
 }

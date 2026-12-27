@@ -16,6 +16,10 @@ window.__PREVIEW__ = {
 installMockFetch(state);
 
 async function start() {
+  if (state.appLock)
+    await Keychain.setGenericPassword('unlock', 'preview', {
+      service: 'com.thenineenergy.app.unlock',
+    });
   if (q.get('signedOut'))
     await Keychain.resetGenericPassword({ service: 'com.thenineenergy.app.tokens' });
   const { default: App } = await import('../App');
