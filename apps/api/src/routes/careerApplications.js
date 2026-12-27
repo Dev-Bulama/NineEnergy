@@ -42,7 +42,7 @@ const base = (db) =>
       'f.size as cv_size',
     );
 
-/** Applying for a job on the site, and Admin › Content › Careers › Applications. */
+/** Applying for a job on the site, and Admin › Career & Jobs › Applications. */
 export function careerApplicationsRouter({ db, limits }) {
   const r = express.Router();
 
@@ -86,7 +86,7 @@ export function careerApplicationsRouter({ db, limits }) {
       type: 'staff.application_new',
       title: `New application: ${job.title}`,
       body: `${data.fullName} applied.`,
-      link: '/admin/applications',
+      link: '/admin/careers?tab=applications',
     });
     sendEmail(data.email, 'job_application', { name: data.fullName, title: job.title }).catch(
       (err) => logger.warn({ err: err.message }, 'application receipt failed'),

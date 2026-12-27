@@ -58,7 +58,7 @@ export const QUEUES = [
   {
     key: 'applications',
     permission: 'careers.applications',
-    nav: '/admin/applications',
+    nav: '/admin/careers',
     count: (db) => db('job_applications').where({ status: 'new' }),
   },
 ];

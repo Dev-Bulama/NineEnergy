@@ -128,7 +128,7 @@ test('admin pages not covered elsewhere pass the accessibility checks', async ({
     '/admin/content/site',
     '/admin/content/pages',
     '/admin/content/faqs',
-    '/admin/content/careers',
+    '/admin/careers',
     '/admin/content/reviews',
     '/admin/support/activity',
     '/admin/messages',

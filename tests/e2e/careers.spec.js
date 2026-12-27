@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { createStaff, db } from './helpers/db.js';
 import { adminSignIn, qualityGates } from './helpers/admin.js';
 
-/** Careers: an admin posts a role in Admin › Content › Careers; visitors find it and apply. */
+/** Careers: an admin posts a role in Admin › Career & Jobs; visitors find it and apply. */
 test.describe.configure({ mode: 'serial' });
 
 // Each viewport project cleans up only its own openings: they run side by side.
@@ -17,15 +17,16 @@ test('admin posts a role; visitors see it, read it and apply by email', async ({
   test.setTimeout(90_000);
   const title = `E2E Field Engineer ${info.project.name}`;
   const staff = await createStaff(['content_manager']);
-  await adminSignIn(page, staff, '/admin/content/careers');
-  await expect(page.getByRole('heading', { name: 'Content' })).toBeVisible();
+  await adminSignIn(page, staff, '/admin/careers');
+  await expect(page.getByRole('heading', { name: 'Career & Jobs' })).toBeVisible();
   await qualityGates(page);
 
-  await page.getByRole('button', { name: 'Add an opening' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Add an opening' });
+  await page.getByRole('button', { name: 'Create job listing' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Create job listing' });
   await dialog.getByLabel('Job title').fill(title);
   await dialog.getByLabel('Department').fill('Operations');
   await dialog.getByLabel('Type').selectOption('contract');
+  await dialog.getByLabel('Experience level').selectOption('senior');
   await dialog.getByLabel('Location').fill('Kano (on site)');
   await dialog.getByLabel('Summary').fill('Install and maintain prepaid meters across the North.');
   await dialog
@@ -49,6 +50,13 @@ test('admin posts a role; visitors see it, read it and apply by email', async ({
     .getByRole('listitem')
     .filter({ hasText: title });
   await expect(row.getByText('Live')).toBeVisible();
+  await expect(row.getByText('Senior', { exact: true })).toBeVisible();
+  // The list can be searched.
+  await page.getByRole('searchbox', { name: 'Search listings' }).fill('Field Engineer');
+  await expect(row).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search listings' }).fill('no such job zzz');
+  await expect(row).toBeHidden();
+  await page.getByRole('searchbox', { name: 'Search listings' }).fill('');
 
   // Public list, reached from the footer.
   await page.goto('/');
@@ -89,9 +97,9 @@ test('people apply on the site with a CV; the hiring team reads it', async ({ pa
   test.setTimeout(90_000);
   const title = `E2E Customer Advocate ${info.project.name}`;
   const editor = await createStaff(['content_manager']);
-  await adminSignIn(page, editor, '/admin/content/careers');
-  await page.getByRole('button', { name: 'Add an opening' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Add an opening' });
+  await adminSignIn(page, editor, '/admin/content/careers'); // old link still works
+  await page.getByRole('button', { name: 'Create job listing' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Create job listing' });
   await dialog.getByLabel('Job title').fill(title);
   await dialog.getByLabel('Department').fill('Support');
   await dialog.getByLabel('Summary').fill('Help customers by chat and phone.');
@@ -127,8 +135,14 @@ test('people apply on the site with a CV; the hiring team reads it', async ({ pa
 
   // The hiring team (Admin role) opens it, downloads the CV and shortlists.
   const hr = await createStaff(['admin']);
-  await adminSignIn(page, hr, '/admin/applications');
-  await expect(page.getByRole('heading', { name: 'Job applications' })).toBeVisible();
+  await adminSignIn(page, hr, '/admin/careers');
+  await expect(page.getByRole('heading', { name: 'Career & Jobs' })).toBeVisible();
+  // From the listing straight to its applications.
+  await page.getByRole('button', { name: `Applications for “${title}”` }).click();
+  await expect(page.getByRole('tab', { name: 'Applications' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await page.getByRole('textbox', { name: 'Search', exact: true }).fill('Chidi');
   await page
     .getByRole('button', { name: /Chidi Okafor/ })

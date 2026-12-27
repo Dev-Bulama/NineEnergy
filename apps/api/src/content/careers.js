@@ -2,9 +2,10 @@ import { z } from 'zod';
 
 /**
  * Careers: job openings shown on /careers. Applicants apply on the site (form with a CV,
- * read in Admin › Content › Careers › Applications), by email, or on an external form.
+ * read in Admin › Career & Jobs › Applications), by email, or on an external form.
  */
 export const EMPLOYMENT_TYPES = ['full_time', 'part_time', 'contract', 'internship'];
+export const LEVELS = ['entry', 'mid', 'senior', 'lead'];
 
 const text = (max) => z.string().trim().min(1, 'Required').max(max);
 const optional = (schema) =>
@@ -16,6 +17,7 @@ export const openingSchema = z
     department: text(80),
     location: text(120),
     employmentType: z.enum(EMPLOYMENT_TYPES),
+    level: optional(z.enum(LEVELS)).default(null),
     summary: text(300),
     // Plain text: blank lines separate paragraphs; lines starting "- " become a bulleted list.
     description: text(8000),
@@ -62,6 +64,7 @@ export const publicOpening = (r) => ({
   department: r.department,
   location: r.location,
   employmentType: r.employment_type,
+  level: r.level || null,
   summary: r.summary,
   description: r.description,
   applyEmail: r.apply_email,

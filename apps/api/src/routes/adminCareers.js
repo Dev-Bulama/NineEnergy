@@ -6,7 +6,7 @@ import { HttpError } from '../lib/errors.js';
 import { invalidateContentCache } from '../services/content.js';
 import { openingSchema, adminOpening, uniqueSlug } from '../content/careers.js';
 
-/** Admin › Content › Careers: job openings on /careers. Same permission as the rest of Content. */
+/** Admin › Career & Jobs › Job listings: openings on /careers (content.manage). */
 export function adminCareersRouter({ db }) {
   const r = express.Router();
   const can = [requireStaff({ db }), requirePermission('content.manage')];
@@ -21,6 +21,7 @@ export function adminCareersRouter({ db }) {
     department: o.department,
     location: o.location,
     employment_type: o.employmentType,
+    level: o.level,
     summary: o.summary,
     description: o.description,
     apply_email: o.applyEmail,

@@ -35,11 +35,14 @@ export const APPLICATION_STATUSES = [
   ['rejected', 'Not selected'],
   ['hired', 'Hired'],
 ];
+/** Inside Career & Jobs: no page heading of its own. */
+const Embedded = ({ children }) => <div className="space-y-5">{children}</div>;
+
 const label = (s) => APPLICATION_STATUSES.find(([k]) => k === s)?.[1] || s;
 
 /** Admin › Job applications: people applying for openings on /careers, with their CVs. */
-export default function Applications() {
-  useDocumentMeta('Job applications | Admin');
+export default function Applications({ embedded = false }) {
+  useDocumentMeta(embedded ? 'Career & Jobs | Admin' : 'Job applications | Admin');
   const can = useCan();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
@@ -106,8 +109,9 @@ export default function Applications() {
       render: (a) => <Badge tone={STATUS_TONE[a.status] || 'neutral'}>{label(a.status)}</Badge>,
     },
   ];
+  const Wrap = embedded ? Embedded : AdminPage;
   return (
-    <AdminPage
+    <Wrap
       title="Job applications"
       description="People who applied on the careers page. CVs open here and are never emailed."
     >
@@ -152,8 +156,7 @@ export default function Applications() {
           loading={list.isPending}
           empty={{
             title: 'No applications yet',
-            description:
-              'Turn on “Application form on the site” for an opening in Content › Careers.',
+            description: 'Turn on “Application form on the site” for a listing in Career & Jobs.',
           }}
         />
         {list.data && (
@@ -161,7 +164,7 @@ export default function Applications() {
         )}
       </Card>
       <ApplicationDrawer id={open} onClose={() => setOpen(null)} />
-    </AdminPage>
+    </Wrap>
   );
 }
 
