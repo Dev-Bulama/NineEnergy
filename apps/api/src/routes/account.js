@@ -26,7 +26,13 @@ import { deviceId, isMobile } from '../auth/transport.js';
 import { sendEmail, sendSms } from '../messaging/index.js';
 import { getSetting } from '../services/settings.js';
 import { notifyLater } from '../notifications/index.js';
-import { addPasskey, listPasskeys, registrationOptions, removePasskey } from '../auth/passkeys.js';
+import {
+  addPasskey,
+  listPasskeys,
+  pageOrigin,
+  registrationOptions,
+  removePasskey,
+} from '../auth/passkeys.js';
 
 const deliver = (p, what) =>
   p.catch((err) => logger.warn({ what, err: err.message }, 'message delivery failed'));
@@ -390,7 +396,7 @@ export function accountRouter({ db, limits }) {
     const { password } = z.object({ password: z.string().max(200).default('') }).parse(req.body);
     const user = await fresh(req.user.id);
     if (user.password_hash) await checkPassword(user, password);
-    res.set('Cache-Control', 'no-store').json(await registrationOptions(db, user));
+    res.set('Cache-Control', 'no-store').json(await registrationOptions(db, user, pageOrigin(req)));
   });
 
   r.post('/account/passkeys', sensitive, async (req, res) => {
@@ -401,7 +407,12 @@ export function accountRouter({ db, limits }) {
       })
       .parse(req.body);
     const name = input.name || deviceName(req.get('user-agent') || '', 'web');
-    const passkey = await addPasskey(db, req.user, { response: input.response, name });
+    const passkey = await addPasskey(
+      db,
+      req.user,
+      { response: input.response, name },
+      pageOrigin(req),
+    );
     await audit(db, req, {
       action: 'account.passkey_add',
       entityType: 'user',

@@ -137,3 +137,54 @@ it('a passkey covers the bare domain and www, and nothing else', () => {
     );
   }
 });
+
+describe('the domain in the address bar', () => {
+  const other = 'https://test-domain.example.ng';
+  const onOther = { headers: { Host: 'test-domain.example.ng', Origin: other } };
+
+  it('works on whatever domain the site is opened on, not just APP_URL', async () => {
+    const u = await customer();
+    const opts = await u.c.post(`${A}/account/passkeys/options`, { password: u.password }, onOther);
+    expect(opts.status).toBe(200);
+    expect(opts.body.rp.id).toBe('test-domain.example.ng');
+    const device = softAuthenticator({ rpID: 'test-domain.example.ng', origin: other });
+    const add = await u.c.post(
+      `${A}/account/passkeys`,
+      { response: device.create(opts.body) },
+      onOther,
+    );
+    expect(add.status).toBe(201);
+
+    const c = browser(app);
+    await c.get(`${A}/auth/csrf`, onOther);
+    const login = await c.post(`${A}/auth/passkey/options`, {}, onOther);
+    expect(login.body.rpId).toBe('test-domain.example.ng');
+    const res = await c.post(
+      `${A}/auth/passkey/login`,
+      { response: device.get(login.body) },
+      onOther,
+    );
+    expect(res.status).toBe(200);
+
+    // The same passkey presented to the APP_URL domain is refused.
+    const c2 = browser(app);
+    await c2.get(`${A}/auth/csrf`);
+    const opts2 = await c2.post(`${A}/auth/passkey/options`);
+    const res2 = await c2.post(`${A}/auth/passkey/login`, { response: device.get(opts2.body) });
+    expect(res2.status).toBe(400);
+  });
+
+  it('a page on another host does not get its own domain', async () => {
+    const c = browser(app);
+    await c.get(`${A}/auth/csrf`);
+    const opts = await c.post(
+      `${A}/auth/passkey/options`,
+      {},
+      {
+        headers: { Origin: 'https://phish.example' },
+      },
+    );
+    if (opts.status === 200) expect(opts.body.rpId).toBe(rpID);
+    else expect(opts.status).toBe(403);
+  });
+});

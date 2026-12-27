@@ -17,9 +17,38 @@ const MAX_PASSKEYS = 10;
 const CHALLENGE_TTL_MS = 5 * 60_000;
 const b64url = (buf) => Buffer.from(buf).toString('base64url');
 
-/** Relying party: the site's domain. IP addresses can't hold passkeys, so local runs use localhost. */
-export function relyingParty(appUrl = env.APP_URL, corsOrigins = env.corsOrigins) {
-  const app = new URL(appUrl);
+/**
+ * The web address the request came from, when it is this site: its Origin is the very host the
+ * request was sent to (so the page was served by us), or one of the configured origins. This
+ * lets passkeys work on whichever domain the site is opened on (the test domain now,
+ * thenineenergy.com later) without depending on APP_URL. A page on another host gets nothing.
+ */
+export function pageOrigin(req, corsOrigins = env.corsOrigins) {
+  const raw = req.get?.('origin');
+  if (!raw) return undefined;
+  try {
+    const o = new URL(raw);
+    if (o.origin !== raw.replace(/\/$/, '')) return undefined;
+    if (o.hostname === req.hostname) return o.origin;
+    const listed = [env.APP_URL, ...corsOrigins].some((c) => {
+      try {
+        return new URL(c.trim()).origin === o.origin;
+      } catch {
+        return false;
+      }
+    });
+    return listed ? o.origin : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Relying party: the site's domain. IP addresses can't hold passkeys, so local runs use localhost.
+ * `page` (from pageOrigin) wins over APP_URL: the passkey must belong to the address in the bar.
+ */
+export function relyingParty(appUrl = env.APP_URL, corsOrigins = env.corsOrigins, page) {
+  const app = new URL(page || appUrl);
   const isIp = /^[\d.]+$|^\[/.test(app.hostname);
   // The bare domain, so a passkey works on both www.example.com and example.com.
   const rpID = isIp ? 'localhost' : app.hostname.replace(/^www\./, '');
@@ -70,7 +99,7 @@ const failed = () =>
 
 // ── Adding a passkey (signed in) ────────────────────────────────────────────
 
-export async function registrationOptions(db, user) {
+export async function registrationOptions(db, user, page) {
   const existing = await db('passkeys')
     .where({ user_id: user.id })
     .select('credential_id', 'transports');
@@ -80,7 +109,7 @@ export async function registrationOptions(db, user) {
       'PASSKEY_LIMIT',
       `You can have up to ${MAX_PASSKEYS} passkeys. Remove one first.`,
     );
-  const { rpID, rpName } = relyingParty();
+  const { rpID, rpName } = relyingParty(undefined, undefined, page);
   const options = await generateRegistrationOptions({
     rpName,
     rpID,
@@ -98,8 +127,8 @@ export async function registrationOptions(db, user) {
   return options;
 }
 
-export async function addPasskey(db, user, { response, name }) {
-  const { rpID, origins } = relyingParty();
+export async function addPasskey(db, user, { response, name }, page) {
+  const { rpID, origins } = relyingParty(undefined, undefined, page);
   let result;
   try {
     result = await verifyRegistrationResponse({
@@ -158,8 +187,8 @@ export async function removePasskey(db, user, publicId) {
 
 // ── Signing in with a passkey ───────────────────────────────────────────────
 
-export async function loginOptions(db) {
-  const { rpID } = relyingParty();
+export async function loginOptions(db, page) {
+  const { rpID } = relyingParty(undefined, undefined, page);
   // No allow-list: the browser offers whichever of this site's passkeys the device holds.
   const options = await generateAuthenticationOptions({ rpID, userVerification: 'required' });
   await saveChallenge(db, options.challenge, 'login');
@@ -167,7 +196,7 @@ export async function loginOptions(db) {
 }
 
 /** The user the passkey belongs to, once its signature checks out. */
-export async function verifyLogin(db, response) {
+export async function verifyLogin(db, response, page) {
   const id = typeof response?.id === 'string' ? response.id.slice(0, 700) : '';
   const passkey = id && (await db('passkeys').where({ credential_id: id }).first());
   if (!passkey) {
@@ -180,7 +209,7 @@ export async function verifyLogin(db, response) {
       'This passkey isn’t linked to an account here. Sign in with your password, then add it in Security.',
     );
   }
-  const { rpID, origins } = relyingParty();
+  const { rpID, origins } = relyingParty(undefined, undefined, page);
   let result;
   try {
     result = await verifyAuthenticationResponse({
