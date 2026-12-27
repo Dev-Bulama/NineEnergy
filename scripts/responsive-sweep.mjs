@@ -407,7 +407,7 @@ const adminRoutes = () => [
   '/admin/content/site',
   '/admin/content/pages',
   '/admin/content/faqs',
-  '/admin/content/careers',
+  '/admin/careers',
   '/admin/content/new',
   '/admin/vtpass',
   '/admin/vtpass/catalogue',

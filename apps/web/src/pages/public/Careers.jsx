@@ -13,7 +13,7 @@ const VALUES = [
   ['Keep it simple', 'Clear products, clear writing, clear decisions.'],
 ];
 
-/** /careers: why join, then the open roles (managed in Admin › Content › Careers). */
+/** /careers: why join, then the open roles (managed in Admin › Career & Jobs). */
 export default function Careers() {
   useDocumentMeta(
     'Careers | The Nine Energy',

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -17,7 +17,13 @@ import {
 } from '../../../components/ui/index.js';
 import { ActionModal, TextArea } from '../../../components/admin/kit.jsx';
 import { api } from '../../../lib/api.js';
-import { EMPLOYMENT_TYPES, employmentLabel, formatDay } from '../../../lib/careers.js';
+import {
+  EMPLOYMENT_TYPES,
+  LEVELS,
+  employmentLabel,
+  formatDay,
+  levelLabel,
+} from '../../../lib/careers.js';
 import { useSubmit } from '../../../lib/useSubmit.js';
 import { useDocumentMeta } from '../../../lib/useDocumentTitle.js';
 
@@ -26,6 +32,7 @@ const EMPTY = {
   department: '',
   location: 'Abuja, Nigeria',
   employmentType: 'full_time',
+  level: '',
   summary: '',
   description: '',
   applyEmail: '',
@@ -35,6 +42,10 @@ const EMPTY = {
   isPublished: false,
 };
 const TYPES = EMPLOYMENT_TYPES.map(([value, label]) => ({ value, label }));
+const LEVEL_OPTIONS = [
+  { value: '', label: 'Not set' },
+  ...LEVELS.map(([value, label]) => ({ value, label })),
+];
 
 function OpeningForm({ opening, departments, onClose, onSaved }) {
   const [f, setF] = useState(EMPTY);
@@ -48,6 +59,7 @@ function OpeningForm({ opening, departments, onClose, onSaved }) {
               applyEmail: opening.applyEmail || '',
               applyUrl: opening.applyUrl || '',
               closesOn: opening.closesOn || '',
+              level: opening.level || '',
               applyOnSite: opening.applyOnSite !== false,
             },
       );
@@ -59,6 +71,7 @@ function OpeningForm({ opening, departments, onClose, onSaved }) {
       department: f.department,
       location: f.location,
       employmentType: f.employmentType,
+      level: f.level,
       summary: f.summary,
       description: f.description,
       applyEmail: f.applyEmail,
@@ -79,7 +92,7 @@ function OpeningForm({ opening, departments, onClose, onSaved }) {
     <Modal
       open={Boolean(opening)}
       onClose={() => !save.pending && onClose()}
-      title={opening === 'new' ? 'Add an opening' : 'Edit opening'}
+      title={opening === 'new' ? 'Create job listing' : 'Edit job listing'}
       size="lg"
       footer={
         <>
@@ -127,6 +140,13 @@ function OpeningForm({ opening, departments, onClose, onSaved }) {
             value={f.employmentType}
             error={err.employmentType}
             onChange={set('employmentType')}
+          />
+          <Select
+            label="Experience level"
+            options={LEVEL_OPTIONS}
+            value={f.level}
+            error={err.level}
+            onChange={set('level')}
           />
           <Input
             label="Location"
@@ -218,9 +238,10 @@ function OpeningForm({ opening, departments, onClose, onSaved }) {
   );
 }
 
-/** Admin › Content › Careers: openings on /careers, in the order shown. */
-export default function Careers() {
-  useDocumentMeta('Careers | Admin');
+/** Admin › Career & Jobs › Job listings: openings on /careers, in the order shown. */
+export default function Careers({ onApplications }) {
+  useDocumentMeta('Career & Jobs | Admin');
+  const [search, setSearch] = useState('');
   const qc = useQueryClient();
   const toast = useToast();
   const q = useQuery({ queryKey: ['admin', 'careers'], queryFn: () => api('/admin/careers') });
@@ -243,6 +264,12 @@ export default function Careers() {
     reorder.run(ids);
   };
   const departments = [...new Set(items.map((x) => x.department))];
+  const term = search.trim().toLowerCase();
+  const shown = term
+    ? items.filter((o) =>
+        [o.title, o.department, o.location].some((v) => v.toLowerCase().includes(term)),
+      )
+    : items;
   const live = items.filter((x) => x.isPublished && x.isOpen).length;
 
   return (
@@ -263,7 +290,7 @@ export default function Careers() {
           , in this order.
         </p>
         <Button leftIcon={Plus} onClick={() => setEditing('new')}>
-          Add an opening
+          Create job listing
         </Button>
       </div>
       {q.isError && <Callout tone="danger">We couldn’t load the openings.</Callout>}
@@ -279,85 +306,118 @@ export default function Careers() {
         </Card>
       ) : (
         <Card padded={false}>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
+            <h2 className="font-heading text-lg font-semibold">Job listings</h2>
+            <div className="w-full sm:w-64">
+              <Input
+                aria-label="Search listings"
+                type="search"
+                placeholder="Search listings…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
+          {shown.length === 0 && (
+            <p className="p-4 text-[15px] text-muted">No listings match “{search}”.</p>
+          )}
           <ol className="divide-y divide-line" aria-label="Openings">
-            {items.map((o, i) => (
-              <li key={o.id} className="flex flex-wrap items-start gap-3 p-4 sm:flex-nowrap">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone="info">{o.department}</Badge>
-                    <Badge tone="neutral">{employmentLabel(o.employmentType)}</Badge>
-                    {!o.isPublished ? (
-                      <Badge tone="neutral">Hidden</Badge>
-                    ) : !o.isOpen ? (
-                      <Badge tone="warning">Closed {formatDay(o.closesOn)}</Badge>
-                    ) : (
-                      <Badge tone="success">Live</Badge>
+            {shown.map((o) => {
+              const i = items.indexOf(o);
+              return (
+                <li key={o.id} className="flex flex-wrap items-start gap-3 p-4 sm:flex-nowrap">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone="info">{o.department}</Badge>
+                      <Badge tone="neutral">{employmentLabel(o.employmentType)}</Badge>
+                      {o.level && <Badge tone="neutral">{levelLabel(o.level)}</Badge>}
+                      {!o.isPublished ? (
+                        <Badge tone="neutral">Hidden</Badge>
+                      ) : !o.isOpen ? (
+                        <Badge tone="warning">Closed {formatDay(o.closesOn)}</Badge>
+                      ) : (
+                        <Badge tone="success">Live</Badge>
+                      )}
+                    </div>
+                    <p className="mt-2 font-medium [overflow-wrap:anywhere]">{o.title}</p>
+                    <p className="mt-1 text-sm text-muted">{o.location}</p>
+                    {o.applications?.total > 0 && (
+                      <Link
+                        to={`/admin/careers?tab=applications&job=${o.id}`}
+                        className="mt-1 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
+                      >
+                        {o.applications.total}{' '}
+                        {o.applications.total === 1 ? 'application' : 'applications'}
+                        {o.applications.new ? ` · ${o.applications.new} new` : ''}
+                      </Link>
                     )}
                   </div>
-                  <p className="mt-2 font-medium [overflow-wrap:anywhere]">{o.title}</p>
-                  <p className="mt-1 text-sm text-muted">
-                    {o.location}
-                    {o.closesOn && o.isOpen ? ` · closes ${formatDay(o.closesOn)}` : ''}
-                  </p>
-                  {o.applications?.total > 0 && (
-                    <Link
-                      to={`/admin/applications?job=${o.id}`}
-                      className="mt-1 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  <div className="flex w-full flex-wrap items-center justify-end gap-1 sm:w-auto sm:shrink-0">
+                    {o.closesOn && (
+                      <p className="mr-2 text-right text-sm">
+                        <span className="block">{formatDay(o.closesOn)}</span>
+                        <span className="block text-xs text-muted">Deadline</span>
+                      </p>
+                    )}
+                    {onApplications && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        leftIcon={Users}
+                        aria-label={`Applications for “${o.title}”`}
+                        onClick={() => onApplications(o.id)}
+                      >
+                        Applications
+                      </Button>
+                    )}
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`Move “${o.title}” up`}
+                      disabled={i === 0 || Boolean(term) || reorder.pending}
+                      onClick={() => move(i, -1)}
                     >
-                      {o.applications.total}{' '}
-                      {o.applications.total === 1 ? 'application' : 'applications'}
-                      {o.applications.new ? ` · ${o.applications.new} new` : ''}
-                    </Link>
-                  )}
-                </div>
-                <div className="flex shrink-0 gap-1">
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label={`Move “${o.title}” up`}
-                    disabled={i === 0 || reorder.pending}
-                    onClick={() => move(i, -1)}
-                  >
-                    <ArrowUp className="h-4 w-4" aria-hidden />
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label={`Move “${o.title}” down`}
-                    disabled={i === items.length - 1 || reorder.pending}
-                    onClick={() => move(i, 1)}
-                  >
-                    <ArrowDown className="h-4 w-4" aria-hidden />
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label={`Edit “${o.title}”`}
-                    onClick={() => setEditing(o)}
-                  >
-                    <Pencil className="h-4 w-4" aria-hidden />
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label={`Delete “${o.title}”`}
-                    onClick={() =>
-                      setAction({
-                        title: 'Delete this opening?',
-                        body: o.applications?.total
-                          ? `${o.title} has applications, so it can’t be deleted. Turn off “Show on the careers page” instead.`
-                          : `${o.title}. Its page stops working straight away.`,
-                        cta: 'Delete',
-                        tone: 'danger',
-                        run: () => api(`/admin/careers/${o.id}`, { method: 'DELETE' }),
-                      })
-                    }
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden />
-                  </Button>
-                </div>
-              </li>
-            ))}
+                      <ArrowUp className="h-4 w-4" aria-hidden />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`Move “${o.title}” down`}
+                      disabled={i === items.length - 1 || Boolean(term) || reorder.pending}
+                      onClick={() => move(i, 1)}
+                    >
+                      <ArrowDown className="h-4 w-4" aria-hidden />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`Edit “${o.title}”`}
+                      onClick={() => setEditing(o)}
+                    >
+                      <Pencil className="h-4 w-4" aria-hidden />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`Delete “${o.title}”`}
+                      onClick={() =>
+                        setAction({
+                          title: 'Delete this opening?',
+                          body: o.applications?.total
+                            ? `${o.title} has applications, so it can’t be deleted. Turn off “Show on the careers page” instead.`
+                            : `${o.title}. Its page stops working straight away.`,
+                          cta: 'Delete',
+                          tone: 'danger',
+                          run: () => api(`/admin/careers/${o.id}`, { method: 'DELETE' }),
+                        })
+                      }
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden />
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
           </ol>
         </Card>
       )}

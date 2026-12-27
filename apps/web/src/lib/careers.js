@@ -4,6 +4,13 @@ export const EMPLOYMENT_TYPES = [
   ['contract', 'Contract'],
   ['internship', 'Internship'],
 ];
+export const LEVELS = [
+  ['entry', 'Entry level'],
+  ['mid', 'Mid level'],
+  ['senior', 'Senior'],
+  ['lead', 'Lead'],
+];
+export const levelLabel = (l) => LEVELS.find(([k]) => k === l)?.[1] || l;
 export const employmentLabel = (t) => EMPLOYMENT_TYPES.find(([k]) => k === t)?.[1] || t;
 
 /** "2027-01-31" → "31 January 2027" (dates without a time zone shift). */

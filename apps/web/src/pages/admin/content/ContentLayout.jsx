@@ -7,7 +7,6 @@ const TABS = [
   { to: '/admin/content/site', label: 'Site text' },
   { to: '/admin/content/pages', label: 'Pages' },
   { to: '/admin/content/faqs', label: 'FAQs' },
-  { to: '/admin/content/careers', label: 'Careers' },
   { to: '/admin/content/reviews', label: 'Reviews' },
   { to: '/admin/content/partners', label: 'Partners' },
 ];

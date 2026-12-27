@@ -67,11 +67,11 @@ export const TEMPLATES = {
   }),
   job_application_staff: ({ name, title, appUrl }) => ({
     subject: `New application: ${title}`,
-    text: `${name} applied for ${title}. Read it in Admin › Content › Careers › Applications: ${appUrl}/admin/content/careers/applications`,
+    text: `${name} applied for ${title}. Read it in Admin › Career & Jobs › Applications: ${appUrl}/admin/careers?tab=applications`,
     html: layout({
       title: 'New job application',
       intro: `${name} applied for ${title}.`,
-      button: { url: `${appUrl}/admin/content/careers/applications`, label: 'Open applications' },
+      button: { url: `${appUrl}/admin/careers?tab=applications`, label: 'Open applications' },
       outro: 'CVs are kept on the site, not attached to emails.',
       appUrl,
     }),

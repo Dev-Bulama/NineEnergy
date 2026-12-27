@@ -94,10 +94,10 @@ const ADMIN_NAV = [
   { to: '/admin/gas-oil', label: 'Gas & oil', icon: Flame, any: ['orders.manage'] },
   { to: '/admin/content', label: 'Content', icon: Images, any: ['content.manage'] },
   {
-    to: '/admin/applications',
-    label: 'Job applications',
+    to: '/admin/careers',
+    label: 'Career & Jobs',
     icon: BriefcaseBusiness,
-    any: ['careers.applications'],
+    any: ['careers.applications', 'content.manage'],
   },
   { to: '/admin/support', label: 'Support', icon: Headphones, any: ['support.manage'] },
   {

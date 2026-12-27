@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import PublicLayout from './layouts/PublicLayout.jsx';
 import Landing from './pages/public/Landing.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -22,8 +22,7 @@ const Review = lazy(() => import('./pages/app/Review.jsx'));
 const AdminReviews = lazy(() => import('./pages/admin/content/Reviews.jsx'));
 const CareerDetail = lazy(() => import('./pages/public/CareerDetail.jsx'));
 const Withdraw = lazy(() => import('./pages/app/Withdraw.jsx'));
-const AdminApplications = lazy(() => import('./pages/admin/content/Applications.jsx'));
-const AdminCareers = lazy(() => import('./pages/admin/content/Careers.jsx'));
+const AdminCareersJobs = lazy(() => import('./pages/admin/content/CareersJobs.jsx'));
 const AdminPartners = lazy(() => import('./pages/admin/content/Partners.jsx'));
 
 const AuthLayout = lazy(() => import('./components/auth/AuthLayout.jsx'));
@@ -221,11 +220,12 @@ export default function App() {
                 <Route path="site" element={<SiteText />} />
                 <Route path="pages" element={<CmsPages />} />
                 <Route path="faqs" element={<AdminFaqs />} />
-                <Route path="careers" element={<AdminCareers />} />
+                <Route path="careers" element={<Navigate to="/admin/careers" replace />} />
                 <Route path="reviews" element={<AdminReviews />} />
                 <Route path="partners" element={<AdminPartners />} />
               </Route>
-              <Route path="applications" element={<AdminApplications />} />
+              <Route path="careers" element={<AdminCareersJobs />} />
+              <Route path="applications" element={<ToApplications />} />
               <Route path="content/new" element={<BannerEditor />} />
               <Route path="content/:id" element={<BannerEditor />} />
               <Route path="marketers" element={<AdminMarketers />} />
@@ -255,4 +255,11 @@ export default function App() {
       </Routes>
     </Suspense>
   );
+}
+
+/** Old links (and staff alerts) to /admin/applications open the Applications tab. */
+function ToApplications() {
+  const params = new URLSearchParams(useLocation().search);
+  params.set('tab', 'applications');
+  return <Navigate to={`/admin/careers?${params}`} replace />;
 }
