@@ -7,7 +7,6 @@ import {
   Clock,
   Copy,
   Megaphone,
-  Share2,
   ShoppingCart,
   UserCheck,
   Users,
@@ -26,6 +25,7 @@ import {
 } from '../../components/ui/index.js';
 import { Checkbox } from '../../components/auth/fields.jsx';
 import { Pagination } from '../../components/admin/kit.jsx';
+import { ShareLinks } from '../../components/app/ShareLinks.jsx';
 import { api } from '../../lib/api.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 import { formatLagos } from '../../lib/wallet.js';
@@ -168,16 +168,7 @@ function Dashboard({ m, page, onPage }) {
       toast.error('Couldn’t copy. Select the text and copy it instead.');
     }
   };
-  const share = async () => {
-    const text = `Pay for airtime, data, electricity and TV in seconds with The Nine Energy. Sign up with my code ${m.code}:`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'The Nine Energy', text, url: link });
-      } catch {
-        /* dismissed */
-      }
-    } else copy('link', `${text} ${link}`);
-  };
+  const shareText = `Pay for airtime, data, electricity and TV in seconds with The Nine Energy. Sign up with my code ${m.code}:`;
   const copyIcon = (what) =>
     copied === what ? (
       <Check className="h-5 w-5 text-success" aria-hidden />
@@ -229,9 +220,7 @@ function Dashboard({ m, page, onPage }) {
             </div>
           </div>
         </div>
-        <Button leftIcon={Share2} onClick={share}>
-          Share
-        </Button>
+        <ShareLinks text={shareText} url={link} onCopy={(t) => copy('link', t)} />
         <p aria-live="polite" className="sr-only">
           {copied ? 'Copied' : ''}
         </p>

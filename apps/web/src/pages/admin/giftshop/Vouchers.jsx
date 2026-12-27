@@ -13,7 +13,7 @@ import {
   Skeleton,
   useToast,
 } from '../../../components/ui/index.js';
-import { ActionModal, TextArea } from '../../../components/admin/kit.jsx';
+import { ActionModal, Pagination, TextArea, useDebounced } from '../../../components/admin/kit.jsx';
 import { useCan } from '../../../components/admin/AdminGate.jsx';
 import { api } from '../../../lib/api.js';
 import { useSubmit } from '../../../lib/useSubmit.js';
@@ -44,19 +44,98 @@ const EMPTY = {
   claimBy: inDays(30),
 };
 
-function audienceOf(f) {
+function audienceOf(f, excluded = new Set()) {
   if (f.type === 'all') return { type: 'all' };
   if (f.type === 'list') return { type: 'list', contacts: f.contacts };
-  return { type: 'joined', from: f.from, to: f.to };
+  return {
+    type: 'joined',
+    from: f.from,
+    to: f.to,
+    ...(excluded.size ? { exclude: [...excluded] } : {}),
+  };
+}
+
+export const dateOf = (iso) =>
+  iso
+    ? new Date(iso).toLocaleDateString('en-NG', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Africa/Lagos',
+      })
+    : '—';
+
+/** The customers who joined in the dates, each ticked: untick anyone to leave them out. */
+function PickCustomers({ preview, excluded, setExcluded }) {
+  const list = preview.customers;
+  const allOn = excluded.size === 0;
+  const toggle = (id) => {
+    const next = new Set(excluded);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setExcluded(next);
+  };
+  if (!list.length) return null;
+  return (
+    <fieldset className="rounded-input border border-line">
+      <legend className="sr-only">Customers who joined in these dates</legend>
+      <label className="flex items-center gap-3 border-b border-line px-3 py-2 text-sm font-medium">
+        <input
+          type="checkbox"
+          className="h-5 w-5 accent-primary"
+          checked={allOn}
+          onChange={() => setExcluded(allOn ? new Set(list.map((c) => c.id)) : new Set())}
+        />
+        Select all ({preview.matched.toLocaleString()} active customers)
+      </label>
+      <ul className="max-h-72 divide-y divide-line overflow-y-auto" aria-label="Customers">
+        {list.map((c) => (
+          <li key={c.id}>
+            <label className="flex cursor-pointer items-start gap-3 px-3 py-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+                checked={!excluded.has(c.id)}
+                onChange={() => toggle(c.id)}
+                aria-label={`Send to ${c.name}`}
+              />
+              <span className="min-w-0">
+                <span className="block font-medium [overflow-wrap:anywhere]">{c.name}</span>
+                <span className="block text-muted [overflow-wrap:anywhere]">
+                  {c.email}
+                  {c.phone ? ` · ${c.phone}` : ''} · joined {dateOf(c.joinedAt)}
+                </span>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {preview.matched > list.length && (
+        <p className="border-t border-line px-3 py-2 text-xs text-muted">
+          Showing the first {list.length.toLocaleString()}. The other{' '}
+          {(preview.matched - list.length).toLocaleString()} are included.
+        </p>
+      )}
+    </fieldset>
+  );
 }
 
 function NewVoucher({ open, onClose, onSaved }) {
   const [f, setF] = useState(EMPTY);
   const [preview, setPreview] = useState(null);
+  const [excluded, setExcluded] = useState(new Set());
   const set = (k) => (e) => {
     setF({ ...f, [k]: e.target.value });
-    if (['type', 'from', 'to', 'contacts'].includes(k)) setPreview(null);
+    if (['type', 'from', 'to', 'contacts'].includes(k)) {
+      setPreview(null);
+      setExcluded(new Set());
+    }
   };
+  const willGet = preview
+    ? preview.matched != null
+      ? preview.matched - excluded.size
+      : preview.recipients
+    : 0;
   const check = useSubmit(async () => {
     setPreview(
       await api('/admin/gift-vouchers/preview', {
@@ -72,12 +151,13 @@ function NewVoucher({ open, onClose, onSaved }) {
         title: f.title,
         message: f.message,
         points: Number(f.points),
-        audience: audienceOf(f),
+        audience: audienceOf(f, excluded),
         claimBy: f.claimBy,
       },
     });
     setF(EMPTY);
     setPreview(null);
+    setExcluded(new Set());
     onSaved(out);
     onClose();
   });
@@ -176,13 +256,13 @@ function NewVoucher({ open, onClose, onSaved }) {
         )}
         <div className="flex flex-wrap items-center gap-3 rounded-input border border-line p-3">
           <Button variant="secondary" size="sm" loading={check.pending} onClick={() => check.run()}>
-            Count customers
+            {f.type === 'joined' ? 'Show customers' : 'Count customers'}
           </Button>
           <p className="text-sm text-muted" aria-live="polite" data-testid="voucher-preview">
             {check.error && !preview
               ? check.error.message
               : preview
-                ? `${preview.recipients.toLocaleString()} ${preview.recipients === 1 ? 'customer' : 'customers'} would get it${
+                ? `${willGet.toLocaleString()} ${willGet === 1 ? 'customer' : 'customers'} would get it${
                     preview.unmatched?.length
                       ? `. Not found: ${preview.unmatched.slice(0, 5).join(', ')}${preview.unmatched.length > 5 ? ` and ${preview.unmatched.length - 5} more` : ''}`
                       : ''
@@ -190,7 +270,125 @@ function NewVoucher({ open, onClose, onSaved }) {
                 : 'Staff accounts are never included.'}
           </p>
         </div>
+        {preview?.customers && (
+          <PickCustomers preview={preview} excluded={excluded} setExcluded={setExcluded} />
+        )}
         {err.audience && <Callout tone="danger">{err.audience}</Callout>}
+      </div>
+    </Modal>
+  );
+}
+
+const RECIPIENT = {
+  sending: ['Sending', 'neutral'],
+  received: ['Received, not claimed', 'info'],
+  claimed: ['Claimed', 'success'],
+  used: ['Claimed and used', 'success'],
+  expired: ['Expired, not claimed', 'warning'],
+};
+const FILTERS = [
+  { value: 'all', label: 'Everyone' },
+  { value: 'waiting', label: 'Not claimed yet' },
+  { value: 'claimed', label: 'Claimed' },
+  { value: 'used', label: 'Used' },
+  { value: 'expired', label: 'Expired' },
+];
+
+/** Who a voucher went to: sent, received (told in the app), claimed and used. */
+function Recipients({ voucher, onClose }) {
+  const [status, setStatus] = useState('all');
+  const [search, setSearch] = useState('');
+  const q = useDebounced(search);
+  const [page, setPage] = useState(1);
+  const r = useQuery({
+    queryKey: ['admin', 'gift-vouchers', voucher?.id, 'recipients', status, q, page],
+    queryFn: () =>
+      api(
+        `/admin/gift-vouchers/${voucher.id}/recipients?${new URLSearchParams({ status, page: String(page), ...(q && { q }) })}`,
+      ),
+    enabled: Boolean(voucher),
+    placeholderData: (p) => p,
+  });
+  const s = r.data?.summary;
+  return (
+    <Modal
+      open={Boolean(voucher)}
+      onClose={onClose}
+      size="lg"
+      title={voucher ? `Recipients: ${voucher.title}` : 'Recipients'}
+      description="Received means the customer was told in the app. Used means they have claimed a gift with their points since claiming the voucher."
+    >
+      <div className="space-y-4">
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="voucher-summary">
+          {[
+            ['Sent', s?.sent],
+            ['Received', s?.received],
+            ['Claimed', s?.claimed],
+            ['Used', s?.used],
+            ['Expired', s?.expired],
+          ].map(([k, v]) => (
+            <div key={k} className="rounded-input border border-line p-3">
+              <dt className="text-xs text-muted">{k}</dt>
+              <dd className="font-heading text-xl font-bold">
+                {v == null ? '…' : v.toLocaleString()}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Select
+            label="Show"
+            options={FILTERS}
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+          />
+          <Input
+            label="Search"
+            type="search"
+            placeholder="Name, email or phone"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
+        {r.isError && <Callout tone="danger">{r.error.message}</Callout>}
+        {!r.data ? (
+          <Skeleton className="h-40" />
+        ) : r.data.items.length === 0 ? (
+          <p className="text-muted">No one here.</p>
+        ) : (
+          <ul
+            className="divide-y divide-line rounded-input border border-line"
+            aria-label="Recipients"
+          >
+            {r.data.items.map((c) => {
+              const [label, tone] = RECIPIENT[c.status];
+              return (
+                <li key={c.userId} className="flex flex-wrap items-start justify-between gap-2 p-3">
+                  <span className="min-w-0 text-sm">
+                    <span className="block font-medium [overflow-wrap:anywhere]">{c.name}</span>
+                    <span className="block text-muted [overflow-wrap:anywhere]">
+                      {c.email}
+                      {c.phone ? ` · ${c.phone}` : ''}
+                    </span>
+                    <span className="block text-xs text-muted">
+                      Sent {dateOf(c.sentAt)}
+                      {c.claimedAt ? ` · claimed ${dateOf(c.claimedAt)}` : ''}
+                      {c.usedAt ? ` · used ${dateOf(c.usedAt)}` : ''}
+                    </span>
+                  </span>
+                  <Badge tone={tone}>{label}</Badge>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {r.data && <Pagination page={page} pageSize={50} total={r.data.total} onPage={setPage} />}
       </div>
     </Modal>
   );
@@ -203,6 +401,7 @@ export default function Vouchers() {
   const toast = useToast();
   const [creating, setCreating] = useState(false);
   const [action, setAction] = useState(null);
+  const [viewing, setViewing] = useState(null);
   const q = useQuery({
     queryKey: ['admin', 'gift-vouchers'],
     queryFn: () => api('/admin/gift-vouchers'),
@@ -265,6 +464,16 @@ export default function Vouchers() {
                     </p>
                     {v.note && <p className="mt-1 text-sm text-muted">Note: {v.note}</p>}
                   </div>
+                  {v.status === 'approved' && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label={`Recipients of ${v.title}`}
+                      onClick={() => setViewing(v)}
+                    >
+                      Recipients
+                    </Button>
+                  )}
                   {v.status === 'pending' && (
                     <div className="flex flex-wrap gap-2">
                       {canApprove && !v.mine && (
@@ -326,6 +535,7 @@ export default function Vouchers() {
           toast.success('Sent for approval');
         }}
       />
+      <Recipients voucher={viewing} onClose={() => setViewing(null)} />
       <ActionModal
         action={action}
         onClose={() => setAction(null)}

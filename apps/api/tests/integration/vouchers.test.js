@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { createDb } from '../../src/db/knex.js';
@@ -45,7 +46,9 @@ describe('gift vouchers', () => {
     const preview = await maker.c.post(`${A}/admin/gift-vouchers/preview`, {
       audience: joined1999,
     });
-    expect(preview.body).toEqual({ recipients: 2 }); // staff are never included
+    // Staff are never included; the admin sees who would get it.
+    expect(preview.body).toMatchObject({ recipients: 2, matched: 2 });
+    expect(preview.body.customers.map((c) => c.email)).toEqual([first.email, last.email]);
 
     const bad = await maker.c.post(`${A}/admin/gift-vouchers`, {
       title: 'Thank you',
@@ -119,6 +122,59 @@ describe('gift vouchers', () => {
 
     const list = (await checker.c.get(`${A}/admin/gift-vouchers`)).body.items;
     expect(list.find((v) => v.id === id)).toMatchObject({ recipients: 3, claimed: 1 });
+
+    // Who it went to and what each did. Using points in the shop after claiming counts as used.
+    await db('gift_redemptions').insert({
+      reference: `GFT-V-${Date.now()}`,
+      user_id: first.id,
+      gift_item_id: (
+        await db('gift_items').insert({
+          public_id: crypto.randomUUID(),
+          name: 'Test gift',
+          kind: 'physical',
+          points: 100,
+        })
+      )[0],
+      item_name: 'Test gift',
+      kind: 'physical',
+      points: 100,
+      phone: '+2348030000000',
+      created_at: new Date(Date.now() + 1000),
+    });
+    const report = (await maker.c.get(`${A}/admin/gift-vouchers/${id}/recipients`)).body;
+    expect(report.summary).toEqual({ sent: 3, received: 3, claimed: 1, used: 1, expired: 0 });
+    const byEmail = Object.fromEntries(report.items.map((i) => [i.email, i.status]));
+    expect(byEmail).toEqual({
+      [first.email]: 'used',
+      [last.email]: 'received',
+      [late.email]: 'received',
+    });
+    const used = await maker.c.get(`${A}/admin/gift-vouchers/${id}/recipients?status=used`);
+    expect(used.body.items.map((i) => i.email)).toEqual([first.email]);
+    const waiting = await maker.c.get(`${A}/admin/gift-vouchers/${id}/recipients?status=waiting`);
+    expect(waiting.body.total).toBe(2);
+  });
+
+  it('the admin can untick customers in the list to leave them out', async () => {
+    const keep = await joinedOn('1998-03-01');
+    const skip = await joinedOn('1998-04-01');
+    const skipId = (await db('users').where({ id: skip.id }).first('public_id')).public_id;
+    const audience = { type: 'joined', from: '1998-01-01', to: '1998-12-31', exclude: [skipId] };
+    const preview = await maker.c.post(`${A}/admin/gift-vouchers/preview`, { audience });
+    expect(preview.body).toMatchObject({ recipients: 1, matched: 2 });
+    const made = await maker.c.post(`${A}/admin/gift-vouchers`, {
+      title: 'Picked customers',
+      points: 50,
+      audience,
+      claimBy: inDays(10),
+    });
+    expect(made.body).toMatchObject({
+      recipients: 1,
+      audienceLabel: 'Customers who joined 1998-01-01 to 1998-12-31, 1 left out',
+    });
+    await checker.c.post(`${A}/admin/gift-vouchers/${made.body.id}/approve`);
+    expect((await keep.c.get(`${A}/gift-shop`)).body.vouchers).toHaveLength(1);
+    expect((await skip.c.get(`${A}/gift-shop`)).body.vouchers).toEqual([]);
   });
 
   it('past the claim-by date the voucher disappears and can no longer be claimed', async () => {

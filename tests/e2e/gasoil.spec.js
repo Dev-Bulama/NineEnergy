@@ -16,6 +16,9 @@ test('visitors and customers ask to hear about gas & oil, and Operations sees th
   const visitor = await (await newContext(browser)).newPage();
   await visitor.goto('/');
   const services = visitor.getByRole('region', { name: 'Services' });
+  // Only live services show at first; gas & oil wait behind "More".
+  await expect(services.getByRole('link', { name: /Gas Payment/ })).toHaveCount(0);
+  await services.getByRole('button', { name: 'More' }).click();
   await expect(
     services.getByRole('link', { name: /Gas Payment/ }).getByText('Coming soon'),
   ).toBeVisible();
@@ -46,6 +49,8 @@ test('visitors and customers ask to hear about gas & oil, and Operations sees th
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(customer.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   const soon = page.getByRole('list', { name: 'Coming soon' });
+  await expect(soon).toBeHidden();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   await expect(soon.getByRole('link')).toHaveCount(3); // gas, oil and NECO PINs
   await qualityGates(page);
   await soon.getByRole('link', { name: /Fuel & oil/ }).click();

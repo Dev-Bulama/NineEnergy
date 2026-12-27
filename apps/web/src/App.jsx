@@ -16,6 +16,7 @@ const CmsPage = lazy(() => import('./pages/public/CmsPage.jsx'));
 const Faqs = lazy(() => import('./pages/public/Faqs.jsx'));
 const Contact = lazy(() => import('./pages/public/Contact.jsx'));
 const Careers = lazy(() => import('./pages/public/Careers.jsx'));
+const PublicGiftShop = lazy(() => import('./pages/public/GiftShop.jsx'));
 const PublicMarketers = lazy(() => import('./pages/public/Marketers.jsx'));
 const Reviews = lazy(() => import('./pages/public/Reviews.jsx'));
 const Review = lazy(() => import('./pages/app/Review.jsx'));
@@ -130,6 +131,7 @@ export default function App() {
           <Route path="faqs" element={<Faqs />} />
           <Route path="contact" element={<Contact />} />
           <Route path="careers" element={<Careers />} />
+          <Route path="gift-shop" element={<PublicGiftShop />} />
           <Route path="marketers" element={<PublicMarketers />} />
           <Route path="reviews" element={<Reviews />} />
           <Route path="careers/:slug" element={<CareerDetail />} />

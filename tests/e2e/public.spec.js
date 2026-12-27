@@ -20,6 +20,9 @@ test.describe('landing page', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('The Nine Energy');
     const services = page.getByRole('region', { name: 'Services' });
+    // Live services show; the two coming soon (gas, oil) open from "More".
+    await expect(services.getByRole('link')).toHaveCount(4);
+    await services.getByRole('button', { name: 'More' }).click();
     await expect(services.getByRole('link')).toHaveCount(6);
     await expect(page.getByText('Trusted by Millions')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Simple. Fast. Reliable.' })).toBeVisible();
@@ -49,7 +52,10 @@ test.describe('navigation', () => {
     await page.keyboard.press('Escape');
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await trigger.click();
-    await page.locator('#services-menu').getByRole('link', { name: 'Cooking Gas (LPG)' }).click();
+    const menu = page.locator('#services-menu');
+    await expect(menu.getByRole('link', { name: 'Cooking Gas (LPG)' })).toHaveCount(0);
+    await menu.getByRole('button', { name: 'More (coming soon)' }).click();
+    await menu.getByRole('link', { name: 'Cooking Gas (LPG)' }).click();
     await expect(page).toHaveURL(/\/services\/gas$/);
   });
 

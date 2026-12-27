@@ -172,6 +172,7 @@ test.describe('purchases', () => {
       });
 
     await page.goto('/app/services');
+    await page.getByRole('button', { name: 'More', exact: true }).click();
     await page
       .getByRole('list', { name: 'Coming soon' })
       .getByRole('link', { name: /NECO PIN/ })

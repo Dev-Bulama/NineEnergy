@@ -1,4 +1,4 @@
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { createDb } from '../../src/db/knex.js';
 import { todayInLagos } from '../../src/content/careers.js';
@@ -10,6 +10,11 @@ const app = createApp({ db, webDistDir: '/nonexistent' });
 const { staff, lastAudit } = fixtures(db, app);
 const visitor = browser(app);
 
+// Start from no openings (a fresh database has the three starter drafts).
+beforeAll(async () => {
+  await db('job_applications').del();
+  await db('job_openings').del();
+});
 afterAll(async () => {
   await db('job_applications').del();
   await db('job_openings').del();

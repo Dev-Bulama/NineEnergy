@@ -19,12 +19,19 @@ import { todayInLagos } from '../content/careers.js';
 
 const MAX_LIST = 5000;
 const PARALLEL = 10;
+const PREVIEW_LIST = 1000;
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-31');
 
 const audienceSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('all') }).strict(),
   z
-    .object({ type: z.literal('joined'), from: ymd, to: ymd })
+    .object({
+      type: z.literal('joined'),
+      from: ymd,
+      to: ymd,
+      // Customers the admin unticked in the list: everyone else who joined then gets it.
+      exclude: z.array(z.uuid()).max(MAX_LIST).optional(),
+    })
     .strict()
     .refine((a) => a.from <= a.to, { path: ['to'], message: 'Must be on or after the start date' }),
   z
@@ -81,12 +88,14 @@ function splitContacts(text) {
 /** Active customers (no staff role) the audience covers, as a query on `users as u`. */
 function audienceQuery(db, audience) {
   const q = segmentQuery(db, {});
-  if (audience.type === 'joined')
+  if (audience.type === 'joined') {
     q.where('u.created_at', '>=', lagosStart(audience.from)).where(
       'u.created_at',
       '<',
       lagosStart(addDays(audience.to, 1)),
     );
+    if (audience.exclude?.length) q.whereNotIn('u.public_id', audience.exclude);
+  }
   if (audience.type === 'list') {
     const { emails, phones } = splitContacts(audience.contacts);
     q.where((w) => {
@@ -102,6 +111,31 @@ export async function previewAudience(db, audience) {
   const a = audienceSchema.parse(audience);
   const [{ n }] = await audienceQuery(db, a).count({ n: '*' });
   const out = { recipients: Number(n) };
+  if (a.type === 'joined') {
+    // The customers themselves, so the admin can see who and untick anyone to leave out.
+    const shown = await audienceQuery(db, { ...a, exclude: [] })
+      .orderBy('u.created_at')
+      .limit(PREVIEW_LIST)
+      .select(
+        'u.public_id',
+        'u.first_name',
+        'u.last_name',
+        'u.email',
+        'u.phone',
+        'u.created_at',
+        'u.last_login_at',
+      );
+    const [{ all }] = await audienceQuery(db, { ...a, exclude: [] }).count({ all: '*' });
+    out.matched = Number(all);
+    out.customers = shown.map((u) => ({
+      id: u.public_id,
+      name: `${u.first_name} ${u.last_name}`,
+      email: u.email,
+      phone: u.phone,
+      joinedAt: u.created_at,
+      lastSignIn: u.last_login_at,
+    }));
+  }
   if (a.type === 'list') {
     const { emails, phones, invalid } = splitContacts(a.contacts);
     if (emails.length + phones.length > MAX_LIST)
@@ -117,7 +151,8 @@ export async function previewAudience(db, audience) {
 
 function describeAudience(a) {
   if (a.type === 'all') return 'All customers';
-  if (a.type === 'joined') return `Customers who joined ${a.from} to ${a.to}`;
+  if (a.type === 'joined')
+    return `Customers who joined ${a.from} to ${a.to}${a.exclude?.length ? `, ${a.exclude.length} left out` : ''}`;
   const { emails, phones } = splitContacts(a.contacts);
   return `A list of ${emails.length + phones.length} customers`;
 }
@@ -129,7 +164,12 @@ const serialize = (v, stats = {}) => {
     title: v.title,
     message: v.message,
     points: Number(v.points),
-    audience: audience.type === 'list' ? { type: 'list' } : audience,
+    audience:
+      audience.type === 'list'
+        ? { type: 'list' }
+        : audience.type === 'joined'
+          ? { type: 'joined', from: audience.from, to: audience.to }
+          : audience,
     audienceLabel: describeAudience(audience),
     claimBy: typeof v.claim_by === 'string' ? v.claim_by.slice(0, 10) : ymdOf(v.claim_by),
     status: v.status,
@@ -237,6 +277,12 @@ function tellRecipients(db, v) {
     const ids = (await db('gift_voucher_grants').where({ voucher_id: v.id }).select('user_id')).map(
       (r) => r.user_id,
     );
+    const sent = (userId) =>
+      notify(db, userId, n).then(() =>
+        db('gift_voucher_grants')
+          .where({ voucher_id: v.id, user_id: userId })
+          .update({ notified_at: new Date() }),
+      );
     const n = {
       category: 'wallet',
       type: 'gift.voucher',
@@ -248,7 +294,7 @@ function tellRecipients(db, v) {
       link: '/app/gift-shop',
     };
     for (let i = 0; i < ids.length; i += PARALLEL)
-      await Promise.allSettled(ids.slice(i, i + PARALLEL).map((id) => notify(db, id, n)));
+      await Promise.allSettled(ids.slice(i, i + PARALLEL).map(sent));
   })().catch((err) => logger.warn({ err: err.message }, 'voucher notifications failed'));
 }
 
@@ -312,6 +358,111 @@ export async function rejectVoucher(db, staff, publicId, body) {
 export async function voucherDetail(db, publicId) {
   const v = await findVoucher(db, publicId);
   return serialize(v, { claimed: await claimedCount(db, v.id) });
+}
+
+export const recipientFilters = z.object({
+  status: z.enum(['all', 'waiting', 'claimed', 'used', 'expired']).default('all'),
+  q: z.string().trim().max(100).optional(),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+});
+
+/**
+ * Who a voucher went to and what each did: sent (notified in the app), claimed (points added)
+ * and used (spent gift points in the shop since claiming). Unclaimed after the claim-by date
+ * is expired.
+ */
+export async function voucherRecipients(db, publicId, filters, pageSize = 50) {
+  const v = await findVoucher(db, publicId);
+  const { status, q, page } = recipientFilters.parse(filters);
+  const claimBy = typeof v.claim_by === 'string' ? v.claim_by.slice(0, 10) : ymdOf(v.claim_by);
+  const expired = claimBy < todayInLagos();
+  // First gift claimed after the voucher was claimed: when its points were (at least partly) used.
+  const usedAt = db('gift_redemptions as r')
+    .whereRaw('r.user_id = g.user_id')
+    .whereRaw('r.created_at >= g.claimed_at')
+    .whereNotIn('r.status', ['rejected'])
+    .min('r.created_at');
+  const base = db('gift_voucher_grants as g')
+    .join('users as u', 'u.id', 'g.user_id')
+    .where('g.voucher_id', v.id)
+    .modify((qb) => {
+      if (q)
+        qb.where((w) =>
+          w
+            .where('u.email', 'like', `%${q}%`)
+            .orWhere('u.first_name', 'like', `%${q}%`)
+            .orWhere('u.last_name', 'like', `%${q}%`)
+            .orWhere('u.phone', 'like', `%${q.replace(/\D/g, '') || q}%`),
+        );
+      if (status === 'waiting') qb.whereNull('g.claimed_at').whereRaw(expired ? '1=0' : '1=1');
+      if (status === 'expired') qb.whereNull('g.claimed_at').whereRaw(expired ? '1=1' : '1=0');
+      if (status === 'claimed') qb.whereNotNull('g.claimed_at');
+      if (status === 'used')
+        qb.whereNotNull('g.claimed_at').whereExists(
+          db('gift_redemptions as r')
+            .whereRaw('r.user_id = g.user_id')
+            .whereRaw('r.created_at >= g.claimed_at')
+            .whereNotIn('r.status', ['rejected'])
+            .select(db.raw('1')),
+        );
+    });
+  const [{ n }] = await base.clone().count({ n: '*' });
+  const rows = await base
+    .clone()
+    .orderBy('g.id')
+    .limit(pageSize)
+    .offset((page - 1) * pageSize)
+    .select(
+      'u.public_id',
+      'u.first_name',
+      'u.last_name',
+      'u.email',
+      'u.phone',
+      'g.created_at',
+      'g.notified_at',
+      'g.claimed_at',
+      usedAt.as('used_at'),
+    );
+  const counts = await db('gift_voucher_grants as g')
+    .where('g.voucher_id', v.id)
+    .first(
+      db.raw('COUNT(*) as total'),
+      db.raw('SUM(g.notified_at IS NOT NULL) as notified'),
+      db.raw('SUM(g.claimed_at IS NOT NULL) as claimed'),
+      db.raw(
+        `SUM(g.claimed_at IS NOT NULL AND EXISTS (SELECT 1 FROM gift_redemptions r WHERE r.user_id = g.user_id AND r.created_at >= g.claimed_at AND r.status <> 'rejected')) as used`,
+      ),
+    );
+  return {
+    voucher: serialize(v, { claimed: Number(counts.claimed || 0) }),
+    summary: {
+      sent: Number(counts.total || 0),
+      received: Number(counts.notified || 0),
+      claimed: Number(counts.claimed || 0),
+      used: Number(counts.used || 0),
+      expired: expired ? Number(counts.total || 0) - Number(counts.claimed || 0) : 0,
+    },
+    total: Number(n),
+    items: rows.map((r) => ({
+      userId: r.public_id,
+      name: `${r.first_name} ${r.last_name}`,
+      email: r.email,
+      phone: r.phone,
+      sentAt: r.created_at,
+      receivedAt: r.notified_at,
+      claimedAt: r.claimed_at,
+      usedAt: r.used_at,
+      status: r.used_at
+        ? 'used'
+        : r.claimed_at
+          ? 'claimed'
+          : expired
+            ? 'expired'
+            : r.notified_at
+              ? 'received'
+              : 'sending',
+    })),
+  };
 }
 
 // ── Customers ────────────────────────────────────────────────────────────────

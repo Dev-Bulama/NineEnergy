@@ -85,6 +85,8 @@ const LABELS = {
   giftShop: 'Gift shop (1 point per successful purchase)',
   minPurchases: 'Successful purchases needed to become a marketer',
   termsUrl: 'Terms & conditions link',
+  pickupAddress: 'Gift collection address (blank = contact address)',
+  pickupHours: 'Gift collection hours, e.g. Mon–Fri 9am–5pm',
   permitNumber: 'Approval / permit number',
   fee: 'Fee per withdrawal (₦)',
   min: 'Smallest withdrawal (₦)',

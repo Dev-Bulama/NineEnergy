@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import ShareRow from '../../components/ShareRow';
 import { useQuery } from '@tanstack/react-query';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { formatNaira } from '@nine/shared';
-import { Copy, Share2 } from '../../components/icons';
+import { Copy } from '../../components/icons';
 import { Button, Callout, Card, Loading, Screen, T } from '../../components/ui';
 import { api } from '../../api/client';
 import { API_URL } from '../../config';
@@ -61,13 +62,8 @@ export default function Referrals() {
               setTimeout(() => setCopied(false), 1500);
             }}
           />
-          <Button
-            title="Share"
-            icon={Share2}
-            style={{ flex: 1 }}
-            onPress={() => Share.share({ message: offer })}
-          />
         </View>
+        <ShareRow message={offer} url={link} />
       </Card>
       <View style={styles.stats}>
         {[

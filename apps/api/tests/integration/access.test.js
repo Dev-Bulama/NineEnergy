@@ -45,6 +45,7 @@ const PUBLIC = [
   /^\/api\/v1\/(health|bootstrap|faqs|careers|contact|catalogue|waitlist|reviews|partners)$/,
   /^\/api\/v1\/careers\/:slug$/, // published openings only
   /^\/api\/v1\/careers\/:slug\/apply$/, // job applications (rate-limited)
+  /^\/api\/v1\/gift-shop\/catalogue$/, // the gifts anyone can browse (no customer data)
   /^\/api\/v1\/(cms\/blocks\/:group|cms\/pages\/:slug|services\/pages|catalogue\/:code)$/,
   /^\/api\/v1\/content\/(placements|events)$/, // banners for visitors too
   /^\/api\/v1\/auth\/(csrf|config|signup|login|2fa\/verify|2fa\/resend|refresh|logout)$/,

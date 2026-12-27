@@ -117,7 +117,13 @@ function History({ userId, onClose }) {
   });
   const h = q.data;
   return (
-    <Drawer open={Boolean(userId)} onClose={onClose} title={h ? h.name : 'Customer'}>
+    <Drawer
+      open={Boolean(userId)}
+      onClose={onClose}
+      side="right"
+      width="w-full max-w-md"
+      title={h ? h.name : 'Customer'}
+    >
       {!h ? (
         <Skeleton className="h-64" />
       ) : (

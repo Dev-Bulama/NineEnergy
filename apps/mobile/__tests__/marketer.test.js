@@ -72,3 +72,19 @@ test('an eligible customer joins and gets a marketer code with their sign-ups', 
   expect(screen.getByText('Ada O.')).toBeTruthy();
   expect(screen.getByText('Not bought yet')).toBeTruthy();
 });
+
+test('shares the code to WhatsApp (chat picker) and other apps', async () => {
+  const { Linking } = require('react-native');
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  server(base({ 'GET /marketer/me': [200, DASH] }));
+  await open();
+  await fireEvent.press(await screen.findByTestId('share-whatsapp'));
+  expect(openURL).toHaveBeenCalledWith(
+    expect.stringMatching(/^whatsapp:\/\/send\?text=.*MK7KY5QU/),
+  );
+  await fireEvent.press(screen.getByTestId('share-telegram'));
+  expect(openURL).toHaveBeenLastCalledWith(expect.stringMatching(/^tg:\/\/msg\?text=/));
+  expect(screen.getByTestId('share-facebook')).toBeTruthy();
+  expect(screen.getByTestId('share-more')).toBeTruthy();
+  openURL.mockRestore();
+});
