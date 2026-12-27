@@ -8,9 +8,11 @@ sign-in page opens the account with the device's fingerprint, face or screen loc
 
 - Works in recent Chrome, Edge, Safari and Firefox, on phones and computers
   (Windows Hello, Touch ID, Android fingerprint, iPhone Face ID).
-- A passkey belongs to the website's domain, taken from `APP_URL`. Passkeys made
-  on the test domain (safiyadanchadi.com.ng) do not work on thenineenergy.com:
-  customers add them again after the move.
+- A passkey belongs to the domain in the address bar when it was added (the
+  bare domain, so `www.` works too). The server uses whichever domain the site
+  is opened on, so nothing needs changing for the move. Passkeys made on the
+  test domain (safiyadanchadi.com.ng) don't carry over to thenineenergy.com:
+  customers add them again there.
 - A passkey counts as both sign-in steps, so customers with two-step sign-in
   skip the code. Staff still enter their authenticator code.
 - Only the public key is stored (`passkeys` table). Adding or removing one is
