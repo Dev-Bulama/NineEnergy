@@ -10,11 +10,11 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
   Bell,
-  Droplet,
-  Flame,
+  Ellipsis,
+  Gift,
   Globe,
   GraduationCap,
-  LayoutGrid,
+  Package,
   Phone,
   Plus,
   Tv,
@@ -34,13 +34,14 @@ const QUICK = [
   { category: 'electricity-bill', label: 'Buy\nElectricity', icon: Zap },
   { category: 'data', label: 'Buy\nData', icon: Globe },
   { category: 'airtime', label: 'Buy\nAirtime', icon: Phone },
-  { category: 'gas', label: 'Buy\nGas', icon: Flame },
-];
-const MORE = [
-  { category: 'oil', label: 'Buy\nOil', icon: Droplet },
   { category: 'tv-subscription', label: 'TV\nSubscription', icon: Tv },
+];
+// Gas and oil (coming soon) live on the More page, behind the three dots.
+const MORE = [
   { category: 'education', label: 'Exam\nPINs', icon: GraduationCap },
-  { screen: 'Services', label: 'And More\nServices', icon: LayoutGrid },
+  { screen: 'GiftShop', label: 'Gift\nshop', icon: Package },
+  { screen: 'Referrals', label: 'Refer &\nearn', icon: Gift },
+  { screen: 'Services', label: 'More\nservices', icon: Ellipsis },
 ];
 
 function Tile({ item, onPress }) {

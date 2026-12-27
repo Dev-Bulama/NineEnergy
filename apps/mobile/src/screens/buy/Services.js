@@ -75,6 +75,11 @@ export default function Services({ navigation }) {
           onPress={() => navigation.navigate('Buy', { category: c.slug })}
         />
       ))}
+      {SOON_SERVICES.some(soon) && (
+        <T variant="label" accessibilityRole="header" style={{ marginTop: SPACE(4) }}>
+          Coming soon
+        </T>
+      )}
       {SOON_SERVICES.filter(soon).map((slug) => (
         <Row
           key={slug}

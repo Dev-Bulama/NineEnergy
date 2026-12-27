@@ -23,6 +23,7 @@ export { default as Home } from 'lucide-react-native/icons/house';
 export { default as Hourglass } from 'lucide-react-native/icons/hourglass';
 export { default as Info } from 'lucide-react-native/icons/info';
 export { default as LayoutGrid } from 'lucide-react-native/icons/layout-grid';
+export { default as Ellipsis } from 'lucide-react-native/icons/ellipsis';
 export { default as Lock } from 'lucide-react-native/icons/lock';
 export { default as LogOut } from 'lucide-react-native/icons/log-out';
 export { default as Mail } from 'lucide-react-native/icons/mail';
