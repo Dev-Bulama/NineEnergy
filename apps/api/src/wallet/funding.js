@@ -9,6 +9,7 @@ import { parseJson } from '../lib/json.js';
 import { getSetting } from '../services/settings.js';
 import { notify } from '../notifications/index.js';
 import { onFunded } from '../promotions/referrals.js';
+import { onFundedStars } from '../stars/index.js';
 import { paystack, validSignature } from '../integrations/paystack.js';
 import { getIntegration } from '../integrations/store.js';
 import { ensureWallet, postJournal, systemAccountId, newReference } from './ledger.js';
@@ -230,6 +231,7 @@ async function notifyFunded(db, funding) {
     { email: { template: 'wallet_funded', vars } },
   );
   await onFunded(db, funding);
+  await onFundedStars(db, funding);
 }
 
 /** Ask the gateway for the final state of a funding (callback page + reconciliation). */

@@ -4,10 +4,12 @@ import { useCan, NoPermission } from '../../../components/admin/AdminGate.jsx';
 import { useDocumentMeta } from '../../../lib/useDocumentTitle.js';
 import PromoCodes from './PromoCodes.jsx';
 import Referrals from './Referrals.jsx';
+import GoldStars from './GoldStars.jsx';
 
 const TABS = [
   { value: 'codes', label: 'Promo codes' },
   { value: 'referrals', label: 'Referrals' },
+  { value: 'stars', label: 'Gold Stars' },
 ];
 
 export default function Promotions() {
@@ -19,7 +21,7 @@ export default function Promotions() {
   return (
     <AdminPage
       title="Promotions"
-      description="Promo codes and the referral programme. Discounts come out of revenue; referral bonuses are paid from the promotions account."
+      description="Promo codes, the referral programme and the Gold Stars draw. Discounts come out of revenue; referral bonuses are paid from the promotions account."
     >
       <Tabs
         label="Promotion types"
@@ -30,6 +32,7 @@ export default function Promotions() {
       <div role="tabpanel" aria-label={TABS.find((t) => t.value === tab).label}>
         {tab === 'codes' && <PromoCodes />}
         {tab === 'referrals' && <Referrals />}
+        {tab === 'stars' && <GoldStars />}
       </div>
     </AdminPage>
   );

@@ -47,6 +47,7 @@ const Scheduled = lazy(() => import('./pages/app/Scheduled.jsx'));
 const Referrals = lazy(() => import('./pages/app/Referrals.jsx'));
 const Marketer = lazy(() => import('./pages/app/Marketer.jsx'));
 const GiftShop = lazy(() => import('./pages/app/GiftShop.jsx'));
+const Stars = lazy(() => import('./pages/app/Stars.jsx'));
 const AdminGiftShop = lazy(() => import('./pages/admin/giftshop/GiftShop.jsx'));
 const AdminMarketers = lazy(() => import('./pages/admin/marketers/Marketers.jsx'));
 const AdminMarketerDetail = lazy(() => import('./pages/admin/marketers/MarketerDetail.jsx'));
@@ -170,6 +171,7 @@ export default function App() {
               <Route path="referrals" element={<Referrals />} />
               <Route path="marketer" element={<Marketer />} />
               <Route path="gift-shop" element={<GiftShop />} />
+              <Route path="stars" element={<Stars />} />
               <Route path="review" element={<Review />} />
               <Route path="support" element={<Support />} />
               <Route path="support/new" element={<NewTicket />} />

@@ -23,6 +23,7 @@ const LINKS = [
   { title: 'Auto top-ups', screen: 'Scheduled' },
   { title: 'Refer & earn', screen: 'Referrals' },
   { title: 'Gift shop', screen: 'GiftShop' },
+  { title: 'Gold Stars', screen: 'GoldStars', feature: 'goldStars' },
   { title: 'Marketer', screen: 'Marketer' },
   { title: 'Withdraw earnings', screen: 'Withdraw', feature: 'withdrawals' },
 ];

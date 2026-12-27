@@ -41,6 +41,13 @@ export const DEFAULT_SETTINGS = [
   // marketer code. Tracking only (who signed up whom, and when); no commission is paid.
   { key: 'marketers', value: { enabled: true, minPurchases: 1 }, is_public: false },
   { key: 'giftShop', value: { enabled: true }, is_public: false },
+  // Gold Stars promotion and prize draw: off until it has regulatory approval and published
+  // terms. minFunding: the smallest wallet funding (kobo) that moves a star.
+  {
+    key: 'goldStars',
+    value: { enabled: false, minFunding: 100000, termsUrl: '', permitNumber: '' },
+    is_public: false,
+  },
   // Reseller API (Stage 11): on/off and requests per minute per key.
   { key: 'resellerApi', value: { enabled: true, requestsPerMinute: 60 }, is_public: false },
   // Auth policy (admin-editable in Stage 7).

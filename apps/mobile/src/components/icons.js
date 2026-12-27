@@ -32,6 +32,7 @@ export { default as Phone } from 'lucide-react-native/icons/phone';
 export { default as Plus } from 'lucide-react-native/icons/plus';
 export { default as Settings } from 'lucide-react-native/icons/settings';
 export { default as ShieldCheck } from 'lucide-react-native/icons/shield-check';
+export { default as Star } from 'lucide-react-native/icons/star';
 export { default as Sun } from 'lucide-react-native/icons/sun';
 export { default as Tv } from 'lucide-react-native/icons/tv';
 export { default as User } from 'lucide-react-native/icons/user';
