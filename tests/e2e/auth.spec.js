@@ -183,6 +183,8 @@ test.describe('admin access', () => {
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/admin\/login/);
     await expect(page.getByRole('heading', { name: 'Admin sign in' })).toBeVisible();
+    // Staff have no passkeys; the fingerprint button is for customers only.
+    await expect(page.getByRole('button', { name: 'Use fingerprint or face' })).toHaveCount(0);
     await signIn(page, staff.email, staff.password);
     await expect(page.getByRole('heading', { name: 'Secure your admin account' })).toBeVisible();
     const secret = await page.getByLabel('Setup key').textContent();

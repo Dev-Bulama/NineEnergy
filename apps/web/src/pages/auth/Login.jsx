@@ -161,9 +161,12 @@ export default function Login({ variant = 'user' }) {
           Sign in
         </Button>
       </form>
-      <div className="mt-5">
-        <PasskeySignIn remember={form.remember} onSignedIn={finish} onMfa={setMfa} />
-      </div>
+      {/* Customers only: staff can't add passkeys and still enter their authenticator code. */}
+      {!admin && (
+        <div className="mt-5">
+          <PasskeySignIn remember={form.remember} onSignedIn={finish} onMfa={setMfa} />
+        </div>
+      )}
       {!admin && config.data?.google && (
         <div className="mt-5">
           <GoogleSignIn
