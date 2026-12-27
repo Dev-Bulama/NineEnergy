@@ -192,7 +192,7 @@ export async function login(db, input, ctx) {
  * After the first factor (password or Google): account status, then two-step sign-in when
  * the device isn't trusted, else a session.
  */
-async function afterFirstFactor(db, user, input, ctx, identifier) {
+async function afterFirstFactor(db, user, input, ctx, identifier, { skipMfa = false } = {}) {
   if (user.status === 'suspended' || user.status === 'banned') {
     await recordLogin(db, {
       userId: user.id,
@@ -213,7 +213,7 @@ async function afterFirstFactor(db, user, input, ctx, identifier) {
   if (user.failed_login_count)
     await db('users').where({ id: user.id }).update({ failed_login_count: 0 });
 
-  if (user.two_factor_method !== 'none' && !(await isTrustedDevice(db, user, ctx))) {
+  if (!skipMfa && user.two_factor_method !== 'none' && !(await isTrustedDevice(db, user, ctx))) {
     const mfa = { method: user.two_factor_method };
     if (user.two_factor_method === 'sms') {
       const { code, resendIn } = await issueCode(db, {
@@ -238,6 +238,19 @@ async function afterFirstFactor(db, user, input, ctx, identifier) {
   }
 
   return completeLogin(db, user, { ...ctx, persistent: input.remember });
+}
+
+// ── Passkeys ────────────────────────────────────────────────────────────────
+
+/**
+ * Sign-in with a verified passkey (fingerprint, face or device PIN). A passkey is two
+ * factors in one (the device, and what unlocks it), so customers skip two-step sign-in.
+ * Staff still enter their authenticator code as well.
+ */
+export async function passkeySignIn(db, user, { remember }, ctx) {
+  if (!user || user.status === 'deleted') throw INVALID();
+  const access = await getAccess(db, user.id);
+  return afterFirstFactor(db, user, { remember }, ctx, null, { skipMfa: !access.isStaff });
 }
 
 // ── Google ──────────────────────────────────────────────────────────────────

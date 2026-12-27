@@ -18,6 +18,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { makeLimiter } from './limits.js';
 import * as auth from '../auth/service.js';
 import { rotateRefreshToken, revokeSession } from '../auth/sessions.js';
+import { loginOptions, verifyLogin } from '../auth/passkeys.js';
 import { serializeUser, getAccess } from '../auth/users.js';
 import { audit } from '../auth/audit.js';
 import { getSetting } from '../services/settings.js';
@@ -95,6 +96,24 @@ export function authRouter({ db, limits }) {
     res
       .status(result.created ? 201 : 200)
       .json({ user: await me(result.user), ...deliverSession(req, res, result.session) });
+  });
+
+  // Passkey sign-in: options (a one-use challenge), then the signed response from the browser.
+  r.post('/auth/passkey/options', makeLimiter('login', limits), async (_req, res) => {
+    res.set('Cache-Control', 'no-store').json(await loginOptions(db));
+  });
+
+  r.post('/auth/passkey/login', makeLimiter('login', limits), async (req, res) => {
+    const { response, remember } = z
+      .object({
+        response: z.object({ id: z.string().max(700) }).passthrough(),
+        remember: z.boolean().default(true),
+      })
+      .parse(req.body);
+    const user = await verifyLogin(db, response);
+    const result = await auth.passkeySignIn(db, user, { remember }, ctxOf(req, res));
+    if (result.mfa) return res.json({ mfaRequired: true, ...result.mfa });
+    res.json({ user: await me(result.user), ...deliverSession(req, res, result.session) });
   });
 
   r.post('/auth/2fa/verify', makeLimiter('otp', limits), async (req, res) => {

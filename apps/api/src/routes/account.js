@@ -25,6 +25,8 @@ import { deviceName } from '../auth/service.js';
 import { deviceId, isMobile } from '../auth/transport.js';
 import { sendEmail, sendSms } from '../messaging/index.js';
 import { getSetting } from '../services/settings.js';
+import { notifyLater } from '../notifications/index.js';
+import { addPasskey, listPasskeys, registrationOptions, removePasskey } from '../auth/passkeys.js';
 
 const deliver = (p, what) =>
   p.catch((err) => logger.warn({ what, err: err.message }, 'message delivery failed'));
@@ -371,6 +373,65 @@ export function accountRouter({ db, limits }) {
 
   r.get('/account/me', async (req, res) => {
     res.json({ user: await serializeUser(db, req.user) });
+  });
+
+  // ── Passkeys (fingerprint / face / device PIN sign-in on the website) ────
+  r.get('/account/passkeys', async (req, res) => {
+    const user = await fresh(req.user.id);
+    res.set('Cache-Control', 'no-store').json({
+      items: await listPasskeys(db, user),
+      // Accounts made with Google may have no password to confirm.
+      passwordRequired: Boolean(user.password_hash),
+    });
+  });
+
+  // Adding one lets the account be opened without the password, so the password is asked first.
+  r.post('/account/passkeys/options', sensitive, async (req, res) => {
+    const { password } = z.object({ password: z.string().max(200).default('') }).parse(req.body);
+    const user = await fresh(req.user.id);
+    if (user.password_hash) await checkPassword(user, password);
+    res.set('Cache-Control', 'no-store').json(await registrationOptions(db, user));
+  });
+
+  r.post('/account/passkeys', sensitive, async (req, res) => {
+    const input = z
+      .object({
+        name: z.string().trim().max(80).optional(),
+        response: z.object({ id: z.string().max(700) }).passthrough(),
+      })
+      .parse(req.body);
+    const name = input.name || deviceName(req.get('user-agent') || '', 'web');
+    const passkey = await addPasskey(db, req.user, { response: input.response, name });
+    await audit(db, req, {
+      action: 'account.passkey_add',
+      entityType: 'user',
+      entityId: req.user.public_id,
+      after: { passkey: passkey.id, name: passkey.name },
+    });
+    notifyLater(
+      db,
+      req.user.id,
+      {
+        category: 'security',
+        type: 'passkey_added',
+        title: 'New passkey on your account',
+        body: `A passkey (${passkey.name}) can now sign in to your account. If this wasn’t you, remove it in Security and change your password.`,
+        link: '/app/settings/security',
+      },
+      { always: true },
+    );
+    res.status(201).json({ passkey });
+  });
+
+  r.delete('/account/passkeys/:id', sensitive, async (req, res) => {
+    const passkey = await removePasskey(db, req.user, String(req.params.id).slice(0, 40));
+    await audit(db, req, {
+      action: 'account.passkey_remove',
+      entityType: 'user',
+      entityId: req.user.public_id,
+      before: { passkey: passkey.id, name: passkey.name },
+    });
+    res.json({ ok: true });
   });
 
   return r;

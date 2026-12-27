@@ -11,7 +11,11 @@ import {
   Download,
   CheckCircle2,
   XCircle,
+  Fingerprint,
+  Trash2,
 } from 'lucide-react';
+import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
+import { cancelled } from '../../components/auth/PasskeySignIn.jsx';
 import {
   Card,
   Button,
@@ -59,11 +63,139 @@ export default function Security() {
         <p className="mt-2 text-muted">Manage how you sign in and approve payments.</p>
       </div>
       <TwoFactorSection />
+      <PasskeysSection />
       <PinSection />
       <PasswordSection />
       <SessionsSection />
       <HistorySection />
     </div>
+  );
+}
+
+// ── Passkeys ────────────────────────────────────────────────────────────────
+function PasskeysSection() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const supported = typeof window !== 'undefined' && browserSupportsWebAuthn();
+  const q = useQuery({ queryKey: ['passkeys'], queryFn: () => api('/account/passkeys') });
+  const items = q.data?.items || [];
+  const add = useSubmit(async (e) => {
+    e?.preventDefault();
+    const options = await api('/account/passkeys/options', {
+      method: 'POST',
+      body: { password },
+    });
+    let response;
+    try {
+      response = await startRegistration({ optionsJSON: options });
+    } catch (err) {
+      if (cancelled(err)) return null;
+      if (err?.name === 'InvalidStateError')
+        throw new Error('This device already has a passkey for your account.');
+      throw new Error('This browser couldn’t create a passkey. Try another browser or device.');
+    }
+    await api('/account/passkeys', { method: 'POST', body: { response } });
+    await qc.invalidateQueries({ queryKey: ['passkeys'] });
+    toast.success('Passkey added. Next time, sign in with your fingerprint or face.');
+    setOpen(false);
+    setPassword('');
+    return true;
+  });
+  const remove = useSubmit(async (p) => {
+    await api(`/account/passkeys/${p.id}`, { method: 'DELETE' });
+    await qc.invalidateQueries({ queryKey: ['passkeys'] });
+    toast.success(`Removed ${p.name}`);
+  });
+  const start = () => (q.data?.passwordRequired ? setOpen(true) : add.run());
+  return (
+    <>
+      <Section
+        id="passkeys"
+        icon={Fingerprint}
+        title="Fingerprint and face sign-in"
+        description="Sign in with a passkey: your fingerprint, face or screen lock on this device, instead of your password."
+        action={
+          supported && (
+            <Button size="sm" variant="secondary" loading={add.pending && !open} onClick={start}>
+              Add a passkey
+            </Button>
+          )
+        }
+      >
+        {!supported && (
+          <Callout tone="info">
+            This browser doesn’t support passkeys. Try Chrome, Safari or Edge on a recent phone or
+            computer.
+          </Callout>
+        )}
+        {add.error && !open && <Callout tone="danger">{add.error.message}</Callout>}
+        {q.isPending ? (
+          <Skeleton className="h-12" />
+        ) : items.length === 0 ? (
+          <p className="text-[15px] text-muted">No passkeys yet.</p>
+        ) : (
+          <ul className="divide-y divide-line" aria-label="Your passkeys">
+            {items.map((p) => (
+              <li key={p.id} className="flex items-center gap-4 py-3">
+                <Fingerprint className="h-5 w-5 text-muted" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">
+                    {p.name}
+                    {p.synced && (
+                      <Badge tone="neutral" className="ml-2">
+                        Synced
+                      </Badge>
+                    )}
+                  </p>
+                  <p className="text-sm text-muted">
+                    Added {fmt(p.createdAt)}
+                    {p.lastUsedAt ? ` · last used ${fmt(p.lastUsedAt)}` : ' · not used yet'}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  leftIcon={Trash2}
+                  aria-label={`Remove ${p.name}`}
+                  loading={remove.pending}
+                  onClick={() => remove.run(p)}
+                >
+                  Remove
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+      <Modal open={open} onClose={() => !add.pending && setOpen(false)} title="Add a passkey">
+        <form onSubmit={add.run} noValidate className="space-y-5">
+          <p className="text-[15px] text-muted">
+            Confirm your password. Your browser will then ask for your fingerprint, face or screen
+            lock.
+          </p>
+          {add.error && !Object.values(add.fields).some(Boolean) && (
+            <Callout tone="danger">{add.error.message}</Callout>
+          )}
+          <PasswordInput
+            label="Password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              add.clearField('password');
+            }}
+            error={add.fields.password}
+            required
+            autoFocus
+          />
+          <Button type="submit" fullWidth leftIcon={Fingerprint} loading={add.pending}>
+            Continue
+          </Button>
+        </form>
+      </Modal>
+    </>
   );
 }
 

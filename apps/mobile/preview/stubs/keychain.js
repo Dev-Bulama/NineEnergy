@@ -16,6 +16,9 @@ export async function setGenericPassword(username, password, o = {}) {
   return true;
 }
 export async function getGenericPassword(o = {}) {
+  // ?state={"appLock":"locked"}: the fingerprint prompt was dismissed, so the lock screen stays.
+  if (o.service === 'com.thenineenergy.app.unlock' && window.__PREVIEW__?.appLock === 'locked')
+    throw new Error('cancelled');
   return store.has(o.service) ? { username: 'x', password: store.get(o.service) } : false;
 }
 export async function resetGenericPassword(o = {}) {
