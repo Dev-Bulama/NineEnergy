@@ -27,6 +27,8 @@ import {
   useDebounced,
 } from '../../../components/admin/kit.jsx';
 import { useCan, NoPermission } from '../../../components/admin/AdminGate.jsx';
+import { useSearchParams } from 'react-router-dom';
+import Vouchers from './Vouchers.jsx';
 import { useCatalogue } from '../../../lib/purchases.js';
 import { api } from '../../../lib/api.js';
 import { readBase64 } from '../../../lib/readBase64.js';
@@ -50,13 +52,18 @@ const KIND_LABEL = { airtime: 'Airtime', data: 'Data', physical: 'Physical' };
 export default function AdminGiftShop() {
   useDocumentMeta('Gift shop | Admin');
   const can = useCan();
-  const [tab, setTab] = useState('claims');
+  const [params, setParams] = useSearchParams();
+  const manage = can('giftshop.manage');
+  const vouchers = can('vouchers.send') || can('vouchers.approve');
+  const tabs = [manage && 'claims', manage && 'items', vouchers && 'vouchers'].filter(Boolean);
+  const tab = tabs.includes(params.get('tab')) ? params.get('tab') : tabs[0];
+  const setTab = (v) => setParams(v === tabs[0] ? {} : { tab: v }, { replace: true });
   const counts = useQuery({
     queryKey: ['admin', 'gift-claims', 'open', '', 1],
     queryFn: () => api('/admin/gift-shop/redemptions?status=open'),
-    enabled: can('giftshop.manage'),
+    enabled: manage,
   });
-  if (!can('giftshop.manage')) return <NoPermission />;
+  if (!tabs.length) return <NoPermission />;
   const c = counts.data?.counts || {};
   const open = (c.pending || 0) + (c.processing || 0) + (c.shipped || 0);
   return (
@@ -71,9 +78,10 @@ export default function AdminGiftShop() {
         tabs={[
           { value: 'claims', label: 'Claims', count: counts.data ? open : null },
           { value: 'items', label: 'Gifts' },
-        ]}
+          { value: 'vouchers', label: 'Vouchers' },
+        ].filter((t) => tabs.includes(t.value))}
       />
-      {tab === 'claims' ? <Claims /> : <Items />}
+      {tab === 'claims' ? <Claims /> : tab === 'items' ? <Items /> : <Vouchers />}
     </AdminPage>
   );
 }

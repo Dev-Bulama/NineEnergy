@@ -7,6 +7,7 @@
 // Read-only POSTs: they compute something and change nothing.
 export const AUDIT_EXEMPT = [
   /^POST \/admin\/broadcasts\/preview$/, // audience count and rendered message only
+  /^POST \/admin\/gift-vouchers\/preview$/, // how many customers a voucher would reach
 ];
 
 const misses = [];

@@ -5,6 +5,7 @@ import {
   requireVerified,
   requireStaff,
   requirePermission,
+  requireAnyPermission,
 } from '../middleware/auth.js';
 import { audit } from '../auth/audit.js';
 import {
@@ -20,6 +21,14 @@ import {
   sendGift,
   updateItem,
 } from '../giftshop/index.js';
+import {
+  approveVoucher,
+  claimVoucher,
+  createVoucher,
+  listVouchers,
+  previewAudience,
+  rejectVoucher,
+} from '../giftshop/vouchers.js';
 
 /** The customer's gift shop and Admin › Gift shop (items and claims). */
 export function giftShopRouter({ db }) {
@@ -28,6 +37,17 @@ export function giftShopRouter({ db }) {
 
   r.get('/gift-shop', ...customer, async (req, res) => {
     res.set('Cache-Control', 'no-store').json(await myGiftShop(db, req.user.id));
+  });
+
+  r.post('/gift-shop/vouchers/:id/claim', ...customer, async (req, res) => {
+    const out = await claimVoucher(db, req.user.id, z.uuid().parse(req.params.id));
+    await audit(db, req, {
+      action: 'gift.voucher.claim',
+      entityType: 'gift_voucher',
+      entityId: req.params.id,
+      after: { points: out.points },
+    });
+    res.json({ ...out, shop: await myGiftShop(db, req.user.id) });
   });
 
   r.post('/gift-shop/redeem', ...customer, async (req, res) => {
@@ -124,6 +144,49 @@ export function giftShopRouter({ db }) {
       after: { status: claim.status, note: claim.note },
     });
     res.json(claim);
+  });
+
+  // Vouchers: one staff member creates a send (vouchers.send), another approves it.
+  const sender = [requireStaff({ db }), requireAnyPermission('vouchers.send', 'vouchers.approve')];
+  const maker = [requireStaff({ db }), requirePermission('vouchers.send')];
+  const checker = [requireStaff({ db }), requirePermission('vouchers.approve')];
+
+  r.get('/admin/gift-vouchers', ...sender, async (req, res) => {
+    res.set('Cache-Control', 'no-store').json(await listVouchers(db, req.user.id));
+  });
+  r.post('/admin/gift-vouchers/preview', ...maker, async (req, res) => {
+    res.json(await previewAudience(db, req.body?.audience));
+  });
+  r.post('/admin/gift-vouchers', ...maker, async (req, res) => {
+    const v = await createVoucher(db, req.user, req.body || {});
+    await audit(db, req, {
+      action: 'gift.voucher.create',
+      entityType: 'gift_voucher',
+      entityId: v.id,
+      after: { title: v.title, points: v.points, audience: v.audienceLabel, claimBy: v.claimBy },
+    });
+    res.status(201).json(v);
+  });
+  r.post('/admin/gift-vouchers/:id/approve', ...checker, async (req, res) => {
+    const v = await approveVoucher(db, req.user, id(req));
+    await audit(db, req, {
+      action: 'gift.voucher.approve',
+      entityType: 'gift_voucher',
+      entityId: v.id,
+      after: { recipients: v.recipients, points: v.points },
+    });
+    res.json(v);
+  });
+  // The approver rejects it, or the creator withdraws it (status "cancelled").
+  r.post('/admin/gift-vouchers/:id/reject', ...sender, async (req, res) => {
+    const v = await rejectVoucher(db, req.user, id(req), req.body || {});
+    await audit(db, req, {
+      action: `gift.voucher.${v.status === 'cancelled' ? 'cancel' : 'reject'}`,
+      entityType: 'gift_voucher',
+      entityId: v.id,
+      after: { note: v.note },
+    });
+    res.json(v);
   });
 
   return r;

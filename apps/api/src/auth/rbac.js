@@ -32,6 +32,8 @@ export const PERMISSIONS = [
     'Manage gift shop items; approve, send, ship or decline gift claims',
     'content',
   ],
+  ['vouchers.send', 'Create gift voucher sends (points to many customers)', 'content'],
+  ['vouchers.approve', 'Approve or reject gift voucher sends', 'content'],
   ['scripts.manage', 'Manage chatbot and widget scripts (Super Admin only)', 'settings'],
   ['support.manage', 'Handle support tickets', 'support'],
   ['support.oversee', 'See every agent’s ticket replies and activity (supervisors)', 'support'],

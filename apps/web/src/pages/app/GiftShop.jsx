@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Gift, Package, Phone, Smartphone, Wifi } from 'lucide-react';
+import { Gift, Package, Phone, Smartphone, Ticket, Wifi } from 'lucide-react';
 import { NIGERIAN_STATES } from '@nine/shared/constants';
 import {
   Badge,
@@ -20,6 +20,7 @@ import { api } from '../../lib/api.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 import { formatLagos } from '../../lib/wallet.js';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
+import { formatDay } from '../../lib/careers.js';
 
 const KIND = {
   airtime: { label: 'Airtime', icon: Phone },
@@ -37,6 +38,61 @@ export const CLAIM_STATUS = {
 };
 
 const pts = (n) => `${n.toLocaleString()} point${n === 1 ? '' : 's'}`;
+
+/** Vouchers our team sent: claiming one adds its points to the customer's gift points. */
+function MyVouchers({ vouchers }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [busy, setBusy] = useState(null);
+  const [error, setError] = useState(null);
+  const claim = async (v) => {
+    setBusy(v.id);
+    setError(null);
+    try {
+      const out = await api(`/gift-shop/vouchers/${v.id}/claim`, { method: 'POST' });
+      qc.setQueryData(['gift-shop'], out.shop);
+      toast.success(`${pts(out.points)} added`);
+    } catch (err) {
+      setError(err.message);
+      qc.invalidateQueries({ queryKey: ['gift-shop'] });
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <section aria-labelledby="vouchers-h" className="space-y-3">
+      <h2 id="vouchers-h" className="font-heading text-xl font-semibold">
+        Vouchers for you
+      </h2>
+      {error && <Callout tone="danger">{error}</Callout>}
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {vouchers.map((v) => (
+          <li key={v.id}>
+            <Card className="flex h-full items-start gap-3">
+              <Ticket className="mt-1 h-6 w-6 shrink-0 text-primary" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold [overflow-wrap:anywhere]">{v.title}</p>
+                {v.message && (
+                  <p className="mt-1 text-sm text-muted [overflow-wrap:anywhere]">{v.message}</p>
+                )}
+                <p className="mt-1 text-sm text-muted">Claim by {formatDay(v.claimBy)}</p>
+                <Button
+                  className="mt-3"
+                  size="sm"
+                  loading={busy === v.id}
+                  disabled={Boolean(busy)}
+                  onClick={() => claim(v)}
+                >
+                  Claim {pts(v.points)}
+                </Button>
+              </div>
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 /**
  * Gift shop: every successful purchase earns 1 point; customers spend points on airtime,
@@ -76,6 +132,8 @@ export default function GiftShop() {
           made on the website or in the app.
         </p>
       </Card>
+
+      {d.enabled && d.vouchers?.length > 0 && <MyVouchers vouchers={d.vouchers} />}
 
       {d.enabled && (
         <section aria-labelledby="gifts-h" className="space-y-3">

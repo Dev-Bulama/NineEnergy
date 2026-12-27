@@ -105,3 +105,37 @@ test('a physical gift asks for the delivery details the server wants', async () 
   await fireEvent.press(screen.getByTestId('gift-claim-submit'));
   expect(await screen.findByText('Enter the delivery address')).toBeTruthy();
 });
+
+test('a voucher from the team is claimed into gift points', async () => {
+  const V = {
+    id: '33333333-3333-4333-8333-333333333333',
+    title: 'Thank you for 2026',
+    message: 'A gift for being with us.',
+    points: 500,
+    claimBy: '2027-01-31',
+  };
+  const shop = (balance, vouchers) => ({
+    enabled: true,
+    balance,
+    purchasesCounted: 2,
+    items: ITEMS,
+    vouchers,
+    redemptions: [],
+  });
+  server(
+    base({
+      'GET /gift-shop': [200, shop(2, [V])],
+      [`POST /gift-shop/vouchers/${V.id}/claim`]: [
+        200,
+        { points: 500, title: V.title, shop: shop(502, []) },
+      ],
+    }),
+  );
+  await open();
+  expect(await screen.findByText('Thank you for 2026')).toBeTruthy();
+  expect(screen.getByText('Claim by 31 Jan 2027')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId(`voucher-claim-${V.id}`));
+  await waitFor(() => expect(screen.getByTestId('gift-points')).toHaveTextContent('502'));
+  expect(screen.getByText('500 points added to your points')).toBeTruthy();
+  expect(screen.queryByTestId(`voucher-claim-${V.id}`)).toBeNull();
+});
