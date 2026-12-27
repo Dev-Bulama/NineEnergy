@@ -18,7 +18,8 @@ const PAGES = [
   ['/admin/notifications', 'Notifications'],
   ['/admin/settings', 'Settings'],
   ['/admin/settings/integrations', 'Settings'],
-  ['/admin/settings/roles', 'Settings'],
+  ['/admin/admins', 'Admin management'],
+  ['/admin/admins?tab=roles', 'Admin management'],
   ['/admin/settings/scripts', 'Settings'],
   ['/admin/system', 'Audit & system'],
   ['/admin/system?tab=health', 'Audit & system'],
@@ -101,7 +102,8 @@ test.describe('admin', () => {
     await expect(page.getByText(`e2e_secret_${tag}`)).toHaveCount(0);
 
     // 4. Create a custom role, then delete it.
-    await page.goto('/admin/settings/roles');
+    await page.goto('/admin/settings/roles'); // old link: opens Admin management › types
+    await expect(page).toHaveURL(/\/admin\/admins\?tab=roles$/);
     await page.getByRole('button', { name: 'New role' }).click();
     const role = page.getByRole('dialog', { name: 'New role' });
     await role.getByLabel('Key', { exact: true }).fill(`e2e_${tag}`);

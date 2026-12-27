@@ -32,7 +32,7 @@ const PAGES = [
   ['notifications', '/admin/notifications'],
   ['settings', '/admin/settings?group=limits'],
   ['integrations', '/admin/settings/integrations'],
-  ['roles', '/admin/settings/roles'],
+  ['roles', '/admin/admins?tab=roles'],
   ['audit-log', '/admin/system'],
   ['system-health', '/admin/system?tab=health'],
 ];

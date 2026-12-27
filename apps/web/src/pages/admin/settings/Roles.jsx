@@ -231,8 +231,9 @@ export function StaffModal({ roles, member, onClose, onSaved }) {
   );
 }
 
-export default function Roles() {
-  useDocumentMeta('Roles & staff | Admin');
+/** Roles and what each can do; `rolesOnly` hides the staff list (Admin management has it). */
+export default function Roles({ rolesOnly = false }) {
+  useDocumentMeta(rolesOnly ? 'Admin management | Admin' : 'Roles & staff | Admin');
   const qc = useQueryClient();
   const me = useAdminMe();
   const roles = useQuery({ queryKey: ['admin', 'roles'], queryFn: () => api('/admin/roles') });
@@ -317,82 +318,87 @@ export default function Roles() {
         </div>
       </section>
 
-      <section aria-labelledby="staff-h" className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="staff-h" className="font-heading text-xl font-semibold">
-              Staff
-            </h2>
-            <p className="text-[15px] text-muted">
-              Only a Super Admin can grant or remove Super Admin.
-            </p>
+      {!rolesOnly && (
+        <section aria-labelledby="staff-h" className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="staff-h" className="font-heading text-xl font-semibold">
+                Staff
+              </h2>
+              <p className="text-[15px] text-muted">
+                Only a Super Admin can grant or remove Super Admin.
+              </p>
+            </div>
+            <Button size="sm" leftIcon={UserPlus} onClick={() => setEditStaff('new')}>
+              Add staff
+            </Button>
           </div>
-          <Button size="sm" leftIcon={UserPlus} onClick={() => setEditStaff('new')}>
-            Add staff
-          </Button>
-        </div>
-        <Card>
-          <DataTable
-            wide
-            rowKey="id"
-            caption="Staff members"
-            columns={[
-              {
-                key: 'name',
-                header: 'Name',
-                primary: true,
-                render: (s) => (
-                  <Link to={`/admin/users/${s.id}`} className="font-medium hover:underline">
-                    {s.name}
-                    <span className="block text-sm font-normal text-muted">{s.email}</span>
-                  </Link>
-                ),
-              },
-              {
-                key: 'roles',
-                header: 'Roles',
-                render: (s) => (
-                  <span className="flex flex-wrap gap-1.5">
-                    {s.roles.map((r) => (
-                      <Badge key={r.name} tone={r.name === 'super_admin' ? 'primary' : 'neutral'}>
-                        {r.label}
-                      </Badge>
-                    ))}
-                  </span>
-                ),
-              },
-              {
-                key: 'twoFactor',
-                header: 'Two-step',
-                render: (s) => (
-                  <Badge tone={s.twoFactor ? 'success' : 'warning'}>
-                    {s.twoFactor ? 'On' : 'Not set up'}
-                  </Badge>
-                ),
-              },
-              {
-                key: 'lastLoginAt',
-                header: 'Last sign-in',
-                render: (s) => (s.lastLoginAt ? formatLagos(s.lastLoginAt) : 'Never'),
-              },
-              {
-                key: 'actions',
-                header: <span className="sr-only">Actions</span>,
-                render: (s) =>
-                  s.id === myId ? (
-                    <span className="text-sm text-muted">You</span>
-                  ) : (
-                    <Button size="sm" variant="secondary" onClick={() => setEditStaff(s)}>
-                      Change roles
-                    </Button>
+          <Card>
+            <DataTable
+              wide
+              rowKey="id"
+              caption="Staff members"
+              columns={[
+                {
+                  key: 'name',
+                  header: 'Name',
+                  primary: true,
+                  render: (s) => (
+                    <Link to={`/admin/users/${s.id}`} className="font-medium hover:underline">
+                      {s.name}
+                      <span className="block text-sm font-normal text-muted">{s.email}</span>
+                    </Link>
                   ),
-              },
-            ]}
-            rows={staff.data.items}
-            empty={{ title: 'No staff yet', description: 'Add someone with an existing account.' }}
-          />
-        </Card>
-      </section>
+                },
+                {
+                  key: 'roles',
+                  header: 'Roles',
+                  render: (s) => (
+                    <span className="flex flex-wrap gap-1.5">
+                      {s.roles.map((r) => (
+                        <Badge key={r.name} tone={r.name === 'super_admin' ? 'primary' : 'neutral'}>
+                          {r.label}
+                        </Badge>
+                      ))}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'twoFactor',
+                  header: 'Two-step',
+                  render: (s) => (
+                    <Badge tone={s.twoFactor ? 'success' : 'warning'}>
+                      {s.twoFactor ? 'On' : 'Not set up'}
+                    </Badge>
+                  ),
+                },
+                {
+                  key: 'lastLoginAt',
+                  header: 'Last sign-in',
+                  render: (s) => (s.lastLoginAt ? formatLagos(s.lastLoginAt) : 'Never'),
+                },
+                {
+                  key: 'actions',
+                  header: <span className="sr-only">Actions</span>,
+                  render: (s) =>
+                    s.id === myId ? (
+                      <span className="text-sm text-muted">You</span>
+                    ) : (
+                      <Button size="sm" variant="secondary" onClick={() => setEditStaff(s)}>
+                        Change roles
+                      </Button>
+                    ),
+                },
+              ]}
+              rows={staff.data.items}
+              empty={{
+                title: 'No staff yet',
+                description: 'Add someone with an existing account.',
+              }}
+            />
+          </Card>
+        </section>
+      )}
 
       {editRole && (
         <RoleModal

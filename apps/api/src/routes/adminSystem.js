@@ -14,6 +14,15 @@ import {
   setStaffRoles,
 } from '../admin/roles.js';
 import { listAudit, auditEntry, exportAudit, systemHealth, runJobNow } from '../admin/system.js';
+import {
+  EXPORT_HEADER,
+  exportAdmins,
+  inviteAdmin,
+  listAdmins,
+  removeAdmin,
+  resendInvite,
+  updateAdmin,
+} from '../admin/admins.js';
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const id = z.coerce.number().int().positive();
@@ -125,6 +134,35 @@ export function adminSystemRouter({ db }) {
       .refine((b) => b.userId || b.email, { message: 'Enter an email', path: ['email'] })
       .parse(req.body);
     res.json(await setStaffRoles(db, req, body));
+  });
+
+  // ── Admin management ──
+  const adminId = (req) => z.uuid().parse(req.params.id);
+  r.get('/admin/admins', roles, async (_req, res) => {
+    noStore(res).json(await listAdmins(db));
+  });
+  r.get('/admin/admins/export.csv', roles, async (req, res) => {
+    const rows = await exportAdmins(db);
+    await audit(db, req, {
+      action: 'staff.export',
+      entityType: 'user',
+      after: { rows: rows.length },
+    });
+    sendCsv(res, `admins-${new Date().toISOString().slice(0, 10)}.csv`, EXPORT_HEADER, rows);
+  });
+  r.post('/admin/admins', roles, async (req, res) => {
+    res.status(201).json(await inviteAdmin(db, req, req.body || {}));
+  });
+  r.patch('/admin/admins/:id', roles, async (req, res) => {
+    res.json(await updateAdmin(db, req, adminId(req), req.body || {}));
+  });
+  r.delete('/admin/admins/:id', roles, async (req, res) => {
+    await removeAdmin(db, req, adminId(req));
+    res.status(204).end();
+  });
+  r.post('/admin/admins/:id/resend-invite', roles, async (req, res) => {
+    await resendInvite(db, req, adminId(req));
+    res.status(204).end();
   });
 
   // ── Audit log ──
