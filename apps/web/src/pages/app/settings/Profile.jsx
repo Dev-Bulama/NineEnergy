@@ -38,38 +38,65 @@ export default function Profile() {
   );
 }
 
+/**
+ * Profile photo. Staff accounts have two: one for the customer side and one for the admin
+ * console, so the badge in the top bar shows which side is active.
+ */
 function PhotoSection() {
+  const { user } = useAuth();
+  if (!user.isStaff) return <PhotoPicker kind="main" title="Profile photo" />;
+  return (
+    <>
+      <PhotoPicker
+        kind="customer"
+        title="Customer photo"
+        description="Shown while you use the customer side. JPG, PNG or WebP, up to 2 MB."
+      />
+      <PhotoPicker
+        kind="main"
+        title="Admin photo"
+        description="Shown in the admin console. JPG, PNG or WebP, up to 2 MB."
+      />
+    </>
+  );
+}
+
+function PhotoPicker({ kind, title, description = 'JPG, PNG or WebP, up to 2 MB.' }) {
   const { user, setUser } = useAuth();
   const toast = useToast();
   const input = useRef(null);
+  const customer = kind === 'customer';
+  const field = customer ? 'customerAvatarUrl' : 'avatarUrl';
+  const url = `/account/avatar${customer ? '?kind=customer' : ''}`;
+  const id = customer ? 'customer-avatar-file' : 'avatar-file';
   const upload = useSubmit(async (file) => {
-    const r = await api('/account/avatar', {
+    const r = await api(url, {
       method: 'PUT',
       body: { fileName: file.name, contentBase64: await readAsBase64(file) },
     });
-    setUser({ ...user, avatarUrl: r.avatarUrl });
+    setUser({ ...user, [field]: r.avatarUrl });
     toast.success('Photo updated.');
   });
   const remove = useSubmit(async () => {
-    await api('/account/avatar', { method: 'DELETE' });
-    setUser({ ...user, avatarUrl: null });
+    await api(url, { method: 'DELETE' });
+    setUser({ ...user, [field]: null });
     toast.success('Photo removed.');
   });
   return (
     <Section
-      id="photo"
+      id={customer ? 'customer-photo' : 'photo'}
       icon={Camera}
-      title="Profile photo"
-      description="JPG, PNG or WebP, up to 2 MB."
+      title={title}
+      description={description}
     >
       <div className="flex flex-wrap items-center gap-5">
-        <Avatar user={user} className="h-20 w-20 text-2xl" />
+        <Avatar user={{ ...user, avatarUrl: user[field] }} className="h-20 w-20 text-2xl" />
         <div className="flex flex-wrap gap-3">
           <input
             ref={input}
-            id="avatar-file"
+            id={id}
             type="file"
-            aria-label="Profile photo file"
+            aria-label={`${title} file`}
             tabIndex={-1}
             accept="image/jpeg,image/png,image/webp"
             className="sr-only"
@@ -85,9 +112,9 @@ function PhotoSection() {
             loading={upload.pending}
             onClick={() => input.current?.click()}
           >
-            {user.avatarUrl ? 'Change photo' : 'Upload photo'}
+            {user[field] ? 'Change photo' : 'Upload photo'}
           </Button>
-          {user.avatarUrl && (
+          {user[field] && (
             <Button
               size="sm"
               variant="ghost"

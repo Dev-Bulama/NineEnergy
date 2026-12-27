@@ -22,6 +22,8 @@ let saved;
 beforeAll(async () => {
   mock = await startMockPaystack({ port: 4198, secretKey: 'sk_test_mock' });
   saved = await getSetting(db, 'withdrawals');
+  // Switched off by default; these tests are about how it works when on.
+  await setSetting(db, 'withdrawals', { ...saved, enabled: true });
   _resetBanksCache();
 });
 afterAll(async () => {
@@ -217,5 +219,22 @@ describe('withdrawals of earnings', () => {
     await setSetting(db, 'withdrawals', { ...saved, enabled: false });
     expect((await ask(u.c)).status).toBe(404);
     await setSetting(db, 'withdrawals', saved);
+  });
+});
+
+describe('switched off', () => {
+  it('when off, bootstrap tells the website and app to hide it', async () => {
+    await setSetting(db, 'withdrawals', { ...saved, enabled: false });
+    try {
+      const off = await request(app).get(`${A}/bootstrap`);
+      expect(off.body.features.withdrawals).toBe(false);
+      // Fees and limits stay private.
+      expect(JSON.stringify(off.body)).not.toMatch(/maxPerDay/);
+      await setSetting(db, 'withdrawals', { ...saved, enabled: true });
+      const on = await request(app).get(`${A}/bootstrap`);
+      expect(on.body.features.withdrawals).toBe(true);
+    } finally {
+      await setSetting(db, 'withdrawals', { ...saved, enabled: true });
+    }
   });
 });

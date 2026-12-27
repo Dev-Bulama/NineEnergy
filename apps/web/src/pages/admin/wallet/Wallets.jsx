@@ -42,6 +42,7 @@ import { useDocumentMeta } from '../../../lib/useDocumentTitle.js';
 import { cn } from '../../../lib/cn.js';
 import NewAdjustment from './NewAdjustment.jsx';
 import Withdrawals from './Withdrawals.jsx';
+import { useBootstrap } from '../../../lib/queries.js';
 
 const TABS = [
   { value: 'overview', label: 'Overview' },
@@ -62,7 +63,12 @@ export default function Wallets() {
     queryFn: () => api('/admin/wallet/overview'),
     enabled: can('wallet.read'),
   });
+  const withdrawalsOn = useBootstrap().data?.features?.withdrawals;
   if (!can('wallet.read')) return <NoPermission />;
+  // Withdrawals are hidden while switched off, unless requests are still waiting.
+  const tabs = TABS.filter(
+    (t) => t.value !== 'withdrawals' || withdrawalsOn || overview.data?.pendingWithdrawals > 0,
+  );
   const counts = {
     adjustments: overview.data?.pendingAdjustments,
     withdrawals: overview.data?.pendingWithdrawals,
@@ -77,7 +83,7 @@ export default function Wallets() {
         label="Wallet sections"
         value={tab}
         onChange={(v) => setParams(v === 'overview' ? {} : { tab: v })}
-        tabs={TABS.map((t) => ({ ...t, count: counts[t.value] || undefined }))}
+        tabs={tabs.map((t) => ({ ...t, count: counts[t.value] || undefined }))}
       />
       <div role="tabpanel" aria-label={TABS.find((t) => t.value === tab).label}>
         {tab === 'overview' && <Overview q={overview} />}

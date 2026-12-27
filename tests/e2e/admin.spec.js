@@ -195,5 +195,22 @@ test.describe('admin', () => {
     await expect(page.getByTestId('account-role')).toHaveText(/^Tier \d account$/);
     await expect(badge.locator('img')).toHaveCount(0);
     await expect(badge.getByTitle('Admin console')).toHaveCount(0);
+
+    // With a customer photo added, the customer side shows that one instead of initials.
+    await page.goto('/app/settings/profile');
+    await expect(page.getByRole('heading', { name: 'Customer photo' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Admin photo' })).toBeVisible();
+    await page.locator('#customer-avatar-file').setInputFiles({
+      name: 'me.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        'base64',
+      ),
+    });
+    await expect(page.getByText('Photo updated.')).toBeVisible();
+    await expect(badge.locator('img')).toHaveAttribute('src', /kind=customer/);
+    await page.goto('/admin');
+    await expect(badge.locator('img')).toHaveAttribute('src', '/brand/emblem.svg');
   });
 });

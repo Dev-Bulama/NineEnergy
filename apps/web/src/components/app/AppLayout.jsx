@@ -51,7 +51,7 @@ const NAV = [
   { to: '/app/services', label: 'Buy utilities', icon: ShoppingCart },
   { to: '/app/transactions', label: 'Transactions', icon: ReceiptText },
   { to: '/app/wallet', label: 'Wallet', icon: Wallet },
-  { to: '/app/withdraw', label: 'Withdraw earnings', icon: Landmark },
+  { to: '/app/withdraw', label: 'Withdraw earnings', icon: Landmark, feature: 'withdrawals' },
   { to: '/app/scheduled', label: 'Scheduled', icon: CalendarClock },
   { to: '/app/bulk', label: 'Bulk purchase', icon: Layers, resellers: true },
   { to: '/app/referrals', label: 'Refer & earn', icon: Gift },
@@ -283,7 +283,8 @@ export default function AppLayout({ variant = 'app' }) {
       })
       .join(', ') || 'Staff';
   const tierLabel = asStaff ? roleLabel : `Tier ${user.kycTier || 1} account`;
-  const badgeUser = user.isStaff && !admin ? { ...user, avatarUrl: null } : user;
+  // Staff on the customer side show their customer photo (initials if they haven't added one).
+  const badgeUser = user.isStaff && !admin ? { ...user, avatarUrl: user.customerAvatarUrl } : user;
   const items = admin
     ? adminNavFor(user.permissions)
     : NAV.filter(
