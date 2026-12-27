@@ -179,7 +179,6 @@ export async function ticketDetail(db, me, reference) {
       email: customer.email,
       phone: customer.phone,
       status: customer.status,
-      kycTier: customer.kyc_tier,
       balance: customer.balance == null ? null : Number(customer.balance),
       joinedAt: customer.created_at,
     },

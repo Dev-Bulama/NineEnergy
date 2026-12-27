@@ -113,7 +113,6 @@ export async function alerts(db) {
     ),
     refundRequests: await count(db('refund_requests').where({ status: 'pending' })),
     walletAdjustments: await count(db('manual_adjustments').where({ status: 'pending' })),
-    kycReviews: await count(db('kyc_submissions').where({ status: 'pending' })),
     tickets: await count(db('support_tickets').whereIn('status', ['open', 'awaiting_support'])),
     deletionRequests: await count(db('account_deletion_requests').where({ status: 'pending' })),
     fundingsInReview: await count(db('wallet_fundings').where({ status: 'review' })),

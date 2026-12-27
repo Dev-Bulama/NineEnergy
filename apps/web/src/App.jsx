@@ -60,7 +60,6 @@ const TicketThread = lazy(() =>
 );
 const SettingsLayout = lazy(() => import('./pages/app/settings/SettingsLayout.jsx'));
 const Profile = lazy(() => import('./pages/app/settings/Profile.jsx'));
-const Verification = lazy(() => import('./pages/app/settings/Verification.jsx'));
 const NotificationPrefs = lazy(() => import('./pages/app/settings/NotificationPrefs.jsx'));
 const Beneficiaries = lazy(() => import('./pages/app/settings/Beneficiaries.jsx'));
 const Developers = lazy(() => import('./pages/app/settings/Developers.jsx'));
@@ -71,7 +70,6 @@ const AdminMessages = lazy(() => import('./pages/admin/messages/Messages.jsx'));
 const AdminChatOrders = lazy(() => import('./pages/admin/chat/ChatOrders.jsx'));
 const UsersList = lazy(() => import('./pages/admin/users/UsersList.jsx'));
 const UserDetail = lazy(() => import('./pages/admin/users/UserDetail.jsx'));
-const KycReview = lazy(() => import('./pages/admin/users/KycReview.jsx'));
 const DeletionRequests = lazy(() => import('./pages/admin/users/DeletionRequests.jsx'));
 const TierRequests = lazy(() => import('./pages/admin/users/TierRequests.jsx'));
 const UserImport = lazy(() => import('./pages/admin/users/UserImport.jsx'));
@@ -182,7 +180,10 @@ export default function App() {
                 <Route index element={<Navigate to="profile" replace />} />
                 <Route path="profile" element={<Profile />} />
                 <Route path="security" element={<Security />} />
-                <Route path="verification" element={<Verification />} />
+                <Route
+                  path="verification"
+                  element={<Navigate to="/app/settings/profile" replace />}
+                />
                 <Route path="notifications" element={<NotificationPrefs />} />
                 <Route path="beneficiaries" element={<Beneficiaries />} />
                 <Route path="developers" element={<Developers />} />
@@ -231,7 +232,7 @@ export default function App() {
               <Route path="gift-shop" element={<AdminGiftShop />} />
               <Route path="marketers/:id" element={<AdminMarketerDetail />} />
               <Route path="users" element={<UsersList />} />
-              <Route path="users/kyc" element={<KycReview />} />
+              <Route path="users/kyc" element={<Navigate to="/admin/users" replace />} />
               <Route path="users/deletions" element={<DeletionRequests />} />
               <Route path="users/upgrades" element={<TierRequests />} />
               <Route path="users/import" element={<UserImport />} />

@@ -88,7 +88,6 @@ export default function TierRequests() {
       hideOnMobile: true,
       render: (r) => VOLUME[r.monthlyVolume] || '—',
     },
-    { key: 'kyc', header: 'KYC', render: (r) => `Tier ${r.user.kycTier}` },
     {
       key: 'date',
       header: 'Asked',

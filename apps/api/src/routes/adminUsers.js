@@ -17,8 +17,6 @@ import {
   resetPin,
   updateUser,
   viewAs,
-  kycQueue,
-  reviewKyc,
   deletionRequests,
   completeDeletion,
   rejectDeletion,
@@ -31,7 +29,6 @@ const reason = z.string().trim().min(3, 'Give a short reason').max(255);
 const listSchema = z.object({
   q: z.string().trim().max(80).optional(),
   status: z.enum(['active', 'suspended', 'banned', 'deleted']).optional(),
-  kycTier: z.coerce.number().int().min(1).max(3).optional(),
   tier: z.enum(['customer', 'agent', 'reseller']).optional(),
   // Customers from the old app: all of them, or only those not confirmed yet.
   source: z.enum(['imported', 'unconfirmed']).optional(),
@@ -88,7 +85,6 @@ export function adminUsersRouter({ db }) {
         u.email,
         u.phone,
         u.status,
-        u.kycTier,
         u.tier,
         u.roles.join(' '),
         (u.balance / 100).toFixed(2),
@@ -98,27 +94,6 @@ export function adminUsersRouter({ db }) {
         u.createdAt,
       ]),
     );
-  });
-
-  // ── KYC review ──
-  r.get('/admin/kyc', requirePermission('kyc.review'), async (req, res) => {
-    const q = z
-      .object({
-        status: z.enum(['pending', 'verified', 'rejected', 'failed', 'all']).default('pending'),
-        tier: z.coerce.number().int().min(2).max(3).optional(),
-        page,
-        pageSize,
-      })
-      .parse(req.query);
-    noStore(res).json(await kycQueue(db, q));
-  });
-
-  r.post('/admin/kyc/:id/decision', requirePermission('kyc.review'), async (req, res) => {
-    const id = z.coerce.number().int().positive().parse(req.params.id);
-    const body = z
-      .object({ approve: z.boolean(), note: z.string().trim().max(255).optional() })
-      .parse(req.body);
-    res.json(await reviewKyc(db, req, id, body));
   });
 
   // ── Account deletion requests ──
@@ -172,17 +147,10 @@ export function adminUsersRouter({ db }) {
         firstName: z.string().trim().min(1).max(80).optional(),
         lastName: z.string().trim().min(1).max(80).optional(),
         tier: z.enum(['customer', 'agent', 'reseller']).optional(),
-        kycTier: z.number().int().min(1).max(3).optional(),
         reason: z.string().trim().max(255).optional(),
       })
       .strict()
       .parse(req.body);
-    if (body.kycTier !== undefined && !req.access.permissions.includes('kyc.review'))
-      throw new HttpError(403, 'FORBIDDEN', 'Changing the KYC tier needs KYC review access.');
-    if (body.kycTier !== undefined && !body.reason)
-      throw new HttpError(422, 'VALIDATION_ERROR', 'Say why the tier is changing.', {
-        fields: { reason: 'Required when changing the KYC tier' },
-      });
     const target = await loadTarget(db, req, req.params.id, { write: true });
     res.json(await updateUser(db, req, target, body));
   });

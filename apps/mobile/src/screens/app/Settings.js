@@ -19,7 +19,6 @@ const LINKS = [
   { title: 'Wallet', screen: 'Wallet' },
   { title: 'Transaction PIN', screen: 'PinSetup' },
   { title: 'Security', screen: 'Security' },
-  { title: 'Verification (KYC)', screen: 'Kyc' },
   { title: 'Saved numbers', screen: 'Beneficiaries' },
   { title: 'Auto top-ups', screen: 'Scheduled' },
   { title: 'Refer & earn', screen: 'Referrals' },

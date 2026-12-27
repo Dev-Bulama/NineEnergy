@@ -24,7 +24,6 @@ export function StateBadge({ state }) {
 export const AUDIENCE_OPTIONS = [
   { value: 'all', label: 'Everyone' },
   { value: 'new', label: 'New customers' },
-  { value: 'tier', label: 'KYC tiers' },
   { value: 'zero_txn', label: 'Customers with no purchases yet' },
   { value: 'inactive', label: 'Inactive customers' },
   { value: 'users', label: 'Specific customers' },

@@ -1,4 +1,5 @@
 import express from 'express';
+import { customerLimits } from '../wallet/limits.js';
 import { z } from 'zod';
 import { HttpError } from '../lib/errors.js';
 import { requireAuth, requireVerified } from '../middleware/auth.js';
@@ -12,7 +13,6 @@ import {
 } from '../notifications/index.js';
 import { serializeTransaction, transactionQuery } from '../orders/serialize.js';
 import { spentToday } from '../orders/purchase.js';
-import { getSetting } from '../services/settings.js';
 import { referralSummary } from '../promotions/referrals.js';
 
 /** Signed-in customer: dashboard summary, notification centre, referrals. */
@@ -54,8 +54,7 @@ export function meRouter({ db }) {
       .where('t.user_id', uid)
       .orderBy('t.id', 'desc')
       .limit(5);
-    const tiers = await getSetting(db, 'kyc.tiers');
-    const tier = Number(req.user.kyc_tier || 1);
+    const { dailyLimit } = await customerLimits(db);
     res.set('Cache-Control', 'no-store').json({
       balance: Number(wallet?.balance || 0),
       stats: {
@@ -69,9 +68,7 @@ export function meRouter({ db }) {
         trend: prev30 ? Math.round(((last30 - prev30) / prev30) * 100) : null,
       },
       limits: {
-        tier,
-        label: tiers[tier]?.label,
-        dailyLimit: tiers[tier]?.dailyLimit ?? null,
+        dailyLimit,
         spentToday: await spentToday(db, uid),
       },
       recent: recent.map((t) => serializeTransaction(t)),

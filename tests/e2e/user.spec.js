@@ -170,9 +170,7 @@ test.describe('user dashboard', () => {
     await qualityGates(page);
   });
 
-  test('settings: profile, verification, notification preferences and saved numbers', async ({
-    page,
-  }) => {
+  test('settings: profile, notification preferences and saved numbers', async ({ page }) => {
     const u = await createCustomer();
     await signIn(page, u, '/app/settings/profile');
     await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
@@ -181,20 +179,14 @@ test.describe('user dashboard', () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('Profile saved.')).toBeVisible();
 
-    await page
-      .getByRole('navigation', { name: 'Settings' })
-      .getByRole('link', {
-        name: 'Verification & limits',
-      })
-      .click();
-    await expect(page.getByRole('heading', { name: 'Verification & limits' })).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Account tiers' })).toBeVisible();
-    await qualityGates(page);
-    // The sandbox ID belongs to someone else, so the names don't match.
-    await page.getByLabel('BVN', { exact: true }).fill('22222222223');
-    await page.getByLabel('Date of birth').fill('1990-01-01');
-    await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.getByRole('main').getByRole('alert').first()).toBeVisible();
+    // There is no verification or tier any more: the old page opens the profile.
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Settings' })
+        .getByRole('link', { name: /Verification/ }),
+    ).toHaveCount(0);
+    await page.goto('/app/settings/verification');
+    await expect(page).toHaveURL(/\/app\/settings\/profile$/);
 
     await page.goto('/app/settings/notifications');
     await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();

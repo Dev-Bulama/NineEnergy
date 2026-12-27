@@ -6,7 +6,6 @@ import { adminSignIn, qualityGates } from './helpers/admin.js';
 const PAGES = [
   ['/admin', /^Welcome back/],
   ['/admin/users', 'Users'],
-  ['/admin/users/kyc', 'Users'],
   ['/admin/users/deletions', 'Users'],
   ['/admin/transactions', 'Transactions'],
   ['/admin/transactions/refunds', 'Transactions'],
@@ -36,8 +35,8 @@ const PICK = {
   },
   tablet: {
     naira: '440000',
-    region: 'Identity checks (Dojah)',
-    provider: 'kyc',
+    region: 'Flutterwave',
+    provider: 'flutterwave',
     secret: 'Secret key',
     setting: 'purchases.limits',
   },
@@ -192,7 +191,7 @@ test.describe('admin', () => {
     await expect(badge.getByTitle('Admin console')).toHaveCount(1);
 
     await page.goto('/app');
-    await expect(page.getByTestId('account-role')).toHaveText(/^Tier \d account$/);
+    await expect(page.getByTestId('account-role')).toHaveText('Customer');
     await expect(badge.locator('img')).toHaveCount(0);
     await expect(badge.getByTitle('Admin console')).toHaveCount(0);
 

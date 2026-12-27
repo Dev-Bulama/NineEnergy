@@ -25,7 +25,6 @@ export default function Profile() {
 
 function ProfileForm({ data, refetch, refreshUser, colors }) {
   const { user, profile } = data;
-  const locked = user.kycTier >= 2;
   const [form, setForm] = useState({
     firstName: user.firstName || '',
     lastName: user.lastName || '',
@@ -41,7 +40,7 @@ function ProfileForm({ data, refetch, refreshUser, colors }) {
   };
   const save = useSubmit(async () => {
     const body = { address: form.address, city: form.city, state: form.state };
-    if (!locked) Object.assign(body, { firstName: form.firstName, lastName: form.lastName });
+    Object.assign(body, { firstName: form.firstName, lastName: form.lastName });
     await api('/profile', { method: 'PATCH', body });
     await refreshUser();
     refetch();
@@ -81,19 +80,12 @@ function ProfileForm({ data, refetch, refreshUser, colors }) {
         value={form.firstName}
         onChangeText={set('firstName')}
         error={f.firstName}
-        editable={!locked}
       />
       <Input
         label="Last name"
         value={form.lastName}
         onChangeText={set('lastName')}
         error={f.lastName}
-        editable={!locked}
-        hint={
-          locked
-            ? 'Your name was verified with your BVN/NIN. Contact support to change it.'
-            : undefined
-        }
       />
       <Input label="Address" value={form.address} onChangeText={set('address')} error={f.address} />
       <Input label="City" value={form.city} onChangeText={set('city')} error={f.city} />

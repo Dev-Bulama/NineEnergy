@@ -1,4 +1,5 @@
 import { marketerOf } from '../marketers/index.js';
+import { customerLimits } from '../wallet/limits.js';
 import crypto from 'node:crypto';
 import { HttpError } from '../lib/errors.js';
 import { parseJson } from '../lib/json.js';
@@ -8,11 +9,9 @@ import { audit } from '../auth/audit.js';
 import { getAccess } from '../auth/users.js';
 import { listSessions, revokeAllSessions } from '../auth/sessions.js';
 import { notify, notifyLater } from '../notifications/index.js';
-import { getSetting } from '../services/settings.js';
 import { serializeTransaction, transactionQuery } from '../orders/serialize.js';
 import { serializeSchedule } from '../orders/scheduled.js';
 import { spentToday } from '../orders/purchase.js';
-import { decideKyc } from '../kyc/index.js';
 
 /**
  * Admin user management: list, profile, status changes, resets, read-only "view as",
@@ -35,13 +34,12 @@ async function rolesFor(db, ids) {
   return out;
 }
 
-function filtered(db, { q, status, kycTier, tier, role, source }) {
+function filtered(db, { q, status, tier, role, source }) {
   const query = db('users as u').leftJoin('wallets as w', 'w.user_id', 'u.id');
   if (source === 'imported') query.whereNotNull('u.import_run_id');
   if (source === 'unconfirmed') query.where('u.claim_required', true);
   if (status) query.where('u.status', status);
   else query.whereNot('u.status', 'deleted');
-  if (kycTier) query.where('u.kyc_tier', kycTier);
   if (tier) query.where('u.tier', tier);
   if (role === 'staff' || role === 'customer') {
     const staffIds = db('user_roles as ur')
@@ -136,7 +134,6 @@ function listItem(u, roles) {
     email: u.email,
     phone: u.phone,
     status: u.status,
-    kycTier: Number(u.kyc_tier),
     tier: u.tier,
     twoFactor: u.two_factor_method !== 'none',
     verified: Boolean(u.email_verified_at && u.phone_verified_at),
@@ -249,7 +246,7 @@ export async function userDetail(db, publicId, { permissions }) {
     .orderBy('id', 'desc')
     .limit(10)
     .select('success', 'reason', 'ip', 'user_agent', 'platform', 'created_at');
-  const tiers = await getSetting(db, 'kyc.tiers');
+  const { dailyLimit } = await customerLimits(db);
   const now = Date.now();
   return {
     id: u.public_id,
@@ -266,9 +263,7 @@ export async function userDetail(db, publicId, { permissions }) {
     status: u.status,
     statusReason: u.status_reason,
     statusChangedAt: u.status_changed_at,
-    kycTier: Number(u.kyc_tier),
-    kycLabel: tiers[u.kyc_tier]?.label || null,
-    dailyLimit: tiers[u.kyc_tier]?.dailyLimit ?? null,
+    dailyLimit,
     spentToday: await spentToday(db, u.id),
     tier: u.tier,
     roles: access.roles,
@@ -499,20 +494,18 @@ export async function resetPin(db, req, target, { reason }) {
   return { ok: true };
 }
 
-/** Edit name, pricing tier or KYC tier. */
+/** Edit name or pricing tier. */
 export async function updateUser(db, req, target, input) {
   const map = {
     firstName: 'first_name',
     lastName: 'last_name',
     tier: 'tier',
-    kycTier: 'kyc_tier',
   };
   const before = {};
   const after = {};
   const patch = {};
   for (const [k, col] of Object.entries(map)) {
     if (input[k] === undefined || input[k] === target[col]) continue;
-    if (k === 'kycTier' && Number(input[k]) === Number(target.kyc_tier)) continue;
     before[k] = target[col];
     after[k] = input[k];
     patch[col] = input[k];
@@ -526,14 +519,6 @@ export async function updateUser(db, req, target, input) {
     before,
     after: { ...after, reason: input.reason || null },
   });
-  if (after.kycTier !== undefined)
-    notifyLater(db, target.id, {
-      category: 'support',
-      type: 'kyc_tier_changed',
-      title: `Your account is now Tier ${after.kycTier}`,
-      body: 'Your verification tier changed, and with it your daily limit. See Settings › Verification.',
-      link: '/app/settings/verification',
-    });
   return { changed: Object.keys(after) };
 }
 
@@ -570,7 +555,7 @@ export async function viewAs(db, req, target) {
       .limit(8)
       .select('title', 'body', 'category', 'read_at', 'created_at'),
   ]);
-  const tiers = await getSetting(db, 'kyc.tiers');
+  const { dailyLimit } = await customerLimits(db);
   await audit(db, req, {
     action: 'users.view_as',
     entityType: 'user',
@@ -580,9 +565,7 @@ export async function viewAs(db, req, target) {
     user: { id: target.public_id, firstName: target.first_name, name: name(target) },
     balance: Number(wallet?.balance || 0),
     limits: {
-      tier: Number(target.kyc_tier),
-      label: tiers[target.kyc_tier]?.label,
-      dailyLimit: tiers[target.kyc_tier]?.dailyLimit ?? null,
+      dailyLimit,
       spentToday: await spentToday(db, uid),
     },
     recent: recent.map((t) => serializeTransaction(t)),
@@ -619,68 +602,6 @@ export async function viewAs(db, req, target) {
     })),
   };
 }
-
-// ── KYC review queue ──
-
-export async function kycQueue(db, { status = 'pending', tier, page = 1, pageSize = 25 }) {
-  const q = db('kyc_submissions as k')
-    .join('users as u', 'u.id', 'k.user_id')
-    .leftJoin('users as r', 'r.id', 'k.reviewed_by');
-  if (status !== 'all') q.where('k.status', status);
-  if (tier) q.where('k.tier', tier);
-  const [{ n }] = await q.clone().count({ n: '*' });
-  const rows = await q
-    .orderBy('k.id', status === 'pending' ? 'asc' : 'desc')
-    .limit(pageSize)
-    .offset((page - 1) * pageSize)
-    .select(
-      'k.*',
-      'u.public_id as user_public_id',
-      'u.first_name',
-      'u.last_name',
-      'u.email',
-      'u.kyc_tier as user_tier',
-      'r.first_name as reviewer_first',
-      'r.last_name as reviewer_last',
-    );
-  return {
-    items: rows.map((k) => ({
-      ...kycView(k, { documents: true }),
-      user: {
-        id: k.user_public_id,
-        name: `${k.first_name} ${k.last_name}`,
-        email: k.email,
-        kycTier: Number(k.user_tier),
-      },
-    })),
-    total: Number(n),
-    page,
-    pageSize,
-  };
-}
-
-export async function reviewKyc(db, req, id, { approve, note }) {
-  if (!approve && !note)
-    throw new HttpError(422, 'VALIDATION_ERROR', 'Give the customer a reason.', {
-      fields: { note: 'Required when rejecting' },
-    });
-  const sub = await db('kyc_submissions as k')
-    .join('users as u', 'u.id', 'k.user_id')
-    .where('k.id', id)
-    .first('k.status', 'k.tier', 'u.public_id');
-  if (!sub) throw new HttpError(404, 'NOT_FOUND', 'Submission not found.');
-  const out = await decideKyc(db, id, { approve, note }, req.user);
-  await audit(db, req, {
-    action: approve ? 'kyc.approve' : 'kyc.reject',
-    entityType: 'kyc_submission',
-    entityId: id,
-    before: { status: sub.status },
-    after: { status: out.status, tier: Number(sub.tier), user: sub.public_id, note: note || null },
-  });
-  return out;
-}
-
-// ── Account deletion requests ──
 
 export async function deletionRequests(db, { status = 'pending' }) {
   const q = db('account_deletion_requests as d')

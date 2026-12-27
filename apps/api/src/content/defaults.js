@@ -85,8 +85,12 @@ export const DEFAULT_SETTINGS = [
   // Support SLA (Stage 7): hours to reply after a customer's message, by priority.
   { key: 'support.sla', value: { high: 2, normal: 8, low: 24 }, is_public: false },
   { key: 'notifications.thresholds', value: { lowBalance: 50000 }, is_public: false },
+  // One spending limit for every customer (there are no verification tiers). dailyLimit:
+  // purchases per Lagos calendar day; maxBalance: card/bank funding is refused above it
+  // (null = no cap). Kobo.
+  { key: 'spend.limits', value: { dailyLimit: 500000000, maxBalance: null }, is_public: false },
   {
-    // CBN-style tiers. dailyLimit: purchases per Lagos calendar day; maxBalance: card/bank
+    // Old CBN-style tiers, no longer used (kept so older databases still read). dailyLimit: purchases per Lagos calendar day; maxBalance: card/bank
     // funding is refused above it (null = no cap). Kobo.
     key: 'kyc.tiers',
     is_public: true,

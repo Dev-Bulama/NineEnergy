@@ -30,8 +30,9 @@ export function routeForLink(link) {
     '/app/withdraw': { screen: 'Withdraw' },
     '/app/settings/profile': { screen: 'Profile' },
     '/app/settings/security': { screen: 'Security' },
-    '/app/settings/verification': { screen: 'Kyc' },
-    '/app/settings/kyc': { screen: 'Kyc' },
+    // Verification was removed; old links open the profile.
+    '/app/settings/verification': { screen: 'Profile' },
+    '/app/settings/kyc': { screen: 'Profile' },
     '/app/settings/beneficiaries': { screen: 'Beneficiaries' },
     '/app/scheduled': { screen: 'Scheduled' },
   };

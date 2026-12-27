@@ -47,7 +47,7 @@ describe('admin dashboard', () => {
     expect(airtime.current).toBeGreaterThanOrEqual(100_000);
     expect(d.distribution.reduce((s, x) => s + x.share, 0)).toBeCloseTo(100, 0);
     expect(d.recent[0]).toMatchObject({ status: 'failed', user: { id: u.publicId } });
-    expect(d.alerts).toHaveProperty('kycReviews');
+    expect(d.alerts).not.toHaveProperty('kycReviews');
 
     // A custom range, and a bad one.
     const range = await admin.c.get(`${A}/admin/dashboard?from=2026-01-01&to=2026-01-31`);
@@ -114,7 +114,6 @@ describe('admin users', () => {
     expect(list.body.items[0]).toMatchObject({
       id: u.publicId,
       status: 'active',
-      kycTier: 1,
       orders: 1,
       balance: 1_900_000,
       isStaff: false,
@@ -238,16 +237,12 @@ describe('admin users', () => {
 
     const tier = await admin.c.patch(`${A}/admin/users/${u.publicId}`, { tier: 'agent' });
     expect(tier.body.changed).toEqual(['tier']);
-    const kycNoReason = await admin.c.patch(`${A}/admin/users/${u.publicId}`, { kycTier: 2 });
-    expect(kycNoReason.status).toBe(422);
-    const kyc = await admin.c.patch(`${A}/admin/users/${u.publicId}`, {
-      kycTier: 2,
-      reason: 'Verified in branch',
-    });
-    expect(kyc.body.changed).toEqual(['kycTier']);
     const a = await lastAudit('users.update', u.publicId);
-    expect(JSON.parse(a.before)).toEqual({ kycTier: 1 });
-    expect(JSON.parse(a.after)).toMatchObject({ kycTier: 2, reason: 'Verified in branch' });
+    expect(JSON.parse(a.before)).toEqual({ tier: 'customer' });
+    expect(JSON.parse(a.after)).toMatchObject({ tier: 'agent' });
+    // There are no verification tiers to change any more.
+    const kyc = await admin.c.patch(`${A}/admin/users/${u.publicId}`, { kycTier: 2 });
+    expect(kyc.status).toBe(422);
 
     const fin = await staff(['finance']);
     expect((await fin.c.patch(`${A}/admin/users/${u.publicId}`, { tier: 'reseller' })).status).toBe(
@@ -276,32 +271,9 @@ describe('admin users', () => {
     expect((await support.c.get(`${A}/admin/users/${u.publicId}/view-as`)).status).toBe(403);
   });
 
-  it('reviews KYC submissions (maker-checker, reason on reject)', async () => {
-    const u = await customer();
-    const [id] = await db('kyc_submissions').insert({
-      user_id: u.id,
-      tier: 3,
-      id_type: 'passport',
-      status: 'pending',
-      address: '1 Allen Avenue',
-      city: 'Ikeja',
-      state: 'Lagos',
-      documents: JSON.stringify([]),
-    });
-    const support = await staff(['support']);
-    const q = await support.c.get(`${A}/admin/kyc`);
-    expect(q.body.items.map((x) => x.id)).toContain(Number(id));
-    const bad = await support.c.post(`${A}/admin/kyc/${id}/decision`, { approve: false });
-    expect(bad.status).toBe(422);
-    const ok = await support.c.post(`${A}/admin/kyc/${id}/decision`, { approve: true });
-    expect(ok.body).toEqual({ status: 'verified' });
-    expect((await db('users').where({ id: u.id }).first()).kyc_tier).toBe(3);
-    expect(await lastAudit('kyc.approve', id)).toMatchObject({ actor_id: String(support.id) });
-    const again = await support.c.post(`${A}/admin/kyc/${id}/decision`, { approve: true });
-    expect(again.status).toBe(409);
-
-    const fin = await staff(['finance']);
-    expect((await fin.c.get(`${A}/admin/kyc`)).status).toBe(403);
+  it('KYC review is gone', async () => {
+    const admin = await staff(['admin']);
+    expect((await admin.c.get(`${A}/admin/kyc`)).status).toBe(404);
   });
 
   it('completes deletion only with an empty wallet; anonymises but keeps orders', async () => {

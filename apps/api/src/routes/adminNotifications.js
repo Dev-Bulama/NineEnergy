@@ -16,7 +16,6 @@ import {
 const segment = z
   .object({
     audience: z.enum(['all', 'active_30d', 'inactive_30d', 'new_7d']).default('all'),
-    kycTier: z.number().int().min(1).max(3).nullable().optional(),
     tier: z.enum(['customer', 'agent', 'reseller']).nullable().optional(),
     minBalance: z.number().int().min(0).nullable().optional(),
   })

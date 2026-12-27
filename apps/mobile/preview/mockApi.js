@@ -187,7 +187,6 @@ const USER = {
   twoFactorMethod: null,
   hasPin: true,
   referralCode: 'ADA4821',
-  kycTier: 1,
   pricingTier: 'customer',
   avatarUrl: null,
   deletionRequestedAt: null,
@@ -484,34 +483,6 @@ export function routes(state) {
         { id: 's2', device: 'Chrome on Windows', current: false, lastActiveAt: ago(300) },
         { id: 's3', device: 'iPhone', current: false, lastActiveAt: ago(4000) },
       ],
-    },
-    'GET /kyc': {
-      tier: user.kycTier,
-      tiers: [
-        {
-          tier: 1,
-          label: 'Tier 1',
-          requirement: 'Verified email and phone',
-          dailyLimit: 5_000_000,
-          maxBalance: 30_000_000,
-        },
-        {
-          tier: 2,
-          label: 'Tier 2',
-          requirement: 'BVN or NIN',
-          dailyLimit: 20_000_000,
-          maxBalance: 50_000_000,
-        },
-        {
-          tier: 3,
-          label: 'Tier 3',
-          requirement: 'Address and a photo ID',
-          dailyLimit: 500_000_000,
-          maxBalance: null,
-        },
-      ],
-      tier2: null,
-      tier3: null,
     },
     'GET /scheduled-purchases': {
       items: [

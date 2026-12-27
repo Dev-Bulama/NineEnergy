@@ -66,7 +66,6 @@ const ALERTS = [
     ['wallet.read'],
   ],
   ['fundingsInReview', 'Fundings held for review', '/admin/wallet?tab=fundings', ['wallet.read']],
-  ['kycReviews', 'KYC submissions to review', '/admin/users/kyc', ['kyc.review']],
   ['tickets', 'Tickets waiting for support', '/admin/support', ['support.manage']],
   ['deletionRequests', 'Account deletion requests', '/admin/users/deletions', ['users.write']],
   [

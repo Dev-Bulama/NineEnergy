@@ -172,9 +172,8 @@ describe('gift shop', () => {
       item: item.body.id,
       phone: '08011111111',
     });
-    const tiers = await getSetting(db, 'kyc.tiers');
-    const { kyc_tier: tier } = await db('users').where({ id: u.id }).first('kyc_tier');
-    await setSetting(db, 'kyc.tiers', { ...tiers, [tier]: { ...tiers[tier], dailyLimit: 100 } });
+    const limits = await getSetting(db, 'spend.limits');
+    await setSetting(db, 'spend.limits', { ...limits, dailyLimit: 100 });
     try {
       const sent = await admin.c.post(
         `${A}/admin/gift-shop/redemptions/${claim.body.reference}/send`,
@@ -182,7 +181,7 @@ describe('gift shop', () => {
       expect(sent.status).toBe(422);
       expect(sent.body.error.code).toBe('DAILY_LIMIT');
     } finally {
-      await setSetting(db, 'kyc.tiers', tiers);
+      await setSetting(db, 'spend.limits', limits);
     }
     expect(await balanceOf(u.id)).toBe(before);
     const row = await db('gift_redemptions').where({ reference: claim.body.reference }).first();

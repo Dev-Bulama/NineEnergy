@@ -128,7 +128,6 @@ export async function serializeUser(db, user) {
     recoveryCodesLeft: (parseJson(user.recovery_codes) || []).length,
     hasPin: Boolean(pin),
     referralCode: user.referral_code,
-    kycTier: Number(user.kyc_tier || 1),
     pricingTier: user.tier || 'customer',
     avatarUrl: profile?.avatar_url || null,
     // Staff only: the photo shown on the customer side (the main one is for the admin console).

@@ -46,7 +46,6 @@ export const TICKET_CATEGORIES = [
   { value: 'transaction', label: 'A purchase or transaction' },
   { value: 'wallet', label: 'Wallet or funding' },
   { value: 'account', label: 'My account' },
-  { value: 'kyc', label: 'Verification (KYC)' },
   { value: 'other', label: 'Something else' },
 ];
 

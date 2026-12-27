@@ -282,7 +282,7 @@ export default function AppLayout({ variant = 'app' }) {
         return words[0].toUpperCase() + words.slice(1);
       })
       .join(', ') || 'Staff';
-  const tierLabel = asStaff ? roleLabel : `Tier ${user.kycTier || 1} account`;
+  const tierLabel = asStaff ? roleLabel : 'Customer';
   // Staff on the customer side show their customer photo (initials if they haven't added one).
   const badgeUser = user.isStaff && !admin ? { ...user, avatarUrl: user.customerAvatarUrl } : user;
   const items = admin
@@ -398,7 +398,6 @@ export default function AppLayout({ variant = 'app' }) {
                     {[
                       ['/app/settings/profile', 'Profile', UserRound],
                       ['/app/settings/security', 'Security', ShieldCheck],
-                      ['/app/settings/verification', 'Verification & limits', Shield],
                     ].map(([to, label, Icon]) => (
                       <Link
                         key={to}

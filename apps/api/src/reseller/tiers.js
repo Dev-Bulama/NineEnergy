@@ -94,7 +94,6 @@ export async function listTierRequests(db, { status = 'pending', page = 1, pageS
         name: `${r.first_name} ${r.last_name}`.trim(),
         email: r.email,
         tier: r.current_tier,
-        kycTier: Number(r.kyc_tier),
       },
     })),
     total: Number(n),
