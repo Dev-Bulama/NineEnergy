@@ -1,8 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { formatNaira } from '@nine/shared';
-import { BadgeCheck, Hash, Phone, Tag } from '../../components/icons';
+import {
+  detectNetwork,
+  formatNaira,
+  prefixTyped,
+  serviceForNetwork,
+  serviceNetwork,
+} from '@nine/shared';
+import { BadgeCheck, Hash, Phone, Radar, Tag } from '../../components/icons';
 import { Button, Callout, Card, Input, LinkText, Loading, Screen, T } from '../../components/ui';
 import Chips from '../../components/Chips';
 import Select from '../../components/Select';
@@ -52,13 +58,76 @@ function ProviderMark({ service, size = 40 }) {
   );
 }
 
+// Phone-number services whose network we can guess from the number's prefix.
+const DETECT_CATEGORIES = new Set(['airtime', 'data']);
+
+/** What the number says about its network, under the phone field. Read out as it changes. */
+function NetworkHint({ typed, detected, unknown, selected, matches, available, pick }) {
+  const { colors } = useTheme();
+  let body = null;
+  if (detected && !available)
+    body = (
+      <T variant="small">{`${detected.name} number. ${detected.name} isn’t available here right now.`}</T>
+    );
+  else if (detected && matches) {
+    const [bg, fg] = BRAND_COLORS[selected.code] || ['#262626', '#FFFFFF'];
+    body = (
+      <View style={styles.hintRow} testID="network-detected">
+        <View style={[styles.hintDot, { backgroundColor: bg }]}>
+          <T style={{ color: fg, fontSize: 10, fontWeight: '800' }}>{detected.name.slice(0, 1)}</T>
+        </View>
+        <T variant="small" color={colors.success} style={{ flex: 1 }}>
+          <T variant="small" color={colors.success} style={{ fontWeight: '800' }}>
+            {detected.name}
+          </T>
+          {` number detected. We’ve selected ${selected.shortName} for you.`}
+        </T>
+      </View>
+    );
+  } else if (detected)
+    body = (
+      <T variant="small">
+        {`This looks like a ${detected.name} number. Ported to ${selected.shortName}? Keep it, or `}
+        <LinkText onPress={() => pick(available.code)}>{`use ${detected.name}`}</LinkText>.
+      </T>
+    );
+  else if (unknown)
+    body = <T variant="small">We couldn’t tell the network from this number. Choose it below.</T>;
+  else if (typed > 0)
+    body = (
+      <View style={styles.hintRow} testID="network-detecting">
+        <Radar size={16} color={colors.primary} />
+        <T variant="small">Detecting network…</T>
+      </View>
+    );
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={{ minHeight: 20, marginTop: -SPACE(2), marginBottom: SPACE(4) }}
+    >
+      {body}
+    </View>
+  );
+}
+
 /** Network / provider picker: one tile per service in the category. */
-function Providers({ services, value, onChange }) {
+function Providers({ services, value, onChange, label = 'Provider', autoSelected }) {
   const { colors } = useTheme();
   if (services.length < 2) return null;
   return (
     <View style={{ marginBottom: SPACE(5) }}>
-      <T variant="label">Provider</T>
+      <View style={styles.hintRow}>
+        <T variant="label">{label}</T>
+        {autoSelected && (
+          <T
+            variant="small"
+            color={colors.success}
+            style={[styles.badge, { backgroundColor: `${colors.success}22` }]}
+          >
+            Auto-selected
+          </T>
+        )}
+      </View>
       <View style={styles.providers} accessibilityRole="radiogroup">
         {services.map((s) => {
           const on = s.code === value;
@@ -189,6 +258,33 @@ function BuyForm({ category, service, onServiceChange, initial, navigation }) {
   const variation = service.variations.find((v) => v.code === values.variation);
   const renew = values.subscriptionType === 'renew';
   const fixed = Boolean(variation?.fixedPrice) && !renew;
+
+  // Network from the number: picked for the customer each time the prefix points somewhere
+  // new. A network they choose by hand (a ported number) stays until the prefix changes.
+  const detects =
+    DETECT_CATEGORIES.has(category.slug) &&
+    fields.beneficiary?.type === 'phone' &&
+    category.services.length > 1;
+  const detected = detects ? detectNetwork(values.beneficiary) : null;
+  const lastDetected = useRef(detected?.network || null);
+  useEffect(() => {
+    const network = detected?.network || null;
+    if (network === lastDetected.current) return;
+    lastDetected.current = network;
+    const match = network && serviceForNetwork(category.services, network);
+    if (match && match.code !== service.code) onServiceChange(match.code);
+  }, [detected?.network]); // eslint-disable-line react-hooks/exhaustive-deps
+  const detection = detects
+    ? {
+        typed: values.beneficiary.replace(/\D/g, '').length,
+        detected,
+        unknown: !detected && prefixTyped(values.beneficiary),
+        selected: service,
+        matches: Boolean(detected) && serviceNetwork(service.code) === detected.network,
+        available: detected ? serviceForNetwork(category.services, detected.network) : null,
+        pick: onServiceChange,
+      }
+    : null;
 
   const saved = useQuery({
     queryKey: ['beneficiaries', service.code],
@@ -353,6 +449,16 @@ function BuyForm({ category, service, onServiceChange, initial, navigation }) {
                 }))}
               />
             )}
+            {detection && <NetworkHint {...detection} />}
+            {detection && (
+              <Providers
+                label="Network"
+                services={category.services}
+                value={service.code}
+                onChange={onServiceChange}
+                autoSelected={detection.matches}
+              />
+            )}
           </View>
         );
       }
@@ -464,11 +570,11 @@ function BuyForm({ category, service, onServiceChange, initial, navigation }) {
   };
 
   // The beneficiary field comes first, as on the website (meter: provider + type, then number).
-  const ordered = [...service.fields].sort(
-    (a, b) =>
-      (a.key === 'variation' && service.verify === 'meter' ? -1 : 0) -
-      (b.key === 'variation' && service.verify === 'meter' ? -1 : 0),
-  );
+  const first = (f) =>
+    (f.key === 'variation' && service.verify === 'meter') || (detects && f.key === 'beneficiary')
+      ? -1
+      : 0;
+  const ordered = [...service.fields].sort((a, b) => first(a) - first(b));
   const label =
     needsVerify && values.beneficiary
       ? VERIFY_LABEL[service.verify] || 'Verify'
@@ -485,7 +591,10 @@ function BuyForm({ category, service, onServiceChange, initial, navigation }) {
         {HEADER[category.slug] || 'Paid instantly from your wallet.'}
       </T>
       {formError && <Callout tone="danger">{formError}</Callout>}
-      <Providers services={category.services} value={service.code} onChange={onServiceChange} />
+      {/* With detection the number comes first and the network tiles follow it. */}
+      {!detects && (
+        <Providers services={category.services} value={service.code} onChange={onServiceChange} />
+      )}
       {ordered.map(renderField)}
 
       {verification?.ok && (
@@ -625,5 +734,21 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   line: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: SPACE(1) },
+  hintRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE(2) },
+  hintDot: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badge: {
+    fontWeight: '700',
+    paddingHorizontal: SPACE(2),
+    paddingVertical: 2,
+    borderRadius: 999,
+    overflow: 'hidden',
+    marginBottom: SPACE(2),
+  },
   rule: { height: StyleSheet.hairlineWidth, marginVertical: SPACE(2) },
 });

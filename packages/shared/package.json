@@ -10,6 +10,7 @@
     "./constants": "./src/constants.js",
     "./schemas/*": "./src/schemas/*.js",
     "./phone": "./src/phone.js",
+    "./network": "./src/network.js",
     "./fees": "./src/fees.js",
     "./scripts": "./src/scripts.js"
   },

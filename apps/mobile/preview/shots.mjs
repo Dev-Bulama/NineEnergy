@@ -28,6 +28,24 @@ export const SHOTS = [
     params: { category: 'airtime', service: 'mtn', beneficiary: '08031234567', amount: 100000 },
   },
   {
+    name: '20a-network-detecting',
+    screen: 'Buy',
+    params: { category: 'airtime' },
+    act: async (p) => p.getByTestId('buy-beneficiary').fill('080'),
+  },
+  {
+    name: '20b-network-detected-mtn',
+    screen: 'Buy',
+    params: { category: 'airtime' },
+    act: async (p) => p.getByTestId('buy-beneficiary').fill('0803 123 4567'),
+  },
+  {
+    name: '20c-network-detected-glo',
+    screen: 'Buy',
+    params: { category: 'data' },
+    act: async (p) => p.getByTestId('buy-beneficiary').fill('0805 123 4567'),
+  },
+  {
     name: '21-buy-data',
     screen: 'Buy',
     params: { category: 'data', service: 'mtn-data', beneficiary: '08031234567' },

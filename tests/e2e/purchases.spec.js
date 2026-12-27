@@ -40,6 +40,32 @@ const noAxeViolations = async (page) => {
 };
 
 test.describe('purchases', () => {
+  test('the network is picked from the number as it is typed', async ({ page }) => {
+    const u = await createCustomer({ balance: 1_000_000 });
+    await signIn(page, u);
+    await page.goto('/app/buy/airtime');
+    const phone = page.getByRole('textbox', { name: /^Phone number/ });
+    await phone.fill('080');
+    await expect(page.getByTestId('network-detecting')).toBeVisible();
+    await phone.fill('0802 123 4567');
+    await expect(page.getByText(/selected Airtel for you/)).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Airtel' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    // A hand-picked network (ported number) stays, with a way back.
+    await page.getByRole('radio', { name: 'Glo' }).click();
+    await expect(page.getByRole('button', { name: 'use Airtel' })).toBeVisible();
+    await page.getByRole('button', { name: 'use Airtel' }).click();
+    await expect(page.getByRole('radio', { name: 'Airtel' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await phone.fill('0800 123 4567');
+    await expect(page.getByText(/couldn’t tell the network/)).toBeVisible();
+    await noAxeViolations(page);
+  });
+
   test('buy airtime: pick network and amount, confirm with PIN, see the receipt', async ({
     page,
   }) => {

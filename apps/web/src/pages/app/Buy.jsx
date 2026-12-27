@@ -19,8 +19,15 @@ import {
   Tag,
   CalendarClock,
   X,
+  Radar,
 } from 'lucide-react';
 import { formatNaira } from '@nine/shared/money';
+import {
+  detectNetwork,
+  prefixTyped,
+  serviceForNetwork,
+  serviceNetwork,
+} from '@nine/shared/network';
 import {
   Card,
   Button,
@@ -56,6 +63,8 @@ const PRESETS = {
   'electricity-bill': [100_000, 200_000, 500_000, 1_000_000, 2_000_000],
 };
 const TILE_CATEGORIES = new Set(['airtime', 'data', 'tv-subscription']);
+// Phone-number services whose network we can guess from the number's prefix.
+const DETECT_CATEGORIES = new Set(['airtime', 'data']);
 // Page header copy, per category (mockups 05/06).
 const HEADER = {
   airtime: 'Top up any phone instantly and stay connected.',
@@ -190,6 +199,33 @@ function BuyForm({ category, service, initial, onServiceChange }) {
   const fixed = Boolean(variation?.fixedPrice) && !renew;
   const beneficiaries = useBeneficiaries(service.code);
 
+  // Network from the number: picked for the customer each time the prefix points somewhere
+  // new. A network they choose by hand (a ported number) stays until the prefix changes.
+  const detects =
+    DETECT_CATEGORIES.has(category.slug) &&
+    fields.beneficiary?.type === 'phone' &&
+    category.services.length > 1;
+  const detected = detects ? detectNetwork(values.beneficiary) : null;
+  const lastDetected = useRef(detected?.network || null);
+  useEffect(() => {
+    const network = detected?.network || null;
+    if (network === lastDetected.current) return;
+    lastDetected.current = network;
+    const match = network && serviceForNetwork(category.services, network);
+    if (match && match.code !== service.code) onServiceChange(match.code);
+  }, [detected?.network]); // eslint-disable-line react-hooks/exhaustive-deps
+  const detection = detects
+    ? {
+        typed: values.beneficiary.replace(/\D/g, '').length,
+        detected,
+        unknown: !detected && prefixTyped(values.beneficiary),
+        selected: service,
+        matches: detected && serviceNetwork(service.code) === detected.network,
+        available: detected ? serviceForNetwork(category.services, detected.network) : null,
+        pick: onServiceChange,
+      }
+    : null;
+
   // Verification (meter / smartcard / profile)
   const verify = useSubmit(async () => {
     const r = await api('/purchases/verify', {
@@ -312,27 +348,42 @@ function BuyForm({ category, service, initial, onServiceChange }) {
               {service.verify === 'meter' ? 'Enter meter details' : 'Enter details'}
             </CardTitle>
             {formError && <Callout tone="danger">{formError}</Callout>}
-            <ProviderPicker category={category} service={service} onChange={onServiceChange} />
+            {/* With detection the number comes first: the network follows from it. */}
+            {!detects && (
+              <ProviderPicker category={category} service={service} onChange={onServiceChange} />
+            )}
 
-            {service.fields.map((f) => (
-              <Field
-                key={f.key}
-                field={f}
-                service={service}
-                values={values}
-                set={set}
-                error={submit.fields[fieldErrorKey(f.key)]}
-                presets={presets}
-                otherAmount={otherAmount}
-                setOtherAmount={setOtherAmount}
-                useOther={useOther}
-                setUseOther={setUseOther}
-                verification={verification}
-                verify={verify}
-                beneficiaries={beneficiaries.data?.items || []}
-                userPhone={user.phone}
-              />
-            ))}
+            {[...service.fields]
+              .sort((a, b) => (detects ? (b.key === 'beneficiary') - (a.key === 'beneficiary') : 0))
+              .flatMap((f) => [
+                <Field
+                  key={f.key}
+                  field={f}
+                  service={service}
+                  values={values}
+                  set={set}
+                  error={submit.fields[fieldErrorKey(f.key)]}
+                  presets={presets}
+                  otherAmount={otherAmount}
+                  setOtherAmount={setOtherAmount}
+                  useOther={useOther}
+                  setUseOther={setUseOther}
+                  verification={verification}
+                  verify={verify}
+                  beneficiaries={beneficiaries.data?.items || []}
+                  userPhone={user.phone}
+                  detection={f.key === 'beneficiary' ? detection : null}
+                />,
+                detects && f.key === 'beneficiary' && (
+                  <ProviderPicker
+                    key="providers"
+                    category={category}
+                    service={service}
+                    onChange={onServiceChange}
+                    detected={detection.matches ? detected.network : null}
+                  />
+                ),
+              ])}
 
             {verification?.ok && !verification.skipped && (
               <Callout tone="success" icon={BadgeCheck} title={verification.customerName}>
@@ -564,13 +615,80 @@ function ProviderMark({ service, size = 'h-11 w-11' }) {
   );
 }
 
-function ProviderPicker({ category, service, onChange }) {
+/** What the number says about its network, under the phone field. Read out as it changes. */
+function NetworkHint({ typed, detected, unknown, selected, matches, available, pick }) {
+  let body = null;
+  if (detected && !available)
+    body = (
+      <span className="text-muted">
+        {detected.name} number. {detected.name} isn’t available here right now.
+      </span>
+    );
+  else if (detected && matches) {
+    const [color, text] = BRAND_COLORS[selected.code] || ['#262626', '#fff'];
+    body = (
+      <span className="flex items-center gap-2 text-success" data-testid="network-detected">
+        <span
+          aria-hidden
+          className="grid h-5 w-5 place-items-center rounded-full text-[9px] font-extrabold"
+          style={{ background: color, color: text }}
+        >
+          {detected.name.slice(0, 1)}
+        </span>
+        <span>
+          <strong>{detected.name}</strong> number detected. We’ve selected {selected.shortName} for
+          you.
+        </span>
+      </span>
+    );
+  } else if (detected)
+    body = (
+      <span className="text-muted">
+        This looks like a {detected.name} number. Ported to {selected.shortName}? Keep it, or{' '}
+        <button
+          type="button"
+          className="font-semibold text-primary underline-offset-2 hover:underline"
+          onClick={() => pick(available.code)}
+        >
+          use {detected.name}
+        </button>
+        .
+      </span>
+    );
+  else if (unknown)
+    body = (
+      <span className="text-muted">
+        We couldn’t tell the network from this number. Choose it below.
+      </span>
+    );
+  else if (typed > 0)
+    body = (
+      <span className="flex items-center gap-2 text-muted" data-testid="network-detecting">
+        <Radar className="h-4 w-4 animate-pulse text-primary" aria-hidden />
+        Detecting network…
+      </span>
+    );
+  return (
+    <p role="status" aria-live="polite" className="min-h-5 text-sm">
+      {body}
+    </p>
+  );
+}
+
+function ProviderPicker({ category, service, onChange, detected }) {
   if (category.services.length === 1) return null;
   const label = category.slug === 'tv-subscription' ? 'Provider' : 'Network';
   if (TILE_CATEGORIES.has(category.slug) && category.services.length <= 8) {
     return (
       <div className="space-y-2">
-        <p className="text-[15px] font-medium">{label}</p>
+        <p className="flex items-center gap-2 text-[15px] font-medium">
+          {label}
+          {detected && (
+            <span className="rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
+              Auto-selected
+            </span>
+          )}
+        </p>
         <NetworkTileGroup
           label={label}
           networks={category.services.map((s) => {
@@ -608,6 +726,7 @@ function Field({
   verify,
   beneficiaries,
   userPhone,
+  detection,
 }) {
   const renew = values.subscriptionType === 'renew';
   switch (f.type) {
@@ -661,6 +780,7 @@ function Field({
               ) : null
             }
           />
+          {detection && <NetworkHint {...detection} />}
           {beneficiaries.length > 0 && (
             <div className="flex flex-wrap gap-2" aria-label="Saved">
               {beneficiaries.slice(0, 4).map((b) => (
