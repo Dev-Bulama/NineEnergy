@@ -18,12 +18,17 @@ const CHALLENGE_TTL_MS = 5 * 60_000;
 const b64url = (buf) => Buffer.from(buf).toString('base64url');
 
 /** Relying party: the site's domain. IP addresses can't hold passkeys, so local runs use localhost. */
-export function relyingParty() {
-  const app = new URL(env.APP_URL);
+export function relyingParty(appUrl = env.APP_URL, corsOrigins = env.corsOrigins) {
+  const app = new URL(appUrl);
   const isIp = /^[\d.]+$|^\[/.test(app.hostname);
-  const rpID = isIp ? 'localhost' : app.hostname;
+  // The bare domain, so a passkey works on both www.example.com and example.com.
+  const rpID = isIp ? 'localhost' : app.hostname.replace(/^www\./, '');
   const local = isIp ? [`${app.protocol}//localhost${app.port ? `:${app.port}` : ''}`] : [];
-  const origins = [...new Set([app.origin, ...local, ...env.corsOrigins.map((o) => o.trim())])]
+  const port = app.port ? `:${app.port}` : '';
+  const both = isIp
+    ? []
+    : [`${app.protocol}//${rpID}${port}`, `${app.protocol}//www.${rpID}${port}`];
+  const origins = [...new Set([app.origin, ...both, ...local, ...corsOrigins.map((o) => o.trim())])]
     .filter(Boolean)
     // Only origins on the passkey's domain can use it.
     .filter((o) => {

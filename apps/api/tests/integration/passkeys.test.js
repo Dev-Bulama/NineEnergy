@@ -123,3 +123,17 @@ describe('passkeys', () => {
     expect(r.res.body.method).toBe('totp');
   });
 });
+
+it('a passkey covers the bare domain and www, and nothing else', () => {
+  for (const url of ['https://www.example.com.ng', 'https://example.com.ng']) {
+    const rp = relyingParty(url, ['https://admin.example.com.ng', 'https://evil.com']);
+    expect(rp.rpID).toBe('example.com.ng');
+    expect(rp.origins.sort()).toEqual(
+      [
+        'https://admin.example.com.ng',
+        'https://example.com.ng',
+        'https://www.example.com.ng',
+      ].sort(),
+    );
+  }
+});
