@@ -239,11 +239,10 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
 
   // File uploads arrive as base64 JSON and get larger body limits than everything else.
   const bigJson = express.json({ limit: '15mb' });
-  const uploadJson = express.json({ limit: '8mb' }); // KYC documents, avatars, ticket files
+  const uploadJson = express.json({ limit: '8mb' }); // avatars, ticket files
   const json = express.json({ limit: '1mb' });
   const UPLOAD_PATHS = [
     `${API_PREFIX}/account/avatar`,
-    `${API_PREFIX}/kyc/tier3`,
     `${API_PREFIX}/support/tickets`,
     `${API_PREFIX}/admin/tickets`,
     `${API_PREFIX}/careers/`, // job applications with a CV

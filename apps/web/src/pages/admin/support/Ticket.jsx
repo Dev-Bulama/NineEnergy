@@ -159,7 +159,6 @@ export default function Ticket() {
                 ['Email', d.customer.email],
                 ['Phone', d.customer.phone],
                 ['Account', <UserStatusBadge key="s" status={d.customer.status} />],
-                ['KYC tier', `Tier ${d.customer.kycTier}`],
                 d.customer.balance != null && ['Balance', formatNaira(d.customer.balance)],
                 d.transactionReference && [
                   'Transaction',

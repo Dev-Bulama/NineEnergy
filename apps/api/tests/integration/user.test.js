@@ -13,7 +13,6 @@ import {
 } from '../../src/wallet/ledger.js';
 import { previewCatalogue, confirmCatalogueImport } from '../../src/catalogue/importer.js';
 import { maybeRewardReferral } from '../../src/promotions/referrals.js';
-import { decideKyc } from '../../src/kyc/index.js';
 import { runDueSchedules, sendScheduleReminders } from '../../src/orders/scheduled.js';
 import { replyTicket } from '../../src/support/tickets.js';
 import { setSetting, getSetting } from '../../src/services/settings.js';
@@ -201,7 +200,7 @@ describe('dashboard', () => {
       successRate: 66.7,
       totalSpent: 150_000,
     });
-    expect(d.body.limits).toMatchObject({ tier: 1, spentToday: 150_000 });
+    expect(d.body.limits).toEqual({ dailyLimit: 500_000_000, spentToday: 150_000 });
     expect(d.body.recent).toHaveLength(3);
     expect(d.body.recent[0].status).toBe('failed');
     expect(d.body.unread).toBe(3);
@@ -320,114 +319,48 @@ describe('referrals', () => {
   });
 });
 
-describe('KYC tiers and limits', () => {
-  it('enforces the tier daily limit and lifts it after BVN verification', async () => {
-    const saved = await getSetting(db, 'kyc.tiers');
-    await setSetting(db, 'kyc.tiers', {
-      ...saved,
-      1: { ...saved[1], dailyLimit: 250_000 },
-      2: { ...saved[2], dailyLimit: 1_000_000 },
-    });
+describe('one limit for every customer (no verification tiers)', () => {
+  it('enforces the daily limit from Admin › Settings, with no tier or upgrade wording', async () => {
+    const saved = await getSetting(db, 'spend.limits');
+    await setSetting(db, 'spend.limits', { ...saved, dailyLimit: 250_000 });
     try {
       const u = await customer({ name: ['Test', 'User'] });
       await buy(u.c, { amount: 200_000 });
       const over = await buy(u.c, { amount: 100_000 });
       expect(over.status).toBe(422);
       expect(over.body.error.code).toBe('DAILY_LIMIT');
-      expect(over.body.error.message).toMatch(/₦500\.00 more today/);
+      expect(over.body.error.message).toBe(
+        'This would pass the daily limit of ₦2,500.00. You can spend ₦500.00 more today.',
+      );
       // Refunded orders don't count towards the limit.
       await buy(u.c, { amount: 50_000, beneficiary: '08099999999' });
       expect((await buy(u.c, { amount: 50_000 })).body.transaction.status).toBe('successful');
-
-      // Name mismatch fails (sandbox BVN belongs to Ada Okafor).
-      const mismatch = await u.c.post(`${A}/kyc/tier2`, {
-        idType: 'bvn',
-        idNumber: '22222222222',
-        dateOfBirth: '1990-01-01',
-      });
-      expect(mismatch.body.error.code).toBe('KYC_FAILED');
-      expect(mismatch.body.error.message).toMatch(/doesn’t match your account name/);
-      const unknown = await u.c.post(`${A}/kyc/tier2`, {
-        idType: 'nin',
-        idNumber: '12345678901',
-        dateOfBirth: '1990-01-01',
-      });
-      expect(unknown.body.error.message).toMatch(/couldn’t find that NIN/);
-
-      const ada = await customer({ name: ['Ada', 'Okafor'] });
-      await buy(ada.c, { amount: 200_000 });
-      expect((await buy(ada.c, { amount: 100_000 })).body.error.code).toBe('DAILY_LIMIT');
-      const wrongDob = await ada.c.post(`${A}/kyc/tier2`, {
-        idType: 'bvn',
-        idNumber: '22222222222',
-        dateOfBirth: '1991-01-01',
-      });
-      expect(wrongDob.body.error.message).toMatch(/date of birth/);
-      const ok = await ada.c.post(`${A}/kyc/tier2`, {
-        idType: 'bvn',
-        idNumber: '22222222222',
-        dateOfBirth: '1990-01-01',
-      });
-      expect(ok.status, JSON.stringify(ok.body)).toBe(200);
-      expect((await buy(ada.c, { amount: 100_000 })).body.transaction.status).toBe('successful');
-      const status = await ada.c.get(`${A}/kyc`);
-      expect(status.body).toMatchObject({ tier: 2, tier2: { status: 'verified', last4: '2222' } });
-      expect(JSON.stringify(status.body)).not.toContain('22222222222');
-      const stored = await db('kyc_submissions')
-        .where({ user_id: ada.id, status: 'verified' })
-        .first();
-      expect(stored.id_number_enc).not.toContain('2222222');
-
-      // Verified names are locked; one ID can't verify a second account.
-      const rename = await ada.c.patch(`${A}/profile`, { firstName: 'Adaeze' });
-      expect(rename.body.error.code).toBe('NAME_LOCKED');
-      const twin = await customer({ name: ['Ada', 'Okafor'] });
-      const dup = await twin.c.post(`${A}/kyc/tier2`, {
-        idType: 'bvn',
-        idNumber: '22222222222',
-        dateOfBirth: '1990-01-01',
-      });
-      expect(dup.body.error.message).toMatch(/already linked to another account/);
-
-      // Tier 3: address + ID document, reviewed by a different staff member.
-      const pdf = Buffer.from('%PDF-1.4\n%fake test pdf\n').toString('base64');
-      const notAnImage = await ada.c.post(`${A}/kyc/tier3`, {
-        address: '12 Marina Road',
-        city: 'Lagos',
-        state: 'Lagos',
-        idType: 'passport',
-        document: { fileName: 'id.exe', contentBase64: Buffer.from('MZ....').toString('base64') },
-      });
-      expect(notAnImage.body.error.details.fields.document).toMatch(/JPG, PNG, WebP or PDF/);
-      const t3 = await ada.c.post(`${A}/kyc/tier3`, {
-        address: '12 Marina Road',
-        city: 'Lagos',
-        state: 'Lagos',
-        idType: 'passport',
-        document: { fileName: 'passport.pdf', contentBase64: pdf },
-      });
-      expect(t3.status, JSON.stringify(t3.body)).toBe(201);
-      const sub = await db('kyc_submissions').where({ user_id: ada.id, tier: 3 }).first();
-      await expect(decideKyc(db, sub.id, { approve: true }, { id: ada.id })).rejects.toMatchObject({
-        code: 'MAKER_CHECKER',
-      });
-      const reviewer = await staff(['support']);
-      await decideKyc(db, sub.id, { approve: true }, { id: reviewer.id });
-      expect((await ada.c.get(`${A}/kyc`)).body.tier).toBe(3);
-      await expect(
-        decideKyc(db, sub.id, { approve: false }, { id: reviewer.id }),
-      ).rejects.toMatchObject({ code: 'ALREADY_DECIDED' });
+      // Names can be changed (nothing is locked to an ID any more), and KYC is gone.
+      expect((await u.c.patch(`${A}/profile`, { firstName: 'Tunde' })).status).toBe(200);
+      expect((await u.c.get(`${A}/kyc`)).status).toBe(404);
+      expect((await u.c.get(`${A}/auth/me`)).body.user).not.toHaveProperty('kycTier');
     } finally {
-      await setSetting(db, 'kyc.tiers', saved);
+      await setSetting(db, 'spend.limits', saved);
     }
   });
 
-  it('caps the wallet balance for card funding by tier', async () => {
-    const u = await customer({ balance: 29_900_000 }); // ₦299,000 of a ₦300,000 Tier 1 cap
-    const r = await u.c.post(`${A}/wallet/fund`, { amount: 500_000 });
-    expect(r.status).toBe(422);
-    expect(r.body.error.code).toBe('BALANCE_LIMIT');
-    expect(r.body.error.details.fields.amount).toBe('You can add up to ₦1,000.00');
+  it('has no balance cap by default; a cap set by admin applies to card funding', async () => {
+    const u = await customer({ balance: 29_900_000 });
+    const free = await u.c.post(`${A}/wallet/fund`, { amount: 500_000 });
+    // No cap: the request goes on to the payment gateway (not running in this test).
+    expect(free.body.error?.code).not.toBe('BALANCE_LIMIT');
+    const saved = await getSetting(db, 'spend.limits');
+    await setSetting(db, 'spend.limits', { ...saved, maxBalance: 30_000_000 });
+    try {
+      const r = await u.c.post(`${A}/wallet/fund`, { amount: 500_000 });
+      expect(r.status).toBe(422);
+      expect(r.body.error.code).toBe('BALANCE_LIMIT');
+      expect(r.body.error.message).toBe(
+        'Wallets can hold up to ₦300,000.00. You can add ₦1,000.00 more.',
+      );
+    } finally {
+      await setSetting(db, 'spend.limits', saved);
+    }
   });
 });
 

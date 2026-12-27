@@ -42,7 +42,6 @@ import NewTicket from '../screens/support/NewTicket';
 import Ticket from '../screens/support/Ticket';
 import Profile from '../screens/settings/Profile';
 import Security from '../screens/settings/Security';
-import Kyc from '../screens/settings/Kyc';
 import Beneficiaries from '../screens/settings/Beneficiaries';
 import Scheduled from '../screens/settings/Scheduled';
 import Referrals from '../screens/settings/Referrals';
@@ -186,7 +185,6 @@ export default function Navigation() {
               <Stack.Screen name="Ticket" component={Ticket} />
               <Stack.Screen name="Profile" component={Profile} />
               <Stack.Screen name="Security" component={Security} />
-              <Stack.Screen name="Kyc" component={Kyc} />
               <Stack.Screen name="Beneficiaries" component={Beneficiaries} />
               <Stack.Screen name="Scheduled" component={Scheduled} />
               <Stack.Screen name="Referrals" component={Referrals} />

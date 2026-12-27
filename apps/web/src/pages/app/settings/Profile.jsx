@@ -148,7 +148,6 @@ function DetailsSection({ data }) {
     city: data.profile.city || '',
     state: data.profile.state || '',
   });
-  const locked = u.kycTier >= 2;
   const save = useSubmit(async (e) => {
     e.preventDefault();
     const r = await api('/profile', { method: 'PATCH', body: form });
@@ -171,24 +170,9 @@ function DetailsSection({ data }) {
           <Callout tone="danger">{save.error.message}</Callout>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            label="First name"
-            autoComplete="given-name"
-            disabled={locked}
-            {...field('firstName')}
-          />
-          <Input
-            label="Last name"
-            autoComplete="family-name"
-            disabled={locked}
-            {...field('lastName')}
-          />
+          <Input label="First name" autoComplete="given-name" {...field('firstName')} />
+          <Input label="Last name" autoComplete="family-name" {...field('lastName')} />
         </div>
-        {locked && (
-          <p className="text-sm text-muted">
-            Your name was verified with your BVN/NIN, so it can only be changed by support.
-          </p>
-        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
             label="Email"

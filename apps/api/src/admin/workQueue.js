@@ -14,12 +14,6 @@ export const QUEUES = [
     count: (db) => db('support_tickets').whereIn('status', ['open', 'awaiting_support']),
   },
   {
-    key: 'kycReviews',
-    permission: 'kyc.review',
-    nav: '/admin/users',
-    count: (db) => db('kyc_submissions').where({ status: 'pending' }),
-  },
-  {
     key: 'deletionRequests',
     permission: 'users.write',
     nav: '/admin/users',

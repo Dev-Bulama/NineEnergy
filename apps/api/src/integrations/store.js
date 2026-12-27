@@ -6,8 +6,6 @@ import { env } from '../config/env.js';
 export const INTEGRATIONS = {
   paystack: { secrets: ['secretKey'], public: ['publicKey'] },
   vtpass: { secrets: ['apiKey', 'publicKey', 'secretKey'], public: ['preset', 'baseUrl'] },
-  // Identity verification (BVN/NIN). provider: dojah. appId is not secret.
-  kyc: { secrets: ['secretKey'], public: ['provider', 'appId', 'baseUrl'] },
   // Alternative gateways: keys stored and tested now; checkout support comes later.
   flutterwave: { secrets: ['secretKey'], public: ['publicKey'] },
   monnify: { secrets: ['apiKey', 'secretKey'], public: ['contractCode', 'baseUrl'] },

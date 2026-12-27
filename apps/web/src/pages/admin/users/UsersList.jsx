@@ -32,12 +32,6 @@ const STATUS = [
   { value: 'banned', label: 'Banned' },
   { value: 'deleted', label: 'Deleted' },
 ];
-const KYC = [
-  { value: '', label: 'Any KYC tier' },
-  { value: '1', label: 'Tier 1' },
-  { value: '2', label: 'Tier 2' },
-  { value: '3', label: 'Tier 3' },
-];
 const ROLE = [
   { value: '', label: 'Everyone' },
   { value: 'customer', label: 'Customers' },
@@ -76,7 +70,6 @@ export default function UsersList() {
   const filters = {
     q: search.length >= 2 ? search : '',
     status: params.get('status') || '',
-    kycTier: params.get('kycTier') || '',
     role: params.get('role') || '',
     source: params.get('source') || '',
     sort: params.get('sort') || 'newest',
@@ -156,11 +149,6 @@ export default function UsersList() {
       ),
     },
     {
-      key: 'kyc',
-      header: 'KYC',
-      render: (u) => <span className="whitespace-nowrap">Tier {u.kycTier}</span>,
-    },
-    {
       key: 'balance',
       header: 'Balance',
       align: 'right',
@@ -214,12 +202,6 @@ export default function UsersList() {
             options={STATUS}
             value={filters.status}
             onChange={(e) => set('status', e.target.value)}
-          />
-          <Select
-            label="KYC tier"
-            options={KYC}
-            value={filters.kycTier}
-            onChange={(e) => set('kycTier', e.target.value)}
           />
           <Select
             label="Account type"

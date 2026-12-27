@@ -79,17 +79,6 @@ export const PROVIDERS = {
       field('from', 'From address', { placeholder: 'The Nine Energy <no-reply@…>' }),
     ],
   },
-  kyc: {
-    label: 'Identity checks (Dojah)',
-    category: 'identity',
-    description: 'BVN and NIN lookups for tier 2 verification.',
-    fields: [
-      field('provider', 'Provider', { placeholder: 'dojah' }),
-      field('appId', 'App ID'),
-      field('secretKey', 'Secret key', { secret: true }),
-      field('baseUrl', 'API base URL', { placeholder: 'https://sandbox.dojah.io' }),
-    ],
-  },
   apns: {
     label: 'Apple push (APNs)',
     category: 'messaging',
@@ -271,16 +260,6 @@ const CHECKS = {
     } finally {
       t.close();
     }
-  },
-  async kyc(cfg, fetchImpl) {
-    const base = cfg.public.baseUrl || 'https://sandbox.dojah.io';
-    const res = await fetchImpl(`${base}/api/v1/balance`, {
-      headers: { AppId: cfg.public.appId || '', Authorization: cfg.secrets.secretKey || '' },
-      signal: timeout(),
-    });
-    return res.ok
-      ? { ok: true, message: 'Dojah accepted these keys.' }
-      : { ok: false, message: `Dojah returned ${res.status}.` };
   },
   async apns(cfg) {
     // Token auth needs no network: if we can sign a provider token, Apple will accept it

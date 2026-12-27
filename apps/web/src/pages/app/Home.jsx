@@ -562,11 +562,8 @@ export default function Home() {
       </div>
       {limit?.dailyLimit && limit.spentToday > limit.dailyLimit * 0.8 && (
         <Callout tone="warning">
-          You’ve used {formatNaira(limit.spentToday)} of your {limit.label} daily limit of{' '}
-          {formatNaira(limit.dailyLimit)}.{' '}
-          <Link to="/app/settings/verification" className="font-semibold underline">
-            Raise your limit
-          </Link>
+          You’ve used {formatNaira(limit.spentToday)} of today’s limit of{' '}
+          {formatNaira(limit.dailyLimit)}. It resets at midnight.
         </Callout>
       )}
       <PopupFlyer />

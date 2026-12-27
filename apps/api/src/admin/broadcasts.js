@@ -37,7 +37,6 @@ export function segmentQuery(db, segment = {}) {
   if (segment.audience === 'active_30d') q.whereIn('u.id', bought(30));
   if (segment.audience === 'inactive_30d') q.whereNotIn('u.id', bought(30));
   if (segment.audience === 'new_7d') q.where('u.created_at', '>=', since(7));
-  if (segment.kycTier) q.where('u.kyc_tier', segment.kycTier);
   if (segment.tier) q.where('u.tier', segment.tier);
   if (segment.minBalance != null)
     q.whereIn('u.id', db('wallets').where('balance', '>=', segment.minBalance).select('user_id'));

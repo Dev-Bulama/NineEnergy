@@ -1,4 +1,5 @@
 import { normalizeNgPhone, formatNaira } from '@nine/shared';
+import { customerLimits } from '../wallet/limits.js';
 import { queueTransactionEvent } from '../reseller/webhooks.js';
 import { HttpError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
@@ -594,20 +595,19 @@ export function lagosDayStart(now = new Date()) {
   );
 }
 
-/** KYC tier daily limit. Runs inside the purchase transaction (row lock on the user). */
+/** Daily spending limit. Runs inside the purchase transaction (row lock on the user). */
 async function checkDailyLimit(trx, user, total) {
-  const tiers = await getSetting(trx, 'kyc.tiers');
-  const row = await trx('users').where({ id: user.id }).forUpdate().first('kyc_tier');
-  const tier = tiers[row.kyc_tier] || tiers[1];
-  if (!tier?.dailyLimit) return;
+  const { dailyLimit } = await customerLimits(trx);
+  await trx('users').where({ id: user.id }).forUpdate().first('id');
+  if (!dailyLimit) return;
   const spent = await spentToday(trx, user.id);
-  if (spent + total > tier.dailyLimit) {
-    const left = Math.max(0, tier.dailyLimit - spent);
+  if (spent + total > dailyLimit) {
+    const left = Math.max(0, dailyLimit - spent);
     throw new HttpError(
       422,
       'DAILY_LIMIT',
-      `This would pass your ${tier.label} daily limit of ${formatNaira(tier.dailyLimit)}. You can spend ${formatNaira(left)} more today, or upgrade your verification for a higher limit.`,
-      { limit: tier.dailyLimit, spent, tier: row.kyc_tier },
+      `This would pass the daily limit of ${formatNaira(dailyLimit)}. You can spend ${formatNaira(left)} more today.`,
+      { limit: dailyLimit, spent },
     );
   }
 }

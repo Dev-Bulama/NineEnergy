@@ -10,7 +10,6 @@ import {
   Unlock,
   KeyRound,
   ShieldOff,
-  FileText,
   UserCog,
 } from 'lucide-react';
 import { formatNaira } from '@nine/shared/money';
@@ -202,7 +201,6 @@ export default function UserDetail() {
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <UserStatusBadge status={u.status} />
-            <Badge tone="neutral">KYC tier {u.kycTier}</Badge>
             <Badge tone="neutral">{TIER_LABEL[u.tier]} pricing</Badge>
             {u.roles
               .filter((r) => r !== 'customer')
@@ -290,12 +288,6 @@ export default function UserDetail() {
             items={[
               ['Email', u.emailVerified ? 'Verified' : 'Not verified'],
               ['Phone', u.phoneVerified ? 'Verified' : 'Not verified'],
-              [
-                'KYC',
-                u.kycLabel && !u.kycLabel.includes(`Tier ${u.kycTier}`)
-                  ? `Tier ${u.kycTier} · ${u.kycLabel}`
-                  : `Tier ${u.kycTier}`,
-              ],
               ['Pricing tier', TIER_LABEL[u.tier]],
               [
                 'Referral code',
@@ -394,7 +386,6 @@ export default function UserDetail() {
           tabs={[
             { value: 'transactions', label: 'Transactions' },
             can('wallet.read') && { value: 'wallet', label: 'Wallet ledger' },
-            { value: 'kyc', label: 'KYC' },
             { value: 'logins', label: 'Sign-ins' },
             u.tier !== 'customer' && { value: 'api', label: 'API' },
           ].filter(Boolean)}
@@ -402,7 +393,6 @@ export default function UserDetail() {
         <Card padded={false} className="p-4" role="tabpanel">
           {tab === 'transactions' && <UserTransactions id={id} />}
           {tab === 'wallet' && <UserLedger id={id} />}
-          {tab === 'kyc' && <UserKyc user={u} />}
           {tab === 'logins' && <UserLogins user={u} />}
           {tab === 'api' && <UserDeveloper id={id} />}
         </Card>
@@ -551,68 +541,6 @@ function UserLedger({ id }) {
   );
 }
 
-const ID_LABEL = {
-  bvn: 'BVN',
-  nin: 'NIN',
-  passport: 'Passport',
-  drivers_licence: 'Driver’s licence',
-  voters_card: 'Voter’s card',
-  nin_slip: 'NIN slip',
-};
-
-export function KycDocuments({ documents }) {
-  if (!documents?.length) return null;
-  return (
-    <ul className="flex flex-wrap gap-2">
-      {documents.map((d) => (
-        <li key={d.id}>
-          <a
-            href={d.url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm hover:border-primary"
-          >
-            <FileText className="h-4 w-4" aria-hidden />
-            {d.name}
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function UserKyc({ user }) {
-  if (!user.kyc.length)
-    return <p className="p-2 text-[15px] text-muted">No verification submitted yet.</p>;
-  return (
-    <ul className="divide-y divide-line">
-      {user.kyc.map((k) => (
-        <li key={k.id} className="flex flex-col gap-2 p-2 py-4 md:flex-row md:items-start">
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="font-medium">
-              Tier {k.tier} · {ID_LABEL[k.idType] || k.idType}
-              {k.last4 ? ` ending ${k.last4}` : ''}
-            </p>
-            <p className="text-sm text-muted">
-              Submitted {formatLagos(k.createdAt)}
-              {k.provider ? ` · via ${k.provider}` : ''}
-              {k.matchedName ? ` · name on record: ${k.matchedName}` : ''}
-            </p>
-            {k.address && <p className="text-sm text-muted">{k.address}</p>}
-            {k.reviewedBy && (
-              <p className="text-sm text-muted">
-                Reviewed by {k.reviewedBy} {k.reviewNote ? `· “${k.reviewNote}”` : ''}
-              </p>
-            )}
-            <KycDocuments documents={k.documents} />
-          </div>
-          <StatusBadge status={k.status} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function UserLogins({ user }) {
   const columns = [
     {
@@ -654,14 +582,12 @@ function UserLogins({ user }) {
 }
 
 function EditUser({ user, open, onClose, onSaved }) {
-  const can = useCan();
   const toast = useToast();
   const [form, setForm] = useState(null);
   const f = form || {
     firstName: user.firstName,
     lastName: user.lastName,
     tier: user.tier,
-    kycTier: String(user.kycTier),
     reason: '',
   };
   const set = (k) => (e) => setForm({ ...f, [k]: e.target.value });
@@ -670,7 +596,6 @@ function EditUser({ user, open, onClose, onSaved }) {
     if (f.firstName !== user.firstName) body.firstName = f.firstName;
     if (f.lastName !== user.lastName) body.lastName = f.lastName;
     if (f.tier !== user.tier) body.tier = f.tier;
-    if (Number(f.kycTier) !== user.kycTier) body.kycTier = Number(f.kycTier);
     if (f.reason.trim()) body.reason = f.reason.trim();
     const r = await api(`/admin/users/${user.id}`, { method: 'PATCH', body });
     toast.success(r.changed.length ? 'Saved.' : 'Nothing changed.');
@@ -678,7 +603,6 @@ function EditUser({ user, open, onClose, onSaved }) {
     setForm(null);
     onClose();
   });
-  const kycChanged = Number(f.kycTier) !== user.kycTier;
   return (
     <Modal
       open={open}
@@ -711,18 +635,8 @@ function EditUser({ user, open, onClose, onSaved }) {
           value={f.tier}
           onChange={set('tier')}
         />
-        {can('kyc.review') && (
-          <Select
-            label="KYC tier"
-            hint="Sets the daily limit. Normally changed by verification."
-            options={[1, 2, 3].map((n) => ({ value: String(n), label: `Tier ${n}` }))}
-            value={f.kycTier}
-            onChange={set('kycTier')}
-          />
-        )}
         <TextArea
-          label={kycChanged ? 'Reason' : 'Reason (optional)'}
-          required={kycChanged}
+          label="Reason (optional)"
           value={f.reason}
           maxLength={255}
           onChange={set('reason')}

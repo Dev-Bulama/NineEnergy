@@ -10,7 +10,6 @@ const CATEGORIES = [
   { value: 'transaction', label: 'A purchase' },
   { value: 'wallet', label: 'Wallet or funding' },
   { value: 'account', label: 'My account' },
-  { value: 'kyc', label: 'Verification (KYC)' },
   { value: 'other', label: 'Something else' },
 ];
 

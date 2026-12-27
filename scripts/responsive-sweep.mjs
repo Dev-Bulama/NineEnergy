@@ -385,7 +385,6 @@ async function customerRoutes(page) {
 const adminRoutes = () => [
   '/admin',
   '/admin/users',
-  '/admin/users/kyc',
   '/admin/users/deletions',
   '/admin/users/upgrades',
   `/admin/users/${customer.publicId}`,

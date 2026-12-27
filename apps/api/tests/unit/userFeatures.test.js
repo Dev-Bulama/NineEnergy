@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { nextRunAt } from '../../src/orders/scheduled.js';
 import { pickCashbackRule, cashbackAmount } from '../../src/promotions/cashback.js';
 import { promoDiscount, normalizeCode } from '../../src/promotions/promo.js';
-import { namesMatch } from '../../src/kyc/index.js';
 import { sniff } from '../../src/lib/uploads.js';
 import { lagosDayStart } from '../../src/orders/purchase.js';
 
@@ -78,15 +77,6 @@ describe('promo codes', () => {
       500,
     );
     expect(promoDiscount({ value_type: 'flat', value: 50_000 }, 20_000)).toBe(20_000);
-  });
-});
-
-describe('KYC name match', () => {
-  const id = { firstName: 'ADA', middleName: 'CHIOMA', lastName: 'OKAFOR' };
-  it('needs both account names among the ID names, any order and case', () => {
-    expect(namesMatch({ first_name: 'Ada', last_name: 'Okafor' }, id)).toBe(true);
-    expect(namesMatch({ first_name: 'Chioma', last_name: 'okafor' }, id)).toBe(true);
-    expect(namesMatch({ first_name: 'Ada', last_name: 'Obi' }, id)).toBe(false);
   });
 });
 

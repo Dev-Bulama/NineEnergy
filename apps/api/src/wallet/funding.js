@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { customerLimits } from './limits.js';
 import { settleTransfer } from './withdrawals.js';
 import { fundingQuote, gatewayFee, formatNaira } from '@nine/shared';
 import { env } from '../config/env.js';
@@ -44,22 +45,20 @@ export async function quote(db, amount) {
  * returns the same funding and payment link instead of charging twice.
  */
 /**
- * KYC tier balance cap for card/bank checkout. Bank transfers to a virtual account can't be
- * refused, so they're credited regardless (and reported in admin).
+ * Wallet balance cap for card/bank checkout (none by default). Bank transfers to a virtual
+ * account can't be refused, so they're credited regardless (and reported in admin).
  */
 async function checkMaxBalance(db, user, amount) {
-  const tiers = await getSetting(db, 'kyc.tiers');
-  const row = await db('users').where({ id: user.id }).first('kyc_tier');
-  const tier = tiers[row?.kyc_tier] || tiers[1];
-  if (tier?.maxBalance == null) return;
+  const { maxBalance } = await customerLimits(db);
+  if (maxBalance == null) return;
   const w = await db('wallets').where({ user_id: user.id }).first('balance');
   const balance = Number(w?.balance || 0);
-  if (balance + amount > tier.maxBalance) {
-    const room = Math.max(0, tier.maxBalance - balance);
+  if (balance + amount > maxBalance) {
+    const room = Math.max(0, maxBalance - balance);
     throw new HttpError(
       422,
       'BALANCE_LIMIT',
-      `${tier.label} wallets can hold up to ${formatNaira(tier.maxBalance)}. You can add ${formatNaira(room)} more, or verify your identity for a higher limit.`,
+      `Wallets can hold up to ${formatNaira(maxBalance)}. You can add ${formatNaira(room)} more.`,
       { fields: { amount: `You can add up to ${formatNaira(room)}` } },
     );
   }

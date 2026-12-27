@@ -19,15 +19,6 @@ const fee = z
     cap: kobo.nullable(),
   })
   .strict();
-const tier = z
-  .object({
-    label: z.string().trim().min(1).max(40),
-    requirement: z.string().trim().min(1).max(120),
-    dailyLimit: kobo,
-    maxBalance: kobo.nullable(),
-  })
-  .strict();
-
 export const SETTINGS = {
   // ── Site ──
   'site.name': { group: 'site', label: 'Site name', schema: z.string().trim().min(2).max(60) },
@@ -69,17 +60,11 @@ export const SETTINGS = {
   },
 
   // ── Limits ──
-  'kyc.tiers': {
+  'spend.limits': {
     group: 'limits',
-    label: 'KYC tier limits',
+    label: 'Customer limits',
     money: true,
-    schema: z
-      .object({ 1: tier, 2: tier, 3: tier })
-      .strict()
-      .refine((t) => t[1].dailyLimit <= t[2].dailyLimit && t[2].dailyLimit <= t[3].dailyLimit, {
-        message: 'Higher tiers must allow at least as much as lower ones',
-        path: ['2', 'dailyLimit'],
-      }),
+    schema: z.object({ dailyLimit: kobo, maxBalance: kobo.nullable() }).strict(),
   },
   'purchases.limits': {
     group: 'limits',

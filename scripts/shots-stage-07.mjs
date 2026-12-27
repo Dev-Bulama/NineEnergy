@@ -20,7 +20,6 @@ const PAGES = [
   ['dashboard', '/admin'],
   ['users', '/admin/users'],
   ['user-detail', null], // filled in below
-  ['kyc-review', '/admin/users/kyc'],
   ['transactions', '/admin/transactions'],
   ['refund-queue', '/admin/transactions/refunds'],
   ['wallets', '/admin/wallet'],

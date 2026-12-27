@@ -50,8 +50,11 @@ describe('admin settings', () => {
       'security',
       'platform',
     ]);
-    const tiers = list.items.find((i) => i.key === 'kyc.tiers');
-    expect(tiers).toMatchObject({ money: true, group: 'limits' });
+    // One limit for every customer; the old verification tiers are gone.
+    const limits = list.items.find((i) => i.key === 'spend.limits');
+    expect(limits).toMatchObject({ money: true, group: 'limits' });
+    expect(limits.value).toEqual({ dailyLimit: 500_000_000, maxBalance: null });
+    expect(list.items.find((i) => i.key === 'kyc.tiers')).toBeUndefined();
 
     const noReason = await admin.c.put(`${A}/admin/settings/wallet.limits`, {
       value: { minFunding: 10_000, maxFunding: 60_000_000 },
@@ -243,8 +246,11 @@ describe('admin integrations', () => {
     await db('integrations').where({ provider: 'apns' }).del();
 
     // Saving with nothing new is fine (disabled, no keys).
-    expect((await sa.c.put(`${A}/admin/integrations/kyc`, { enabled: false })).status).toBe(200);
-    await db('integrations').where({ provider: 'kyc' }).del();
+    expect((await sa.c.put(`${A}/admin/integrations/termii`, { enabled: false })).status).toBe(200);
+    await db('integrations').where({ provider: 'termii' }).del();
+    // Identity checks are gone with KYC.
+    const providers = (await sa.c.get(`${A}/admin/integrations`)).body.items.map((i) => i.provider);
+    expect(providers).not.toContain('kyc');
 
     const admin = await staff(['admin']);
     expect((await admin.c.get(`${A}/admin/integrations`)).status).toBe(403);

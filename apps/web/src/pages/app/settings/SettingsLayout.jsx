@@ -4,7 +4,6 @@ import { cn } from '../../../lib/cn.js';
 const TABS = [
   ['profile', 'Profile'],
   ['security', 'Security'],
-  ['verification', 'Verification & limits'],
   ['notifications', 'Notifications'],
   ['beneficiaries', 'Saved numbers'],
   ['developers', 'Developers'],

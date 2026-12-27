@@ -122,7 +122,6 @@ export const SHOTS = [
   { name: '51-profile', screen: 'Profile' },
   { name: '52-security', screen: 'Security' },
   { name: '53-pin', screen: 'PinSetup', state: { user: { hasPin: false } } },
-  { name: '54-kyc', screen: 'Kyc' },
   { name: '55-saved-numbers', screen: 'Beneficiaries' },
   { name: '56-auto-top-ups', screen: 'Scheduled' },
   { name: '57-refer', screen: 'Referrals' },

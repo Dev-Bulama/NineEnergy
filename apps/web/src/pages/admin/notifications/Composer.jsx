@@ -22,7 +22,6 @@ const AUDIENCES = [
 
 export function segmentText(s = {}) {
   const parts = [AUDIENCES.find((a) => a.value === (s.audience || 'all'))?.label];
-  if (s.kycTier) parts.push(`KYC tier ${s.kycTier}`);
   if (s.tier) parts.push(`${s.tier.charAt(0).toUpperCase()}${s.tier.slice(1)}s`);
   if (s.minBalance != null) parts.push(`balance ≥ ₦${(s.minBalance / 100).toLocaleString()}`);
   return parts.join(' · ');
@@ -34,7 +33,6 @@ const blank = {
   link: '',
   kind: 'offer',
   audience: 'all',
-  kycTier: '',
   tier: '',
   minBalance: '',
   email: false,
@@ -50,7 +48,6 @@ const fromBroadcast = (b) =>
         link: b.link || '',
         kind: b.kind,
         audience: b.segment.audience || 'all',
-        kycTier: b.segment.kycTier ? String(b.segment.kycTier) : '',
         tier: b.segment.tier || '',
         minBalance: fromKobo(b.segment.minBalance),
         email: Boolean(b.channels.email),
@@ -72,7 +69,6 @@ export default function Composer({ broadcast, open, onClose, onSaved }) {
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e?.target ? e.target.value : e }));
   const segment = {
     audience: f.audience,
-    kycTier: f.kycTier ? Number(f.kycTier) : null,
     tier: f.tier || null,
     minBalance: toKobo(f.minBalance),
   };
@@ -190,17 +186,6 @@ export default function Composer({ broadcast, open, onClose, onSaved }) {
               options={AUDIENCES}
               value={f.audience}
               onChange={set('audience')}
-            />
-            <Select
-              label="KYC tier"
-              options={[
-                { value: '', label: 'Any tier' },
-                { value: '1', label: 'Tier 1' },
-                { value: '2', label: 'Tier 2' },
-                { value: '3', label: 'Tier 3' },
-              ]}
-              value={f.kycTier}
-              onChange={set('kycTier')}
             />
             <Select
               label="Account type"

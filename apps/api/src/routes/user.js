@@ -9,7 +9,6 @@ import { audit } from '../auth/audit.js';
 import { getAccess, serializeUser } from '../auth/users.js';
 import { saveUpload, sendUpload, removeUpload, IMAGE_TYPES } from '../lib/uploads.js';
 import { notifyLater } from '../notifications/index.js';
-import { kycStatus, verifyTier2, submitTier3 } from '../kyc/index.js';
 import { verifyBeneficiary } from '../orders/purchase.js';
 import { loadService } from '../catalogue/service.js';
 import { createSchedule, updateSchedule, serializeSchedule } from '../orders/scheduled.js';
@@ -63,17 +62,6 @@ export function userRouter({ db, limits }) {
         state: z.string().trim().max(80).optional(),
       })
       .parse(req.body);
-    const nameChange =
-      (body.firstName && body.firstName !== req.user.first_name) ||
-      (body.lastName && body.lastName !== req.user.last_name);
-    // A verified identity fixes the name: it was matched against the BVN/NIN.
-    if (nameChange && Number(req.user.kyc_tier) >= 2)
-      throw new HttpError(
-        409,
-        'NAME_LOCKED',
-        'Your name was verified with your BVN/NIN. Contact support to change it.',
-        { fields: { firstName: 'Verified names can’t be changed here' } },
-      );
     const userPatch = {};
     if (body.firstName) userPatch.first_name = body.firstName;
     if (body.lastName) userPatch.last_name = body.lastName;
@@ -217,45 +205,6 @@ export function userRouter({ db, limits }) {
       entityId: req.user.public_id,
     });
     res.json({ status: 'cancelled' });
-  });
-
-  // ── KYC ──
-  r.get('/kyc', ...auth, async (req, res) => {
-    res.set('Cache-Control', 'no-store').json(await kycStatus(db, req.user));
-  });
-
-  r.post('/kyc/tier2', ...verified, sensitive, async (req, res) => {
-    const body = z
-      .object({
-        idType: z.enum(['bvn', 'nin']),
-        idNumber: z
-          .string()
-          .trim()
-          .regex(/^\d{11}$/, 'Enter the 11-digit number'),
-        dateOfBirth: isoDate,
-      })
-      .parse(req.body);
-    const out = await verifyTier2(db, req.user, body);
-    await audit(db, req, {
-      action: 'kyc.tier2_verified',
-      entityType: 'user',
-      entityId: req.user.public_id,
-      after: { idType: body.idType, last4: body.idNumber.slice(-4) },
-    });
-    res.json(out);
-  });
-
-  r.post('/kyc/tier3', ...verified, sensitive, async (req, res) => {
-    const body = z
-      .object({
-        address: z.string().trim().min(5).max(255),
-        city: z.string().trim().min(2).max(80),
-        state: z.string().trim().min(2).max(80),
-        idType: z.enum(['passport', 'drivers_licence', 'voters_card', 'nin_slip']),
-        document: file,
-      })
-      .parse(req.body);
-    res.status(201).json(await submitTier3(db, req.user, body));
   });
 
   // ── Beneficiaries ──

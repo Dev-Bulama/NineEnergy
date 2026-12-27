@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import * as Keychain from 'react-native-keychain';
 import App from '../App';
 import { routeForLink } from '../src/lib/links';
-import { toIsoDate } from '../src/screens/settings/Kyc';
 import { BOOT, USER, calls, client, server, signedIn } from './helpers';
 
 const WALLET = {
@@ -175,7 +174,7 @@ test('requests account deletion with the password, after confirming', async () =
       'GET /profile': () => [
         200,
         {
-          user: { ...USER, kycTier: 1, deletionRequestedAt: deleted ? '2026-12-24' : null },
+          user: { ...USER, deletionRequestedAt: deleted ? '2026-12-24' : null },
           profile: {},
         },
       ],
@@ -207,15 +206,8 @@ test('maps website links to app screens', () => {
     params: { reference: 'TK-1' },
   });
   expect(routeForLink('/app/wallet/')).toEqual({ screen: 'Wallet' });
-  expect(routeForLink('/app/settings/verification')).toEqual({ screen: 'Kyc' });
+  expect(routeForLink('/app/settings/verification')).toEqual({ screen: 'Profile' });
   expect(routeForLink('/app/settings/developers')).toBeNull();
   expect(routeForLink('https://evil.example/app/wallet')).toBeNull();
   expect(routeForLink(null)).toBeNull();
-});
-
-test('reads typed dates of birth', () => {
-  expect(toIsoDate('7/3/1990')).toBe('1990-03-07');
-  expect(toIsoDate('31/02/1990')).toBeNull();
-  expect(toIsoDate('1990-03-07')).toBeNull();
-  expect(toIsoDate('01/01/2999')).toBeNull();
 });
