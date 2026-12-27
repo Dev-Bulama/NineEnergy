@@ -320,6 +320,8 @@ const SAMPLE = {
   title: 'Scheduled maintenance tonight',
   body: 'Purchases may be slow between 1am and 2am.',
   link: '/app',
+  inviter: 'Bola Adeyemi',
+  role: 'Finance',
 };
 const USES = {
   verify_email: 'Email verification code',
@@ -330,6 +332,7 @@ const USES = {
   mfa_setup: 'Two-step setup code (SMS)',
   pin_reset: 'Transaction PIN reset code',
   password_reset: 'Password reset link',
+  staff_invite: 'Admin invitation (set your password)',
   password_changed: 'Password changed alert',
   wallet_funded: 'Wallet funded receipt',
   purchase_success: 'Purchase receipt (with token or PIN)',

@@ -88,7 +88,7 @@ const Reports = lazy(() => import('./pages/admin/reports/Reports.jsx'));
 const AdminSettingsLayout = lazy(() => import('./pages/admin/settings/SettingsLayout.jsx'));
 const GeneralSettings = lazy(() => import('./pages/admin/settings/General.jsx'));
 const IntegrationsSettings = lazy(() => import('./pages/admin/settings/Integrations.jsx'));
-const RolesSettings = lazy(() => import('./pages/admin/settings/Roles.jsx'));
+const AdminManagement = lazy(() => import('./pages/admin/admins/AdminManagement.jsx'));
 const ScriptsSettings = lazy(() => import('./pages/admin/settings/Scripts.jsx'));
 const ComingSoon = lazy(() => import('./pages/app/ComingSoon.jsx'));
 const Bulk = lazy(() => import('./pages/app/Bulk.jsx'));
@@ -208,7 +208,7 @@ export default function App() {
                 <Route index element={<GeneralSettings />} />
                 <Route path="integrations" element={<IntegrationsSettings />} />
                 <Route path="scripts" element={<ScriptsSettings />} />
-                <Route path="roles" element={<RolesSettings />} />
+                <Route path="roles" element={<Navigate to="/admin/admins?tab=roles" replace />} />
               </Route>
               <Route path="system" element={<AdminSystem />} />
               <Route path="messages" element={<AdminMessages />} />
@@ -224,6 +224,7 @@ export default function App() {
                 <Route path="partners" element={<AdminPartners />} />
               </Route>
               <Route path="careers" element={<AdminCareersJobs />} />
+              <Route path="admins" element={<AdminManagement />} />
               <Route path="applications" element={<ToApplications />} />
               <Route path="content/new" element={<BannerEditor />} />
               <Route path="content/:id" element={<BannerEditor />} />

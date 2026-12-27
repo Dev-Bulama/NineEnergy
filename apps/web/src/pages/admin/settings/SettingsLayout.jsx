@@ -6,7 +6,6 @@ const TABS = [
   { to: '/admin/settings', label: 'General', end: true, perm: 'settings.manage' },
   { to: '/admin/settings/integrations', label: 'Integrations', perm: 'integrations.manage' },
   { to: '/admin/settings/scripts', label: 'Chatbot & scripts', perm: 'scripts.manage' },
-  { to: '/admin/settings/roles', label: 'Roles & staff', perm: 'roles.manage' },
 ];
 
 /** Admin › Settings: one tab per permission (settings, integrations, roles). */

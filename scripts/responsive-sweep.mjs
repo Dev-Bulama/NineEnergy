@@ -400,7 +400,7 @@ const adminRoutes = () => [
   '/admin/settings',
   '/admin/settings/integrations',
   '/admin/settings/scripts',
-  '/admin/settings/roles',
+  '/admin/admins',
   '/admin/system',
   '/admin/content',
   '/admin/content/site',

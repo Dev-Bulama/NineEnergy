@@ -179,7 +179,12 @@ async function superAdminCount(db) {
  * Replace a person's staff roles. Customer role stays as is. `email` finds an existing account
  * (staff sign up like customers, then get roles here).
  */
-export async function setStaffRoles(db, req, { userId, email, roles: roleNames }) {
+export async function setStaffRoles(
+  db,
+  req,
+  { userId, email, roles: roleNames },
+  { quiet = false } = {},
+) {
   const user = userId
     ? await db('users').where({ public_id: userId }).first()
     : await db('users')
@@ -238,7 +243,7 @@ export async function setStaffRoles(db, req, { userId, email, roles: roleNames }
     before: { roles: before.roles },
     after: { roles: after.roles },
   });
-  if (!before.isStaff && after.isStaff)
+  if (!before.isStaff && after.isStaff && !quiet)
     notifyLater(
       db,
       user.id,

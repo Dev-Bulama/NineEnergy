@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Menu,
   UserRound,
+  UserCog,
   Users,
   ArrowLeftRight,
   Boxes,
@@ -65,6 +66,12 @@ const NAV = [
 /** Admin console nav; each item shows only with one of its permissions. */
 const ADMIN_NAV = [
   { to: '/admin', end: true, label: 'Dashboard', icon: LayoutDashboard, any: ['dashboard.view'] },
+  {
+    to: '/admin/admins',
+    label: 'Admin management',
+    icon: UserCog,
+    any: ['roles.manage'],
+  },
   {
     to: '/admin/transactions',
     label: 'Transactions',
@@ -120,7 +127,7 @@ const ADMIN_NAV = [
     to: '/admin/settings',
     label: 'Settings',
     icon: SlidersHorizontal,
-    any: ['settings.manage', 'integrations.manage', 'roles.manage'],
+    any: ['settings.manage', 'integrations.manage', 'scripts.manage'],
   },
   { to: '/admin/system', label: 'Audit & system', icon: ScrollText, any: ['audit.read'] },
 ];

@@ -99,6 +99,17 @@ export const TEMPLATES = {
       appUrl,
     }),
   }),
+  staff_invite: ({ url, name, inviter, role, appUrl }) => ({
+    subject: `You’re invited to the ${APP_NAME} admin console`,
+    text: `Hi ${name}, ${inviter || 'an admin'} has invited you to the ${APP_NAME} admin console as ${role || 'a staff member'}. Set your password here (valid for 7 days): ${url}. Then sign in at ${appUrl}/admin and set up two-step sign-in.`,
+    html: layout({
+      title: 'You’re invited to the admin console',
+      intro: `Hi ${name}, ${inviter || 'an admin'} has invited you to the ${APP_NAME} admin console as ${role || 'a staff member'}. Set your password to get started. The link is valid for 7 days and can be used once.`,
+      button: { url, label: 'Set your password' },
+      outro: `Then sign in at ${appUrl}/admin. You’ll be asked to set up two-step sign-in. If you weren’t expecting this, you can ignore this email.`,
+      appUrl,
+    }),
+  }),
   password_changed: ({ name, appUrl }) => ({
     subject: `Your ${APP_NAME} password was changed`,
     text: `Hi ${name}, your password was just changed and other devices were signed out. If this wasn’t you, contact support immediately.`,
