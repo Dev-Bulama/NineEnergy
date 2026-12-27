@@ -271,12 +271,19 @@ export default function AppLayout({ variant = 'app' }) {
     await logout();
     navigate('/login', { replace: true });
   };
-  const tierLabel = user.isStaff
-    ? (user.roles || [])
-        .filter((r) => r !== 'customer')
-        .map((r) => r.replace('_', ' '))
-        .join(', ') || 'Staff'
-    : `Tier ${user.kycTier || 1} account`;
+  // Staff see their staff identity (role, photo) only in the admin console. On the customer
+  // side they look like any customer, so it's always clear which side is active.
+  const asStaff = admin && user.isStaff;
+  const roleLabel =
+    (user.roles || [])
+      .filter((r) => r !== 'customer')
+      .map((r) => {
+        const words = r.replace(/_/g, ' ');
+        return words[0].toUpperCase() + words.slice(1);
+      })
+      .join(', ') || 'Staff';
+  const tierLabel = asStaff ? roleLabel : `Tier ${user.kycTier || 1} account`;
+  const badgeUser = user.isStaff && !admin ? { ...user, avatarUrl: null } : user;
   const items = admin
     ? adminNavFor(user.permissions)
     : NAV.filter(
@@ -359,13 +366,25 @@ export default function AppLayout({ variant = 'app' }) {
                   onClick={() => setMenu((o) => !o)}
                   className="flex items-center gap-3 rounded-full py-1 pl-1 pr-2 hover:bg-white/5"
                 >
-                  <Avatar user={user} />
+                  <span className="relative">
+                    <Avatar user={badgeUser} />
+                    {asStaff && (
+                      <span
+                        className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full border-2 border-bg bg-primary text-black"
+                        title="Admin console"
+                      >
+                        <ShieldCheck className="h-3 w-3" aria-hidden />
+                      </span>
+                    )}
+                  </span>
                   <span className="sr-only">Account menu for </span>
                   <span className="hidden text-left sm:block">
                     <span className="block font-heading text-[15px] font-semibold leading-tight">
                       {user.firstName} {user.lastName}
                     </span>
-                    <span className="block text-xs text-muted">{tierLabel}</span>
+                    <span className="block text-xs text-muted" data-testid="account-role">
+                      {tierLabel}
+                    </span>
                   </span>
                   <ChevronDown className="h-4 w-4 text-muted" aria-hidden />
                 </button>
