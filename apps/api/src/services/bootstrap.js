@@ -11,6 +11,7 @@ export function bootstrapPayload(settings) {
     features: {
       ...(settings.features ?? {}),
       withdrawals: Boolean(settings['withdrawals.enabled']),
+      goldStars: Boolean(settings['goldStars.enabled']),
     },
     minAppVersion: settings['app.minVersion'] ?? {},
     // Where the apps' chat button goes (null: the Contact/Support screens instead).

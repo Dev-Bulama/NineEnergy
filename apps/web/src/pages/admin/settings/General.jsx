@@ -84,6 +84,8 @@ const LABELS = {
   marketers: 'Marketers',
   giftShop: 'Gift shop (1 point per successful purchase)',
   minPurchases: 'Successful purchases needed to become a marketer',
+  termsUrl: 'Terms & conditions link',
+  permitNumber: 'Approval / permit number',
   fee: 'Fee per withdrawal (₦)',
   min: 'Smallest withdrawal (₦)',
   maxPerDay: 'Most a customer can withdraw a day (₦)',

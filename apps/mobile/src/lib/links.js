@@ -28,6 +28,7 @@ export function routeForLink(link) {
     '/app/marketer': { screen: 'Marketer' },
     '/app/gift-shop': { screen: 'GiftShop' },
     '/app/withdraw': { screen: 'Withdraw' },
+    '/app/stars': { screen: 'GoldStars' },
     '/app/settings/profile': { screen: 'Profile' },
     '/app/settings/security': { screen: 'Security' },
     // Verification was removed; old links open the profile.

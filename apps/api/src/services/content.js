@@ -30,6 +30,9 @@ export function getPublicSettings(db) {
     const w = await db('settings').where({ key: 'withdrawals' }).first('value');
     const wDefault = DEFAULT_SETTINGS.find((d) => d.key === 'withdrawals')?.value;
     out['withdrawals.enabled'] = Boolean((w ? parseJson(w.value) : wDefault)?.enabled);
+    // Gold Stars: only whether it's running is public.
+    const g = await db('settings').where({ key: 'goldStars' }).first('value');
+    out['goldStars.enabled'] = Boolean(g && parseJson(g.value)?.enabled);
     return out;
   });
 }

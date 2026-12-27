@@ -240,6 +240,26 @@ export const SETTINGS = {
     label: 'Gift shop',
     schema: z.object({ enabled: z.boolean() }).strict(),
   },
+  goldStars: {
+    group: 'platform',
+    label: 'Gold Stars (promotion and prize draw)',
+    schema: z
+      .object({
+        enabled: z.boolean(),
+        minFunding: z.number().int().min(100).max(100_000_000),
+        // Blank until the promotion is approved.
+        termsUrl: z.union([
+          z.literal(''),
+          z.string().trim().max(500).url('Enter a full link, starting https://'),
+        ]),
+        permitNumber: z.string().trim().max(100),
+      })
+      .strict()
+      .refine((v) => !v.enabled || (v.termsUrl && v.permitNumber), {
+        path: ['enabled'],
+        message: 'Add the terms & conditions link and the permit number before switching it on',
+      }),
+  },
   marketers: {
     group: 'platform',
     label: 'Marketers',

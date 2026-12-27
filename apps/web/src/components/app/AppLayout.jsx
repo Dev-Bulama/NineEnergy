@@ -56,6 +56,7 @@ const NAV = [
   { to: '/app/bulk', label: 'Bulk purchase', icon: Layers, resellers: true },
   { to: '/app/referrals', label: 'Refer & earn', icon: Gift },
   { to: '/app/gift-shop', label: 'Gift shop', icon: PackageOpen },
+  { to: '/app/stars', label: 'Gold Stars', icon: Star, feature: 'goldStars' },
   { to: '/app/marketer', label: 'Marketer', icon: Megaphone },
   { to: '/app/review', label: 'Write a review', icon: Star },
   { to: '/app/notifications', label: 'Notifications', icon: Bell, badge: true },
