@@ -176,4 +176,24 @@ test.describe('admin', () => {
       await expect(page.getByRole('heading', { name: 'You can’t open this page' })).toBeVisible();
     }
   });
+
+  test('the account badge shows which side is active', async ({ page }, info) => {
+    test.skip(info.project.name === 'mobile', 'the name and role show from tablet width up');
+    const staff = await createStaff(['super_admin']);
+    const { id } = await db('users').where({ email: staff.email }).first('id');
+    await db('user_profiles')
+      .insert({ user_id: id, avatar_url: '/brand/emblem.svg' })
+      .onConflict('user_id')
+      .merge();
+    await adminSignIn(page, staff);
+    const badge = page.getByRole('button', { name: /Account menu for/ });
+    await expect(page.getByTestId('account-role')).toHaveText('Super admin');
+    await expect(badge.locator('img')).toHaveCount(1);
+    await expect(badge.getByTitle('Admin console')).toHaveCount(1);
+
+    await page.goto('/app');
+    await expect(page.getByTestId('account-role')).toHaveText(/^Tier \d account$/);
+    await expect(badge.locator('img')).toHaveCount(0);
+    await expect(badge.getByTitle('Admin console')).toHaveCount(0);
+  });
 });
