@@ -12,6 +12,7 @@ import {
 import { appLockEnabled, disableAppLock, enableAppLock } from '../../auth/appLock';
 import { APP_VERSION } from '../../config';
 import { SPACE, useTheme } from '../../theme';
+import { useBootstrap } from '../../lib/catalogue';
 
 const LINKS = [
   { title: 'Profile', screen: 'Profile' },
@@ -24,7 +25,7 @@ const LINKS = [
   { title: 'Refer & earn', screen: 'Referrals' },
   { title: 'Gift shop', screen: 'GiftShop' },
   { title: 'Marketer', screen: 'Marketer' },
-  { title: 'Withdraw earnings', screen: 'Withdraw' },
+  { title: 'Withdraw earnings', screen: 'Withdraw', feature: 'withdrawals' },
 ];
 
 function Row({ title, onPress, icon: Icon, right, danger, selected, role = 'button' }) {
@@ -58,6 +59,7 @@ function Row({ title, onPress, icon: Icon, right, danger, selected, role = 'butt
 
 export default function Settings({ navigation }) {
   const { colors, mode, setMode } = useTheme();
+  const { data: bootstrap } = useBootstrap();
   const { user, signOut } = useAuth();
   const [bio, setBio] = useState(null);
   // What the phone offers (fingerprint / Face ID), and whether the app lock is on.
@@ -161,7 +163,7 @@ export default function Settings({ navigation }) {
         Account
       </T>
       <Card style={{ paddingVertical: 0 }}>
-        {LINKS.map((l) => (
+        {LINKS.filter((l) => !l.feature || bootstrap?.features?.[l.feature]).map((l) => (
           <Row
             key={l.title}
             title={l.title}

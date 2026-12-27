@@ -24,6 +24,7 @@ import {
   formatLagos,
 } from '../../lib/wallet.js';
 import { apiDownload } from '../../lib/api.js';
+import { useBootstrap } from '../../lib/queries.js';
 import { useSubmit } from '../../lib/useSubmit.js';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
 import { cn } from '../../lib/cn.js';
@@ -53,6 +54,7 @@ function Amount({ row }) {
 export default function Wallet() {
   useDocumentMeta('Wallet | The Nine Energy');
   const wallet = useWallet();
+  const withdrawals = useBootstrap().data?.features?.withdrawals;
   const [hidden, setHidden] = useState(readHidden);
   // ?fund=1 (dashboard “Fund wallet”) opens the funding dialog straight away.
   const [fundOpen, setFundOpen] = useState(
@@ -179,9 +181,11 @@ export default function Wallet() {
             >
               Fund wallet
             </Button>
-            <Button as={Link} to="/app/withdraw" variant="secondary" leftIcon={Landmark}>
-              Withdraw earnings
-            </Button>
+            {withdrawals && (
+              <Button as={Link} to="/app/withdraw" variant="secondary" leftIcon={Landmark}>
+                Withdraw earnings
+              </Button>
+            )}
           </div>
           {w?.status === 'frozen' && (
             <Callout tone="warning" className="mt-4">

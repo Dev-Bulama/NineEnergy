@@ -4,7 +4,7 @@ import App from '../App';
 import { BOOT, USER, client, server, signedIn } from './helpers';
 
 const base = (extra = {}) => ({
-  'GET /bootstrap': [200, { ...BOOT, chat: { url: null } }],
+  'GET /bootstrap': [200, { ...BOOT, features: { withdrawals: true }, chat: { url: null } }],
   'GET /auth/me': [200, { user: USER }],
   'GET /dashboard': [200, { balance: 250_000, unread: 0, recent: [] }],
   'GET /catalogue': [200, { categories: [] }],
@@ -107,4 +107,12 @@ test('explains when there are no earnings to withdraw yet', async () => {
   expect(
     await screen.findByText('You need at least ₦1,050.00 in earnings to withdraw.'),
   ).toBeTruthy();
+});
+
+test('switched off: no withdraw link in Settings or on the wallet', async () => {
+  server({ ...base(), 'GET /bootstrap': [200, { ...BOOT, chat: { url: null } }] });
+  await render(<App client={client()} />);
+  await fireEvent.press(await screen.findByRole('button', { name: /Settings/ }));
+  expect(await screen.findByText('Wallet')).toBeTruthy();
+  expect(screen.queryByText('Withdraw earnings')).toBeNull();
 });

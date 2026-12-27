@@ -7,7 +7,7 @@ import { ArrowDownLeft, ArrowUpRight, Copy, CreditCard, Landmark } from '../../c
 import { Button, Callout, Card, Input, Loading, Screen, T } from '../../components/ui';
 import Chips from '../../components/Chips';
 import { api } from '../../api/client';
-import { newIdempotencyKey, toKobo } from '../../lib/catalogue';
+import { newIdempotencyKey, toKobo, useBootstrap } from '../../lib/catalogue';
 import { shortDate } from '../../lib/format';
 import { useSubmit } from '../../lib/useSubmit';
 import { SPACE, useTheme } from '../../theme';
@@ -15,6 +15,7 @@ import { SPACE, useTheme } from '../../theme';
 const PRESETS = [100_000, 200_000, 500_000, 1_000_000, 2_000_000];
 export default function Wallet({ navigation }) {
   const { colors } = useTheme();
+  const withdrawals = useBootstrap().data?.features?.withdrawals;
   const qc = useQueryClient();
   const w = useQuery({ queryKey: ['wallet'], queryFn: () => api('/wallet') });
   const history = useQuery({
@@ -191,13 +192,15 @@ export default function Wallet({ navigation }) {
         </T>
       </Card>
 
-      <Button
-        title="Withdraw earnings to a bank"
-        variant="secondary"
-        icon={Landmark}
-        style={{ marginTop: SPACE(4) }}
-        onPress={() => navigation.navigate('Withdraw')}
-      />
+      {withdrawals && (
+        <Button
+          title="Withdraw earnings to a bank"
+          variant="secondary"
+          icon={Landmark}
+          style={{ marginTop: SPACE(4) }}
+          onPress={() => navigation.navigate('Withdraw')}
+        />
+      )}
 
       <T
         variant="heading"

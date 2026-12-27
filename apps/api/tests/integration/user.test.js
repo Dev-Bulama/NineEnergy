@@ -452,6 +452,26 @@ describe('profile, avatar, deletion request, beneficiaries', () => {
     expect((await u.c.del(`${A}/account/avatar`)).status).toBe(204);
     expect((await u.c.get(`${A}/account/avatar`)).status).toBe(404);
 
+    // A second, customer-side photo (for staff accounts) is kept apart from the main one.
+    const main = await u.c.put(`${A}/account/avatar`, {
+      fileName: 'admin.png',
+      contentBase64: PNG,
+    });
+    const cust = await u.c.put(`${A}/account/avatar?kind=customer`, {
+      fileName: 'me.png',
+      contentBase64: PNG,
+    });
+    expect(cust.body.avatarUrl).toMatch(/^\/api\/v1\/account\/avatar\?kind=customer&v=/);
+    const me = (await u.c.get(`${A}/account/me`)).body.user;
+    expect(me.avatarUrl).toBe(main.body.avatarUrl);
+    expect(me.customerAvatarUrl).toBe(cust.body.avatarUrl);
+    expect((await u.c.get(`${A}/account/avatar?kind=customer`)).status).toBe(200);
+    expect((await u.c.del(`${A}/account/avatar?kind=customer`)).status).toBe(204);
+    const after = (await u.c.get(`${A}/account/me`)).body.user;
+    expect(after.customerAvatarUrl).toBeNull();
+    expect(after.avatarUrl).toBe(main.body.avatarUrl);
+    await u.c.del(`${A}/account/avatar`);
+
     const wrong = await u.c.post(`${A}/account/deletion`, { password: 'nope', reason: 'x' });
     expect(wrong.body.error.code).toBe('PASSWORD_INVALID');
     const del = await u.c.post(`${A}/account/deletion`, { password: u.password, reason: 'Moving' });

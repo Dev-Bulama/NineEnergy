@@ -107,7 +107,9 @@ export async function serializeUser(db, user) {
   const policy = await verificationPolicy(db);
   const access = await getAccess(db, user.id);
   const pin = await db('transaction_pins').where({ user_id: user.id }).first('user_id');
-  const profile = await db('user_profiles').where({ user_id: user.id }).first('avatar_url');
+  const profile = await db('user_profiles')
+    .where({ user_id: user.id })
+    .first('avatar_url', 'customer_avatar_url');
   const emailVerified = Boolean(user.email_verified_at);
   const phoneVerified = Boolean(user.phone_verified_at);
   return {
@@ -129,6 +131,8 @@ export async function serializeUser(db, user) {
     kycTier: Number(user.kyc_tier || 1),
     pricingTier: user.tier || 'customer',
     avatarUrl: profile?.avatar_url || null,
+    // Staff only: the photo shown on the customer side (the main one is for the admin console).
+    customerAvatarUrl: profile?.customer_avatar_url || null,
     deletionRequestedAt: user.deletion_requested_at || null,
     status: user.status,
     createdAt: user.created_at,

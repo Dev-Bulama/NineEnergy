@@ -8,7 +8,10 @@ export function bootstrapPayload(settings) {
     maintenanceMessage: settings['maintenance.enabled']
       ? settings['maintenance.message'] || ''
       : '',
-    features: settings.features ?? {},
+    features: {
+      ...(settings.features ?? {}),
+      withdrawals: Boolean(settings['withdrawals.enabled']),
+    },
     minAppVersion: settings['app.minVersion'] ?? {},
     // Where the apps' chat button goes (null: the Contact/Support screens instead).
     chat: { url: chatUrlFrom(settings.chat) },

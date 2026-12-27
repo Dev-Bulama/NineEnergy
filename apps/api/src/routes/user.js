@@ -97,32 +97,44 @@ export function userRouter({ db, limits }) {
     res.json({ user: await serializeUser(db, user) });
   });
 
-  // Avatar: stored privately; served to its owner (and staff, later) only.
+  // Photos: stored privately; served to their owner only. `?kind=customer` is the second photo
+  // staff accounts can have for the customer side (the main one shows in the admin console).
+  const PHOTO = {
+    main: { purpose: 'avatar', column: 'avatar_url', path: '/api/v1/account/avatar?' },
+    customer: {
+      purpose: 'avatar_customer',
+      column: 'customer_avatar_url',
+      path: '/api/v1/account/avatar?kind=customer&',
+    },
+  };
+  const photoKind = (req) => (req.query.kind === 'customer' ? PHOTO.customer : PHOTO.main);
+
   r.put('/account/avatar', ...auth, sensitive, async (req, res) => {
+    const kind = photoKind(req);
     const body = file.parse(req.body);
     const up = await saveUpload(db, {
       ownerId: req.user.id,
-      purpose: 'avatar',
+      purpose: kind.purpose,
       ...body,
       allowed: IMAGE_TYPES,
       maxBytes: 2_000_000,
       field: 'avatar',
     });
     const prev = await db('uploads')
-      .where({ owner_id: req.user.id, purpose: 'avatar' })
+      .where({ owner_id: req.user.id, purpose: kind.purpose })
       .whereNot('id', up.id);
     for (const p of prev) await removeUpload(db, p);
-    const url = `/api/v1/account/avatar?v=${up.public_id.slice(0, 8)}`;
+    const url = `${kind.path}v=${up.public_id.slice(0, 8)}`;
     await db('user_profiles')
-      .insert({ user_id: req.user.id, avatar_url: url })
+      .insert({ user_id: req.user.id, [kind.column]: url })
       .onConflict('user_id')
-      .merge(['avatar_url']);
+      .merge([kind.column]);
     res.json({ avatarUrl: url });
   });
 
   r.get('/account/avatar', ...auth, async (req, res) => {
     const up = await db('uploads')
-      .where({ owner_id: req.user.id, purpose: 'avatar' })
+      .where({ owner_id: req.user.id, purpose: photoKind(req).purpose })
       .orderBy('id', 'desc')
       .first();
     if (!up) throw new HttpError(404, 'NOT_FOUND', 'No photo.');
@@ -130,9 +142,12 @@ export function userRouter({ db, limits }) {
   });
 
   r.delete('/account/avatar', ...auth, async (req, res) => {
-    for (const p of await db('uploads').where({ owner_id: req.user.id, purpose: 'avatar' }))
+    const kind = photoKind(req);
+    for (const p of await db('uploads').where({ owner_id: req.user.id, purpose: kind.purpose }))
       await removeUpload(db, p);
-    await db('user_profiles').where({ user_id: req.user.id }).update({ avatar_url: null });
+    await db('user_profiles')
+      .where({ user_id: req.user.id })
+      .update({ [kind.column]: null });
     res.status(204).end();
   });
 

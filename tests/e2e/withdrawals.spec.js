@@ -23,6 +23,15 @@ async function earn(userId, amount) {
   );
 }
 
+// Switched off by default; this spec covers how it works when the business turns it on.
+test.beforeAll(async () => {
+  const row = await db('settings').where({ key: 'withdrawals' }).first('value');
+  const value = typeof row.value === 'string' ? JSON.parse(row.value) : row.value;
+  await db('settings')
+    .where({ key: 'withdrawals' })
+    .update({ value: JSON.stringify({ ...value, enabled: true }) });
+});
+
 test('withdraw earnings to a bank; Finance approves and Paystack pays', async ({ page }, info) => {
   test.setTimeout(120_000);
   const u = await createCustomer({ balance: 1_000_000 });

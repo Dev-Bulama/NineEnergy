@@ -25,7 +25,12 @@ export function getPublicSettings(db) {
     const rows = await db('settings').where({ is_public: true }).select('key', 'value');
     // Shipped defaults fill keys a database hasn't been re-seeded with yet.
     const defaults = DEFAULT_SETTINGS.filter((d) => d.is_public).map((d) => [d.key, d.value]);
-    return Object.fromEntries([...defaults, ...rows.map((r) => [r.key, parseJson(r.value)])]);
+    const out = Object.fromEntries([...defaults, ...rows.map((r) => [r.key, parseJson(r.value)])]);
+    // Only whether withdrawals are on is public (fees and limits stay private).
+    const w = await db('settings').where({ key: 'withdrawals' }).first('value');
+    const wDefault = DEFAULT_SETTINGS.find((d) => d.key === 'withdrawals')?.value;
+    out['withdrawals.enabled'] = Boolean((w ? parseJson(w.value) : wDefault)?.enabled);
+    return out;
   });
 }
 

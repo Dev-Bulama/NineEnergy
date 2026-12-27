@@ -38,10 +38,10 @@ export const DEFAULT_SETTINGS = [
     is_public: false,
   },
   // Withdrawals of earnings (referral rewards and cashback) to a bank account; every request
-  // is approved by Finance. Amounts in kobo.
+  // is approved by Finance. Amounts in kobo. Off until the business wants it (Settings › Platform).
   {
     key: 'withdrawals',
-    value: { enabled: true, fee: 5000, min: 100000, maxPerDay: 5000000 },
+    value: { enabled: false, fee: 5000, min: 100000, maxPerDay: 5000000 },
     is_public: false,
   },
   // Marketers: customers who have made this many successful purchases can join and get a

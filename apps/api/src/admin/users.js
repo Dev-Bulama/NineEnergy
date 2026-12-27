@@ -793,7 +793,9 @@ export async function completeDeletion(db, req, id) {
     { always: true, email: true },
   ).catch(() => {});
 
-  const uploads = await db('uploads').where({ owner_id: user.id, purpose: 'avatar' });
+  const uploads = await db('uploads')
+    .where({ owner_id: user.id })
+    .whereIn('purpose', ['avatar', 'avatar_customer']);
   const passwordHash = await hashSecret(crypto.randomBytes(32).toString('hex'));
   await db.transaction(async (trx) => {
     await trx('users')
@@ -815,6 +817,7 @@ export async function completeDeletion(db, req, id) {
       });
     await trx('user_profiles').where({ user_id: user.id }).update({
       avatar_url: null,
+      customer_avatar_url: null,
       date_of_birth: null,
       address: null,
       city: null,
