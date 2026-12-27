@@ -127,7 +127,7 @@ describe('admin settings', () => {
     expect((await u.c.get(`${A}/bootstrap`)).body.minAppVersion.android).toBe('1.2.0');
 
     await admin.c.put(`${A}/admin/settings/features`, {
-      value: { scheduledPurchases: false, promoCodes: false, gasOil: false, loyalty: false },
+      value: { scheduledPurchases: false, promoCodes: false, gasOil: false },
     });
     const sched = await u.c.post(`${A}/scheduled-purchases`, {
       service: 'mtn',

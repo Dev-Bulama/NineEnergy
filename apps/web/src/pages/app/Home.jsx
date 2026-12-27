@@ -453,7 +453,7 @@ function PromoPanel() {
           <span className="italic text-primary">save more!</span>
         </h2>
         <p className="mt-3 text-[16px] text-white/90">
-          Earn cashback on every purchase and bonuses when friends join.
+          Earn gift points on every purchase and bonuses when friends join.
         </p>
         <Button as={Link} to="/app/referrals" className="mt-auto self-start" size="md">
           Learn more <ArrowRight className="h-4 w-4" aria-hidden />

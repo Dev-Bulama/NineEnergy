@@ -26,7 +26,7 @@ export const PERMISSIONS = [
   ['orders.manage', 'Manage gas & oil orders', 'orders'],
   ['content.manage', 'Manage banners, CMS pages and FAQs', 'content'],
   ['careers.applications', 'Read job applications and CVs', 'content'],
-  ['promotions.manage', 'Manage promo codes, cashback and referral rules', 'content'],
+  ['promotions.manage', 'Manage promo codes and referral rules', 'content'],
   [
     'giftshop.manage',
     'Manage gift shop items; approve, send, ship or decline gift claims',

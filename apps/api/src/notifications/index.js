@@ -24,7 +24,7 @@ export const PREFERENCES = {
   },
   wallet: {
     label: 'Wallet',
-    description: 'Funding, cashback, referral bonuses, gift claims and low balance',
+    description: 'Funding, referral bonuses, gift claims and low balance',
     channels: { email: true, push: true },
   },
   reminders: {

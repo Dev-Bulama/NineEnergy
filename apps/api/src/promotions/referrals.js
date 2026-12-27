@@ -20,7 +20,12 @@ export async function maybeRewardReferral(db, refereeId, trigger, amount) {
   const referrer = await db('users')
     .where({ id: referee.referred_by, status: 'active' })
     .first('id', 'first_name');
-  const a = referrer ? Number(cfg.referrerBonus) || 0 : 0;
+  // Marketers bring customers in with their marketer code and earn no referral bonus, even
+  // through their personal code.
+  const marketer = referrer
+    ? await db('marketers').where({ user_id: referrer.id }).first('id')
+    : null;
+  const a = referrer && !marketer ? Number(cfg.referrerBonus) || 0 : 0;
   const b = Number(cfg.refereeBonus) || 0;
   if (referrer) await ensureWallet(db, referrer.id);
   await ensureWallet(db, refereeId);
@@ -36,7 +41,11 @@ export async function maybeRewardReferral(db, refereeId, trigger, amount) {
         referrer_amount: a,
         referee_amount: b,
         status: a + b > 0 ? 'credited' : 'skipped',
-        note: referrer ? null : 'Referrer account inactive',
+        note: !referrer
+          ? 'Referrer account inactive'
+          : marketer
+            ? 'Marketers get no referral bonus'
+            : null,
       });
       if (a + b > 0) {
         const acct = async (userId) =>

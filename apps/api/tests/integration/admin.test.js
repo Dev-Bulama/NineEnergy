@@ -561,24 +561,12 @@ describe('admin promotions', () => {
     expect((await sup.c.get(`${A}/admin/promo-codes`)).status).toBe(403);
   });
 
-  it('cashback rules and referral settings', async () => {
+  it('cashback is gone; referral settings still work', async () => {
     const mk = await staff(['content_manager']);
-    const cat = await db('service_categories').where({ slug: 'airtime' }).first('id');
-    const rule = await mk.c.post(`${A}/admin/cashback-rules`, {
-      name: 'Airtime 1%',
-      percentBp: 100,
-      cap: 5000,
-      scope: { type: 'category', id: cat.id },
-    });
-    expect(rule.status).toBe(201);
-    expect(rule.body.scope).toMatchObject({ type: 'category', name: expect.any(String) });
+    expect((await mk.c.get(`${A}/admin/cashback-rules`)).status).toBe(404);
     expect(
-      (await mk.c.post(`${A}/admin/cashback-rules`, { name: 'Huge', percentBp: 6000 })).status,
-    ).toBe(422);
-    const off = await mk.c.patch(`${A}/admin/cashback-rules/${rule.body.id}`, { isActive: false });
-    expect(off.body.state).toBe('paused');
-    expect((await mk.c.del(`${A}/admin/cashback-rules/${rule.body.id}`)).status).toBe(204);
-    expect(await lastAudit('cashback.delete', rule.body.id)).toBeTruthy();
+      (await mk.c.post(`${A}/admin/cashback-rules`, { name: 'Airtime 1%', percentBp: 100 })).status,
+    ).toBe(404);
 
     const before = (await mk.c.get(`${A}/admin/referrals`)).body;
     expect(before.settings).toMatchObject({ trigger: 'first_funding', referrerBonus: 10_000 });

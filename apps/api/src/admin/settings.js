@@ -220,7 +220,6 @@ export const SETTINGS = {
         gasOil: z.literal(false, {
           error: 'Gas & oil delivery is coming soon. It can’t be switched on yet.',
         }),
-        loyalty: z.boolean(),
       })
       .strict(),
   },
@@ -248,17 +247,6 @@ export const SETTINGS = {
       .object({
         enabled: z.boolean(),
         minPurchases: z.number().int().min(0).max(1000),
-      })
-      .strict(),
-  },
-  loyalty: {
-    group: 'platform',
-    label: 'Loyalty points',
-    schema: z
-      .object({
-        pointsPer100Naira: z.number().min(0).max(100),
-        pointValue: z.number().int().min(1).max(10_000),
-        minRedeem: z.number().int().min(1).max(1_000_000),
       })
       .strict(),
   },
