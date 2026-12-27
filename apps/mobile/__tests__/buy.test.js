@@ -130,8 +130,11 @@ test('buys airtime: network, number, amount, PIN, receipt', async () => {
   );
   await render(<App client={client()} />);
   await fireEvent.press(await screen.findByLabelText('Buy Airtime'));
+  // The number picks MTN; choosing Airtel by hand (a ported number) is kept.
+  await fireEvent.changeText(await screen.findByTestId('buy-beneficiary'), '08031234567');
+  expect(await screen.findByTestId('network-detected')).toBeTruthy();
   await fireEvent.press(await screen.findByRole('radio', { name: 'Airtel' }));
-  await fireEvent.changeText(screen.getByTestId('buy-beneficiary'), '08031234567');
+  expect(await screen.findByText('use MTN')).toBeTruthy();
   await fireEvent.press(screen.getByRole('radio', { name: '₦1,000' }));
   const pay = await screen.findByText('Pay ₦1,000.00');
   await fireEvent.press(pay);
@@ -139,6 +142,26 @@ test('buys airtime: network, number, amount, PIN, receipt', async () => {
   expect(await screen.findByText('Payment successful')).toBeTruthy();
   expect(screen.getByText('NE-ABC123')).toBeTruthy();
   expect(calls('POST /purchases')).toHaveLength(2); // one quote + one purchase
+});
+
+test('the network follows the number as it is typed', async () => {
+  server(base());
+  await render(<App client={client()} />);
+  await fireEvent.press(await screen.findByLabelText('Buy Airtime'));
+  const input = await screen.findByTestId('buy-beneficiary');
+  await fireEvent.changeText(input, '080');
+  expect(await screen.findByTestId('network-detecting')).toBeTruthy();
+  await fireEvent.changeText(input, '0802 123 4567');
+  expect(await screen.findByText(/selected Airtel for you/)).toBeTruthy();
+  await waitFor(() =>
+    expect(screen.getByRole('radio', { name: 'Airtel' })).toHaveProp('accessibilityState', {
+      checked: true,
+    }),
+  );
+  await fireEvent.changeText(input, '0803 123 4567');
+  expect(await screen.findByText(/selected MTN for you/)).toBeTruthy();
+  await fireEvent.changeText(input, '0800 123 4567');
+  expect(await screen.findByText(/couldn’t tell the network/)).toBeTruthy();
 });
 
 test('electricity: verifies the meter, then shows the token', async () => {
