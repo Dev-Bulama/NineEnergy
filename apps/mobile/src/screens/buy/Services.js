@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Callout, Loading, Screen, T } from '../../components/ui';
-import { ChevronRight } from '../../components/icons';
+import { ChevronDown, ChevronRight } from '../../components/icons';
 import {
   CATEGORY_ICONS,
   SOON_COPY,
@@ -48,6 +49,8 @@ function Row({ icon: Icon, title, subtitle, onPress, badge }) {
 export default function Services({ navigation }) {
   const q = useCatalogue();
   const soon = useComingSoon();
+  const [more, setMore] = useState(false);
+  const { colors } = useTheme();
   if (q.isPending) return <Loading />;
   return (
     <Screen edges={['left', 'right']} refreshing={q.isRefetching} onRefresh={q.refetch}>
@@ -75,12 +78,32 @@ export default function Services({ navigation }) {
           onPress={() => navigation.navigate('Buy', { category: c.slug })}
         />
       ))}
+      {/* Coming-soon services (gas, oil) wait behind "More". */}
       {SOON_SERVICES.some(soon) && (
+        <Pressable
+          onPress={() => setMore((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: more }}
+          testID="services-more"
+          style={({ pressed }) => [
+            styles.more,
+            { borderColor: colors.border, opacity: pressed ? 0.7 : 1 },
+          ]}
+        >
+          <T style={{ fontWeight: '700' }}>{more ? 'Show less' : 'More'}</T>
+          <ChevronDown
+            size={18}
+            color={colors.text}
+            style={{ transform: [{ rotate: more ? '180deg' : '0deg' }] }}
+          />
+        </Pressable>
+      )}
+      {more && SOON_SERVICES.some(soon) && (
         <T variant="label" accessibilityRole="header" style={{ marginTop: SPACE(4) }}>
           Coming soon
         </T>
       )}
-      {SOON_SERVICES.filter(soon).map((slug) => (
+      {(more ? SOON_SERVICES.filter(soon) : []).map((slug) => (
         <Row
           key={slug}
           icon={SOON_COPY[slug].icon}
@@ -101,6 +124,17 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.card,
     borderWidth: 1,
     marginBottom: SPACE(2.5),
+  },
+  more: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: SPACE(1.5),
+    minHeight: 44,
+    paddingHorizontal: SPACE(4),
+    borderWidth: 1,
+    borderRadius: 22,
+    marginTop: SPACE(2),
   },
   icon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   badge: {

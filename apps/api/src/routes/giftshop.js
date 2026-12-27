@@ -16,6 +16,7 @@ import {
   listRedemptions,
   myGiftShop,
   progressPhysical,
+  publicCatalogue,
   redeem,
   rejectClaim,
   sendGift,
@@ -26,6 +27,7 @@ import {
   claimVoucher,
   createVoucher,
   listVouchers,
+  voucherRecipients,
   previewAudience,
   rejectVoucher,
 } from '../giftshop/vouchers.js';
@@ -34,6 +36,10 @@ import {
 export function giftShopRouter({ db }) {
   const r = express.Router();
   const customer = [requireAuth, requireVerified({ db })];
+
+  r.get('/gift-shop/catalogue', async (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=60').json(await publicCatalogue(db));
+  });
 
   r.get('/gift-shop', ...customer, async (req, res) => {
     res.set('Cache-Control', 'no-store').json(await myGiftShop(db, req.user.id));
@@ -153,6 +159,10 @@ export function giftShopRouter({ db }) {
 
   r.get('/admin/gift-vouchers', ...sender, async (req, res) => {
     res.set('Cache-Control', 'no-store').json(await listVouchers(db, req.user.id));
+  });
+  r.get('/admin/gift-vouchers/:id/recipients', ...sender, async (req, res) => {
+    const id = z.uuid().parse(req.params.id);
+    res.set('Cache-Control', 'no-store').json(await voucherRecipients(db, id, req.query));
   });
   r.post('/admin/gift-vouchers/preview', ...maker, async (req, res) => {
     res.json(await previewAudience(db, req.body?.audience));

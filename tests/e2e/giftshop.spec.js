@@ -76,12 +76,9 @@ test('gift shop: admin adds gifts, customer claims, admin sends airtime and ship
 
   await page.getByRole('button', { name: `Claim ${bankName}` }).click();
   dialog = page.getByRole('dialog', { name: `Claim ${bankName}` });
-  await dialog.getByRole('button', { name: 'Claim gift' }).click();
-  await expect(
-    dialog.locator('[id$="-error"]').filter({ hasText: 'delivery address' }),
-  ).toBeVisible();
-  await dialog.getByLabel('Delivery address').fill('12 Zoo Road');
-  await dialog.getByLabel('State').selectOption('Kano');
+  // Collected at the office: no delivery address.
+  await expect(dialog.getByText('Collect it at our office')).toBeVisible();
+  await expect(dialog.getByLabel('Delivery address')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Claim gift' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId('gift-points')).toHaveText('0');
@@ -101,13 +98,13 @@ test('gift shop: admin adds gifts, customer claims, admin sends airtime and ship
   await expect(page.getByText('Gift sent')).toBeVisible();
 
   const bankRow = page.locator('tr:visible, li:visible').filter({ hasText: bankName }).last();
-  await bankRow.getByRole('button', { name: 'Mark shipped' }).click();
+  await bankRow.getByRole('button', { name: 'Ready to collect' }).click();
   await page
     .getByRole('dialog')
     .getByLabel(/Note for the customer/)
-    .fill('GIG 12345');
-  await page.getByRole('dialog').getByRole('button', { name: 'Mark shipped' }).click();
-  await expect(page.getByText('Marked shipped')).toBeVisible();
+    .fill('Ask for Ada at the front desk');
+  await page.getByRole('dialog').getByRole('button', { name: 'Ready to collect' }).click();
+  await expect(page.getByText('Customer told to collect it')).toBeVisible();
   await qualityGates(page);
   if (shots)
     await page.screenshot({
@@ -123,4 +120,19 @@ test('gift shop: admin adds gifts, customer claims, admin sends airtime and ship
     { status: 'delivered', kind: 'airtime' },
     { status: 'shipped', kind: 'physical' },
   ]);
+});
+
+test('anyone can browse the gift shop; claiming needs signing in', async ({ page }) => {
+  await page.goto('/');
+  const consent = page.getByRole('button', { name: 'Essential only' });
+  if (await consent.isVisible().catch(() => false)) await consent.click();
+  await page.getByRole('link', { name: 'Gift shop' }).first().click();
+  await expect(page).toHaveURL(/\/gift-shop$/);
+  await expect(page.getByRole('heading', { name: 'Buy, earn points, get gifts' })).toBeVisible();
+  await qualityGates(page);
+  const claim = page.getByRole('link', { name: /^Sign in to claim/ }).first();
+  if (await claim.count()) {
+    await claim.click();
+    await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Fgift-shop/);
+  }
 });

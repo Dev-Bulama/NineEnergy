@@ -40,7 +40,11 @@ export const DEFAULT_SETTINGS = [
   // Marketers: customers who have made this many successful purchases can join and get a
   // marketer code. Tracking only (who signed up whom, and when); no commission is paid.
   { key: 'marketers', value: { enabled: true, minPurchases: 1 }, is_public: false },
-  { key: 'giftShop', value: { enabled: true }, is_public: false },
+  {
+    key: 'giftShop',
+    value: { enabled: true, pickupAddress: '', pickupHours: '' },
+    is_public: false,
+  },
   // Gold Stars promotion and prize draw: off until it has regulatory approval and published
   // terms. minFunding: the smallest wallet funding (kobo) that moves a star.
   {
@@ -360,7 +364,7 @@ export const DEFAULT_BLOCKS = {
           { label: 'FAQs', href: '/faqs' },
           { label: 'Careers', href: '/careers' },
           { label: 'Marketers', href: '/marketers' },
-          { label: 'Gift shop', href: '/app/gift-shop' },
+          { label: 'Gift shop', href: '/gift-shop' },
           { label: 'Reviews', href: '/reviews' },
           { label: 'Contact', href: '/contact' },
         ],

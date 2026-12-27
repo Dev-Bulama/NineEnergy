@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import ShareRow from '../../components/ShareRow';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { NIGERIAN_STATES } from '@nine/shared';
-import { Copy, Megaphone, Share2 } from '../../components/icons';
+import { Copy, Megaphone } from '../../components/icons';
 import { Button, Callout, Card, Loading, Screen, T } from '../../components/ui';
 import Select from '../../components/Select';
 import Checkbox from '../../components/Checkbox';
@@ -133,17 +134,11 @@ function Dashboard({ m }) {
               setTimeout(() => setCopied(false), 1500);
             }}
           />
-          <Button
-            title="Share"
-            icon={Share2}
-            style={{ flex: 1 }}
-            onPress={() =>
-              Share.share({
-                message: `Pay for airtime, data, electricity and TV on The Nine Energy. Sign up with my code ${m.code}: ${link}`,
-              })
-            }
-          />
         </View>
+        <ShareRow
+          message={`Pay for airtime, data, electricity and TV on The Nine Energy. Sign up with my code ${m.code}: ${link}`}
+          url={link}
+        />
       </Card>
       <View style={styles.stats}>
         {[

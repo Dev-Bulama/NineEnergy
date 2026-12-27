@@ -15,6 +15,15 @@ test('an admin sends a voucher, a second approves, the customer claims it', asyn
   await db('users')
     .where({ id: c.id })
     .update({ created_at: new Date(`${year}-05-05T12:00:00Z`) });
+  // Joined the same year, but the admin leaves them out.
+  const other = await createCustomer();
+  await db('users')
+    .where({ id: other.id })
+    .update({
+      first_name: 'Left',
+      last_name: 'Out',
+      created_at: new Date(`${year}-06-06T12:00:00Z`),
+    });
 
   // Maker: creates the send.
   const maker = await createStaff(['admin']);
@@ -29,7 +38,11 @@ test('an admin sends a voucher, a second approves, the customer claims it', asyn
   await dialog.getByLabel('Gift points each').fill('500');
   await dialog.getByLabel('Joined from').fill(`${year}-01-01`);
   await dialog.getByLabel('Joined to').fill(`${year}-12-31`);
-  await dialog.getByRole('button', { name: 'Count customers' }).click();
+  await dialog.getByRole('button', { name: 'Show customers' }).click();
+  await expect(dialog.getByTestId('voucher-preview')).toHaveText('2 customers would get it.');
+  const customers = dialog.getByRole('list', { name: 'Customers' });
+  await expect(customers.getByRole('listitem')).toHaveCount(2);
+  await customers.getByLabel('Send to Left Out').uncheck();
   await expect(dialog.getByTestId('voucher-preview')).toHaveText('1 customer would get it.');
   await qualityGates(page);
   await dialog.getByRole('button', { name: 'Send for approval' }).click();
@@ -48,6 +61,16 @@ test('an admin sends a voucher, a second approves, the customer claims it', asyn
   await row.getByRole('button', { name: 'Approve' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Approve and send' }).click();
   await expect(row.getByText('0 of 1 claimed')).toBeVisible();
+  // Who it went to.
+  await row.getByRole('button', { name: `Recipients of ${title}` }).click();
+  const report = page.getByRole('dialog', { name: `Recipients: ${title}` });
+  await expect(report.getByRole('list', { name: 'Recipients' }).getByRole('listitem')).toHaveCount(
+    1,
+  );
+  await expect(report.getByText(c.email)).toBeVisible();
+  await expect(report.getByText('Left Out')).toHaveCount(0);
+  await qualityGates(page);
+  await page.keyboard.press('Escape');
 
   // Customer: claims it in the gift shop.
   await page.context().clearCookies();

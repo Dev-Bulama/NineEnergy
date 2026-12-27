@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { NIGERIAN_STATES } from '@nine/shared';
 import { Gift, Package, Phone, Wifi } from '../../components/icons';
 import { Button, Callout, Card, Input, Loading, Screen, T } from '../../components/ui';
-import Select from '../../components/Select';
 import Sheet from '../../components/Sheet';
 import { api } from '../../api/client';
 import { API_URL } from '../../config';
@@ -16,12 +14,12 @@ import { SPACE, useTheme } from '../../theme';
 const KIND = {
   airtime: { label: 'Airtime', icon: Phone },
   data: { label: 'Data', icon: Wifi },
-  physical: { label: 'Delivered to you', icon: Package },
+  physical: { label: 'Collect at our office', icon: Package },
 };
 const STATUS = {
   pending: 'Waiting for approval',
   processing: 'Sending',
-  shipped: 'Shipped',
+  shipped: 'Ready to collect',
   delivered: 'Delivered',
   rejected: 'Declined, points returned',
   failed: 'Not delivered, value in wallet',
@@ -76,11 +74,14 @@ export default function GiftShop() {
               </T>
               {d.items.length === 0 ? (
                 <T variant="muted">Keep buying to collect points; gifts are added here soon.</T>
-              ) : (
-                d.items.map((g) => (
-                  <GiftCard key={g.id} g={g} balance={d.balance} onClaim={() => setChosen(g)} />
-                ))
-              )}
+              ) : d.pickup?.address ? (
+                <T variant="muted" testID="gift-pickup" style={{ marginBottom: SPACE(3) }}>
+                  {`Gifts like power banks are collected at our office: ${d.pickup.address}${d.pickup.hours ? ` (${d.pickup.hours})` : ''}. Bring your claim reference.`}
+                </T>
+              ) : null}
+              {d.items.map((g) => (
+                <GiftCard key={g.id} g={g} balance={d.balance} onClaim={() => setChosen(g)} />
+              ))}
             </>
           )}
           <T variant="heading" style={styles.h}>
@@ -93,14 +94,18 @@ export default function GiftShop() {
               <Card key={r.reference}>
                 <T style={{ fontWeight: '600' }}>{r.item}</T>
                 <T variant="muted">{`${pts(r.points)} · ${shortDate(r.createdAt)}`}</T>
-                <T testID={`claim-status-${r.reference}`}>{STATUS[r.status]}</T>
+                <T testID={`claim-status-${r.reference}`}>
+                  {r.kind === 'physical' && r.status === 'delivered'
+                    ? 'Collected'
+                    : STATUS[r.status]}
+                </T>
                 {r.note && r.status !== 'pending' ? <T variant="muted">{r.note}</T> : null}
               </Card>
             ))
           )}
         </>
       )}
-      <ClaimSheet gift={chosen} onClose={() => setChosen(null)} />
+      <ClaimSheet gift={chosen} pickup={d?.pickup} onClose={() => setChosen(null)} />
     </Screen>
   );
 }
@@ -153,25 +158,38 @@ function GiftCard({ g, balance, onClaim }) {
   const { colors } = useTheme();
   const K = KIND[g.kind];
   const short = Math.max(0, g.points - balance);
+  const progress = Math.min(1, balance / g.points);
   return (
     <Card style={styles.gift}>
-      <View style={[styles.thumb, { backgroundColor: colors.surface2 || colors.border }]}>
+      <View style={[styles.picture, { backgroundColor: colors.surface2 || colors.border }]}>
         {g.image ? (
           <Image source={{ uri: `${API_URL}${g.image}` }} style={styles.img} resizeMode="contain" />
         ) : (
-          <K.icon size={28} color={colors.primary} />
+          <K.icon size={64} color={colors.primary} />
         )}
+        <View style={styles.pill}>
+          <T style={{ color: '#FFC300', fontWeight: '700' }}>{pts(g.points)}</T>
+        </View>
       </View>
-      <View style={{ flex: 1 }}>
-        <T style={{ fontWeight: '600' }}>{g.name}</T>
+      <View style={{ padding: SPACE(4) }}>
+        <T variant="heading">{g.name}</T>
         {g.description ? <T variant="muted">{g.description}</T> : null}
-        <T variant="muted">{`${K.label} · ${pts(g.points)}${g.inStock ? '' : ' · Out of stock'}`}</T>
+        <T variant="small">{`${K.label}${g.inStock ? '' : ' · Out of stock'}`}</T>
+        <View style={[styles.bar, { backgroundColor: colors.border }]}>
+          <View
+            style={[
+              styles.fill,
+              { width: `${Math.round(progress * 100)}%`, backgroundColor: colors.primary },
+            ]}
+          />
+        </View>
+        <T variant="small">{short > 0 ? `${pts(short)} to go` : 'You have enough points'}</T>
         <Button
           title={short > 0 ? `${short} more needed` : 'Claim'}
           variant={short > 0 ? 'secondary' : 'primary'}
           disabled={short > 0 || !g.inStock}
           onPress={onClaim}
-          style={{ marginTop: SPACE(2) }}
+          style={{ marginTop: SPACE(3) }}
           testID={`gift-claim-${g.id}`}
         />
       </View>
@@ -179,35 +197,21 @@ function GiftCard({ g, balance, onClaim }) {
   );
 }
 
-function ClaimSheet({ gift, onClose }) {
+function ClaimSheet({ gift, pickup, onClose }) {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [f, setF] = useState({});
+  const [phone, setPhone] = useState(null);
   const physical = gift?.kind === 'physical';
-  const defaults = {
-    phone: user?.phone ? `0${String(user.phone).slice(-10)}` : '',
-    recipientName: user ? `${user.firstName} ${user.lastName}` : '',
-    address: '',
-    state: '',
-  };
-  const val = (k) => f[k] ?? defaults[k];
+  const defaultPhone = user?.phone ? `0${String(user.phone).slice(-10)}` : '';
   const claim = useSubmit(async () => {
-    const body = { item: gift.id, phone: val('phone') };
-    if (physical)
-      Object.assign(body, {
-        recipientName: val('recipientName'),
-        address: val('address'),
-        state: val('state'),
-      });
-    await api('/gift-shop/redeem', { method: 'POST', body });
+    await api('/gift-shop/redeem', {
+      method: 'POST',
+      body: { item: gift.id, phone: phone ?? defaultPhone },
+    });
     await qc.invalidateQueries({ queryKey: ['gift-shop'] });
-    setF({});
+    setPhone(null);
     onClose();
   });
-  const set = (k) => (v) => {
-    setF({ ...f, [k]: v });
-    claim.clearField(k);
-  };
   return (
     <Sheet
       open={Boolean(gift)}
@@ -222,41 +226,22 @@ function ClaimSheet({ gift, onClose }) {
       testID="gift-claim-sheet"
     >
       {claim.message && <Callout tone="danger">{claim.message}</Callout>}
+      {physical && (
+        <Callout tone="info" title="Collect it at our office">
+          {`${pickup?.address ? `${pickup.address}${pickup.hours ? ` (${pickup.hours})` : ''}. ` : ''}We’ll tell you when it’s ready. Bring your claim reference.`}
+        </Callout>
+      )}
       <Input
-        label={physical ? 'Phone number for delivery' : 'Phone number to receive it'}
+        label={physical ? 'Phone number we can reach you on' : 'Phone number to receive it'}
         keyboardType="phone-pad"
-        value={val('phone')}
-        onChangeText={set('phone')}
+        value={phone ?? defaultPhone}
+        onChangeText={(v) => {
+          setPhone(v);
+          claim.clearField('phone');
+        }}
         error={claim.fields.phone}
         testID="gift-phone"
       />
-      {physical && (
-        <>
-          <Input
-            label="Who receives it"
-            value={val('recipientName')}
-            onChangeText={set('recipientName')}
-            error={claim.fields.recipientName}
-          />
-          <Input
-            label="Delivery address"
-            multiline
-            value={val('address')}
-            onChangeText={set('address')}
-            error={claim.fields.address}
-            testID="gift-address"
-          />
-          <Select
-            label="State"
-            placeholder="Choose a state"
-            options={NIGERIAN_STATES.map((s) => ({ value: s, label: s }))}
-            value={val('state')}
-            onChange={set('state')}
-            error={claim.fields.state}
-            testID="gift-state"
-          />
-        </>
-      )}
       <Button
         title="Claim gift"
         icon={Gift}
@@ -270,14 +255,29 @@ function ClaimSheet({ gift, onClose }) {
 
 const styles = StyleSheet.create({
   h: { marginTop: SPACE(6), marginBottom: SPACE(3) },
-  gift: { flexDirection: 'row', gap: SPACE(3), alignItems: 'flex-start' },
-  thumb: {
-    width: 64,
-    height: 64,
-    borderRadius: 12,
+  gift: { padding: 0, overflow: 'hidden' },
+  picture: {
+    height: 180,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  img: { width: 64, height: 64 },
+  img: { width: '100%', height: '100%' },
+  pill: {
+    position: 'absolute',
+    top: SPACE(3),
+    left: SPACE(3),
+    backgroundColor: 'rgba(0,0,0,0.8)',
+    borderRadius: 999,
+    paddingHorizontal: SPACE(3),
+    paddingVertical: SPACE(1),
+  },
+  bar: {
+    height: 8,
+    borderRadius: 4,
+    overflow: 'hidden',
+    marginTop: SPACE(3),
+    marginBottom: SPACE(1),
+  },
+  fill: { height: '100%', borderRadius: 4 },
 });

@@ -20,6 +20,7 @@ const LINKS = [
 function ServicesMenu({ services, active }) {
   const soon = useComingSoon();
   const [open, setOpen] = useState(false);
+  const [more, setMore] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
@@ -59,20 +60,36 @@ function ServicesMenu({ services, active }) {
           className="absolute left-1/2 top-full z-40 mt-2 w-[520px] -translate-x-1/2 animate-pop-in rounded-card border border-line bg-surface-1 p-3 shadow-card"
         >
           <ul className="grid grid-cols-2 gap-1">
-            {services.map((s) => (
-              <li key={s.slug}>
-                <Link
-                  to={`/services/${s.slug}`}
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-3 rounded-input px-3 py-2.5 hover:bg-white/5"
-                >
-                  <Icon name={s.icon} className="h-5 w-5 shrink-0 text-primary" />
-                  <span className="min-w-0 text-sm font-medium">{s.title}</span>
-                  {soon(s.slug) && <SoonBadge className="ml-auto shrink-0" />}
-                </Link>
-              </li>
-            ))}
+            {services
+              .filter((s) => !soon(s.slug) || more)
+              .map((s) => (
+                <li key={s.slug}>
+                  <Link
+                    to={`/services/${s.slug}`}
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-3 rounded-input px-3 py-2.5 hover:bg-white/5"
+                  >
+                    <Icon name={s.icon} className="h-5 w-5 shrink-0 text-primary" />
+                    <span className="min-w-0 text-sm font-medium">{s.title}</span>
+                    {soon(s.slug) && <SoonBadge className="ml-auto shrink-0" />}
+                  </Link>
+                </li>
+              ))}
           </ul>
+          {services.some((s) => soon(s.slug)) && (
+            <button
+              type="button"
+              aria-expanded={more}
+              onClick={() => setMore((v) => !v)}
+              className="mt-1 flex w-full items-center gap-1.5 rounded-input px-3 py-2 text-sm font-medium text-muted hover:text-primary"
+            >
+              {more ? 'Show less' : 'More (coming soon)'}
+              <ChevronDown
+                className={cn('h-4 w-4 transition-transform', more && 'rotate-180')}
+                aria-hidden
+              />
+            </button>
+          )}
           <Link
             to="/services"
             onClick={() => setOpen(false)}
@@ -92,6 +109,7 @@ export default function Header({ heroStyle = 'A' }) {
   const { pathname } = useLocation();
   const { data: services = [] } = useServicePages();
   const soon = useComingSoon();
+  const [drawerMore, setDrawerMore] = useState(false);
   const { user } = useAuth();
   const pill =
     heroStyle === 'B'
@@ -181,24 +199,40 @@ export default function Header({ heroStyle = 'A' }) {
           <p className="mt-3 px-4 text-xs font-semibold uppercase tracking-wider text-muted">
             Services
           </p>
-          {services.map((s) => (
-            <NavLink
-              key={s.slug}
-              to={`/services/${s.slug}`}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center gap-3 rounded-input px-4 py-2.5',
-                  isActive ? 'text-primary' : 'hover:bg-white/5',
-                )
-              }
+          {services
+            .filter((s) => !soon(s.slug) || drawerMore)
+            .map((s) => (
+              <NavLink
+                key={s.slug}
+                to={`/services/${s.slug}`}
+                className={({ isActive }) =>
+                  cn(
+                    'flex items-center gap-3 rounded-input px-4 py-2.5',
+                    isActive ? 'text-primary' : 'hover:bg-white/5',
+                  )
+                }
+              >
+                <Icon name={s.icon} className="h-5 w-5 shrink-0 text-primary" />
+                <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                  {s.title}
+                  {soon(s.slug) && <SoonBadge />}
+                </span>
+              </NavLink>
+            ))}
+          {services.some((s) => soon(s.slug)) && (
+            <button
+              type="button"
+              aria-expanded={drawerMore}
+              onClick={() => setDrawerMore((v) => !v)}
+              className="flex w-full items-center gap-1.5 rounded-input px-4 py-2.5 text-sm font-medium text-muted hover:text-primary"
             >
-              <Icon name={s.icon} className="h-5 w-5 shrink-0 text-primary" />
-              <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                {s.title}
-                {soon(s.slug) && <SoonBadge />}
-              </span>
-            </NavLink>
-          ))}
+              {drawerMore ? 'Show less' : 'More (coming soon)'}
+              <ChevronDown
+                className={cn('h-4 w-4 transition-transform', drawerMore && 'rotate-180')}
+                aria-hidden
+              />
+            </button>
+          )}
           <div className="my-3 h-px bg-line" />
           {LINKS.map((l) => (
             <NavLink

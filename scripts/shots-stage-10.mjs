@@ -67,6 +67,7 @@ for (const [w, h] of VP) {
   await cp.getByLabel('Email or phone number').fill(c.email);
   await cp.getByRole('textbox', { name: 'Password', exact: true }).fill(c.password);
   await cp.getByRole('button', { name: 'Sign in' }).click();
+  await cp.getByRole('button', { name: 'More', exact: true }).click();
   await cp.getByRole('list', { name: 'Coming soon' }).waitFor();
   await settle(cp);
   await cp.screenshot({ path: `${out}/pay-bills-${w}.png`, fullPage: true });

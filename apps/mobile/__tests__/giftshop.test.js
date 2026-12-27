@@ -80,30 +80,36 @@ test('shows points and claims an airtime gift; gifts out of reach say how many m
   await waitFor(() => expect(screen.getByTestId('gift-points')).toHaveTextContent('2'));
 });
 
-test('a physical gift asks for the delivery details the server wants', async () => {
+test('a physical gift is collected at the office: no delivery details', async () => {
+  let asked;
   server(
     base({
       'GET /gift-shop': [
         200,
-        { enabled: true, balance: 25, purchasesCounted: 25, items: ITEMS, redemptions: [] },
-      ],
-      'POST /gift-shop/redeem': [
-        422,
         {
-          error: {
-            code: 'VALIDATION_ERROR',
-            message: 'Add the delivery details.',
-            details: { fields: { address: 'Enter the delivery address' } },
-          },
+          enabled: true,
+          balance: 25,
+          purchasesCounted: 25,
+          items: ITEMS,
+          redemptions: [],
+          pickup: { address: '5 Office Road, Ikeja', hours: 'Mon–Fri 9am–5pm' },
         },
       ],
+      'POST /gift-shop/redeem': (init) => {
+        asked = JSON.parse(init.body);
+        return [201, { reference: 'GFT-1', status: 'pending' }];
+      },
     }),
   );
   await open();
-  await fireEvent.press(await screen.findByTestId(`gift-claim-${ITEMS[1].id}`));
-  expect(await screen.findByTestId('gift-address')).toBeTruthy();
+  expect(await screen.findByTestId('gift-pickup')).toHaveTextContent(
+    /collected at our office: 5 Office Road, Ikeja \(Mon–Fri 9am–5pm\)/,
+  );
+  await fireEvent.press(screen.getByTestId(`gift-claim-${ITEMS[1].id}`));
+  expect(await screen.findByText('Collect it at our office')).toBeTruthy();
+  expect(screen.queryByTestId('gift-address')).toBeNull();
   await fireEvent.press(screen.getByTestId('gift-claim-submit'));
-  expect(await screen.findByText('Enter the delivery address')).toBeTruthy();
+  await waitFor(() => expect(asked).toEqual({ item: ITEMS[1].id, phone: expect.any(String) }));
 });
 
 test('a voucher from the team is claimed into gift points', async () => {

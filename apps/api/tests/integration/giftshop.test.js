@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import request from 'supertest';
 import { createApp } from '../../src/app.js';
 import { createDb } from '../../src/db/knex.js';
 import { previewCatalogue, confirmCatalogueImport } from '../../src/catalogue/importer.js';
@@ -188,7 +189,7 @@ describe('gift shop', () => {
     expect(row.status).toBe('pending');
   });
 
-  it('physical gift: delivery details, stock, ship, deliver; declining returns the points', async () => {
+  it('physical gift: collected at the office; stock; ready, collected; declining returns the points', async () => {
     const item = await newItem({
       name: 'Power bank 10,000mAh',
       kind: 'physical',
@@ -197,19 +198,18 @@ describe('gift shop', () => {
     });
     expect(item.status).toBe(201);
     const u = await shopper(2);
-    const noAddress = await u.c.post(`${A}/gift-shop/redeem`, {
-      item: item.body.id,
-      phone: '08011111111',
+    await setSetting(db, 'giftShop', {
+      enabled: true,
+      pickupAddress: '5 Office Road, Ikeja',
+      pickupHours: 'Mon–Fri 9am–5pm',
     });
-    expect(noAddress.status).toBe(422);
-    expect(noAddress.body.error.details.fields).toHaveProperty('address');
-    const body = {
-      item: item.body.id,
-      phone: '08011111111',
-      recipientName: 'Ada Obi',
-      address: '12 Zoo Road, Kano',
-      state: 'Kano',
-    };
+    // Anyone can browse the catalogue; it says where gifts are collected.
+    const cat = await request(app).get(`${A}/gift-shop/catalogue`);
+    expect(cat.status).toBe(200);
+    expect(cat.body.pickup).toEqual({ address: '5 Office Road, Ikeja', hours: 'Mon–Fri 9am–5pm' });
+    expect(cat.body.items.some((i) => i.id === item.body.id)).toBe(true);
+    // No delivery details needed: the customer collects it.
+    const body = { item: item.body.id, phone: '08011111111' };
     const first = await u.c.post(`${A}/gift-shop/redeem`, body);
     expect(first.status).toBe(201);
     const sold = await u.c.post(`${A}/gift-shop/redeem`, body);
@@ -219,9 +219,16 @@ describe('gift shop', () => {
     expect((await admin.c.post(`${A}/admin/gift-shop/redemptions/${ref}/send`)).status).toBe(409);
     const shipped = await admin.c.post(`${A}/admin/gift-shop/redemptions/${ref}/progress`, {
       status: 'shipped',
-      note: 'GIG waybill 123',
     });
-    expect(shipped.body.status).toBe('shipped');
+    expect(shipped.body.status).toBe('shipped'); // ready to collect
+    await expect
+      .poll(() =>
+        db('notifications').where({ user_id: u.id, type: 'gift.shipped' }).first('title', 'body'),
+      )
+      .toMatchObject({
+        title: 'Your gift is ready to collect',
+        body: `Collect Power bank 10,000mAh at our office: 5 Office Road, Ikeja (Mon–Fri 9am–5pm). Show reference ${ref}.`,
+      });
     const delivered = await admin.c.post(`${A}/admin/gift-shop/redemptions/${ref}/progress`, {
       status: 'delivered',
     });
@@ -248,7 +255,7 @@ describe('gift shop', () => {
     ).toBe(422);
     const rejected = await admin.c.post(
       `${A}/admin/gift-shop/redemptions/${second.body.reference}/reject`,
-      { note: 'Address is outside our delivery area.' },
+      { note: 'Not collected in time.' },
     );
     expect(rejected.body.status).toBe('rejected');
     expect((await u.c.get(`${A}/gift-shop`)).body.balance).toBe(1);

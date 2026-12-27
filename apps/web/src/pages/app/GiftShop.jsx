@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Gift, Package, Phone, Smartphone, Ticket, Wifi } from 'lucide-react';
-import { NIGERIAN_STATES } from '@nine/shared/constants';
+import { Gift, MapPin, Smartphone, Ticket } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -10,11 +9,10 @@ import {
   EmptyState,
   Input,
   Modal,
-  Select,
   Skeleton,
   useToast,
 } from '../../components/ui/index.js';
-import { TextArea } from '../../components/admin/kit.jsx';
+import { GiftGrid, pts } from '../../components/app/GiftGrid.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { api } from '../../lib/api.js';
 import { useSubmit } from '../../lib/useSubmit.js';
@@ -22,22 +20,35 @@ import { formatLagos } from '../../lib/wallet.js';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
 import { formatDay } from '../../lib/careers.js';
 
-const KIND = {
-  airtime: { label: 'Airtime', icon: Phone },
-  data: { label: 'Data', icon: Wifi },
-  physical: { label: 'Delivered to you', icon: Package },
-};
-
-export const CLAIM_STATUS = {
+const CLAIM_STATUS = {
   pending: { label: 'Waiting for approval', tone: 'warning' },
   processing: { label: 'Sending', tone: 'info' },
-  shipped: { label: 'Shipped', tone: 'info' },
+  shipped: { label: 'Ready to collect', tone: 'info' },
   delivered: { label: 'Delivered', tone: 'success' },
   rejected: { label: 'Declined, points returned', tone: 'neutral' },
   failed: { label: 'Not delivered, value in wallet', tone: 'danger' },
 };
 
-const pts = (n) => `${n.toLocaleString()} point${n === 1 ? '' : 's'}`;
+/** A claim's status label; physical gifts are collected, not delivered. */
+export function claimStatus(r) {
+  if (r.kind === 'physical' && r.status === 'delivered')
+    return { label: 'Collected', tone: 'success' };
+  return CLAIM_STATUS[r.status];
+}
+
+/** Where physical gifts are collected. */
+export function Pickup({ pickup }) {
+  if (!pickup?.address) return null;
+  return (
+    <p className="flex items-start gap-2 text-sm text-muted" data-testid="gift-pickup">
+      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+      <span>
+        Gifts like power banks are collected at our office: {pickup.address}
+        {pickup.hours ? ` (${pickup.hours})` : ''}. Bring your claim reference.
+      </span>
+    </p>
+  );
+}
 
 /** Vouchers our team sent: claiming one adds its points to the customer's gift points. */
 function MyVouchers({ vouchers }) {
@@ -140,6 +151,7 @@ export default function GiftShop() {
           <h2 id="gifts-h" className="font-heading text-xl font-semibold">
             Gifts
           </h2>
+          <Pickup pickup={d.pickup} />
           {d.items.length === 0 ? (
             <Card>
               <EmptyState
@@ -149,46 +161,7 @@ export default function GiftShop() {
               />
             </Card>
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {d.items.map((g) => {
-                const K = KIND[g.kind];
-                const short = Math.max(0, g.points - d.balance);
-                return (
-                  <li key={g.id}>
-                    <Card className="flex h-full flex-col gap-3">
-                      <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-input bg-surface-2">
-                        {g.image ? (
-                          <img src={g.image} alt="" className="h-full w-full object-contain" />
-                        ) : (
-                          <K.icon className="h-12 w-12 text-primary" aria-hidden />
-                        )}
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold">{g.name}</p>
-                        {g.description && (
-                          <p className="mt-1 text-sm text-muted">{g.description}</p>
-                        )}
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          <Badge tone="neutral">{K.label}</Badge>
-                          {!g.inStock && <Badge tone="warning">Out of stock</Badge>}
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-heading text-lg font-bold">{pts(g.points)}</span>
-                        <Button
-                          size="sm"
-                          disabled={short > 0 || !g.inStock}
-                          onClick={() => setChosen(g)}
-                        >
-                          {short > 0 ? `${short} more needed` : 'Claim'}
-                          <span className="sr-only"> {short > 0 ? `for ${g.name}` : g.name}</span>
-                        </Button>
-                      </div>
-                    </Card>
-                  </li>
-                );
-              })}
-            </ul>
+            <GiftGrid items={d.items} balance={d.balance} onClaim={setChosen} />
           )}
         </section>
       )}
@@ -213,38 +186,37 @@ export default function GiftShop() {
                       <p className="mt-1 text-sm text-muted">{r.note}</p>
                     )}
                   </div>
-                  <Badge tone={CLAIM_STATUS[r.status].tone}>{CLAIM_STATUS[r.status].label}</Badge>
+                  <Badge tone={claimStatus(r).tone}>{claimStatus(r).label}</Badge>
                 </li>
               ))}
             </ul>
           </Card>
         )}
       </section>
-      <ClaimModal gift={chosen} onClose={() => setChosen(null)} />
+      <ClaimModal gift={chosen} pickup={d.pickup} onClose={() => setChosen(null)} />
     </div>
   );
 }
 
-function ClaimModal({ gift, onClose }) {
+function ClaimModal({ gift, pickup, onClose }) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const toast = useToast();
-  const [f, setF] = useState({});
+  const [phone, setPhone] = useState(null);
   const physical = gift?.kind === 'physical';
-  const val = (k, d = '') => f[k] ?? d;
   const defaultPhone = user?.phone ? `0${String(user.phone).slice(-10)}` : '';
   const claim = useSubmit(async () => {
-    const body = { item: gift.id, phone: val('phone', defaultPhone) };
-    if (physical)
-      Object.assign(body, {
-        recipientName: val('recipientName', user ? `${user.firstName} ${user.lastName}` : ''),
-        address: val('address'),
-        state: val('state'),
-      });
-    await api('/gift-shop/redeem', { method: 'POST', body });
+    await api('/gift-shop/redeem', {
+      method: 'POST',
+      body: { item: gift.id, phone: phone ?? defaultPhone },
+    });
     await qc.invalidateQueries({ queryKey: ['gift-shop'] });
-    toast.success('Gift claimed. We’ll let you know when it’s on its way.');
-    setF({});
+    toast.success(
+      physical
+        ? 'Gift claimed. We’ll tell you when it’s ready to collect.'
+        : 'Gift claimed. We’ll let you know when it’s on its way.',
+    );
+    setPhone(null);
     onClose();
   });
   const err = claim.fields;
@@ -274,44 +246,23 @@ function ClaimModal({ gift, onClose }) {
           {claim.error && !Object.keys(err).length && (
             <Callout tone="danger">{claim.error.message}</Callout>
           )}
+          {physical && (
+            <Callout tone="info" title="Collect it at our office">
+              {pickup?.address
+                ? `${pickup.address}${pickup.hours ? ` (${pickup.hours})` : ''}. `
+                : ''}
+              We’ll tell you when it’s ready. Bring your claim reference.
+            </Callout>
+          )}
           <Input
-            label={physical ? 'Phone number for delivery' : 'Phone number to receive it'}
+            label={physical ? 'Phone number we can reach you on' : 'Phone number to receive it'}
             leftIcon={Smartphone}
             inputMode="tel"
             required
-            value={val('phone', defaultPhone)}
+            value={phone ?? defaultPhone}
             error={err.phone}
-            onChange={(e) => setF({ ...f, phone: e.target.value })}
+            onChange={(e) => setPhone(e.target.value)}
           />
-          {physical && (
-            <>
-              <Input
-                label="Who receives it"
-                required
-                maxLength={120}
-                value={val('recipientName', user ? `${user.firstName} ${user.lastName}` : '')}
-                error={err.recipientName}
-                onChange={(e) => setF({ ...f, recipientName: e.target.value })}
-              />
-              <TextArea
-                label="Delivery address"
-                required
-                maxLength={500}
-                value={val('address')}
-                error={err.address}
-                onChange={(e) => setF({ ...f, address: e.target.value })}
-              />
-              <Select
-                label="State"
-                required
-                placeholder="Choose a state"
-                options={NIGERIAN_STATES.map((s) => ({ value: s, label: s }))}
-                value={val('state')}
-                error={err.state}
-                onChange={(e) => setF({ ...f, state: e.target.value })}
-              />
-            </>
-          )}
         </div>
       )}
     </Modal>

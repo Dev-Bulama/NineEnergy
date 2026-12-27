@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Zap, ChevronRight, Play } from 'lucide-react';
+import { Zap, ChevronRight, Gift, Play } from 'lucide-react';
 import { cn } from '../../lib/cn.js';
 
 /** Landing hero. `content.style` 'A' (01, woman + phone) or 'B' (02, house + utilities). */
@@ -88,6 +88,13 @@ export default function Hero({ content }) {
                 <ChevronRight className="h-5 w-5" aria-hidden />
               </Link>
             )}
+            <Link
+              to="/gift-shop"
+              className="inline-flex h-14 items-center gap-2 rounded-full border-2 border-primary bg-black/50 px-7 font-heading text-lg font-semibold text-white backdrop-blur transition-colors hover:bg-primary hover:text-black"
+            >
+              <Gift className="h-5 w-5" aria-hidden />
+              Gift shop
+            </Link>
             {content.secondaryCta && (
               <a
                 href={content.secondaryCta.href}

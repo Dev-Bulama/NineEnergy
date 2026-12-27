@@ -18,13 +18,30 @@ import { myVouchers } from './vouchers.js';
  * once and waits for staff. Approving an airtime or data gift credits the customer's wallet
  * from the promotions account and buys it through VTpass straight away (if VTpass then fails,
  * the purchase engine refunds the value to the wallet, so the customer keeps the gift's value).
- * Physical gifts are marked shipped, then delivered. Refusing a claim gives the points back.
+ * Physical gifts are not delivered: customers collect them at the office. Staff mark a claim
+ * ready to collect (stored as 'shipped'), then collected (stored as 'delivered'). Refusing a
+ * claim gives the points back.
  */
 
 const EARN_CHANNELS = ['web', 'ios', 'android', 'schedule'];
 
 export async function giftShopSettings(db) {
-  return { enabled: true, ...((await getSetting(db, 'giftShop')) || {}) };
+  return {
+    enabled: true,
+    pickupAddress: '',
+    pickupHours: '',
+    ...((await getSetting(db, 'giftShop')) || {}),
+  };
+}
+
+/** Where physical gifts are collected: the gift shop's pickup address, else the contact one. */
+export async function pickupPlace(db) {
+  const cfg = await giftShopSettings(db);
+  const contact = (await getSetting(db, 'site.contact')) || {};
+  return {
+    address: cfg.pickupAddress || contact.address || '',
+    hours: cfg.pickupHours || '',
+  };
 }
 
 export async function pointsBalance(db, userId) {
@@ -250,6 +267,7 @@ export async function myGiftShop(db, userId) {
     purchasesCounted: Number(earned),
     items: cfg.enabled ? await listItems(db) : [],
     vouchers: cfg.enabled ? await myVouchers(db, userId) : [],
+    pickup: await pickupPlace(db),
     redemptions: (
       await redemptionQuery(db)
         .where('g.user_id', userId)
@@ -257,6 +275,16 @@ export async function myGiftShop(db, userId) {
         .orderBy('g.id', 'desc')
         .limit(50)
     ).map((r) => serializeRedemption(r)),
+  };
+}
+
+/** The public catalogue: anyone can look; signing in is needed to earn points and claim. */
+export async function publicCatalogue(db) {
+  const cfg = await giftShopSettings(db);
+  return {
+    enabled: Boolean(cfg.enabled),
+    items: cfg.enabled ? await listItems(db) : [],
+    pickup: await pickupPlace(db),
   };
 }
 
@@ -292,12 +320,7 @@ export async function redeem(db, user, body) {
       .first();
     if (!item) throw new HttpError(404, 'NOT_FOUND', 'That gift isn’t available any more.');
     if (item.kind === 'physical') {
-      const fields = {};
-      if (!input.recipientName) fields.recipientName = 'Enter the name of who receives it';
-      if (!input.address) fields.address = 'Enter the delivery address';
-      if (!input.state) fields.state = 'Choose the state';
-      if (Object.keys(fields).length)
-        throw new HttpError(422, 'VALIDATION_ERROR', 'Add the delivery details.', { fields });
+      // Collected at the office: no delivery details.
       if (item.stock !== null && Number(item.stock) < 1)
         throw new HttpError(409, 'OUT_OF_STOCK', 'Sorry, that gift is out of stock.');
     }
@@ -318,9 +341,6 @@ export async function redeem(db, user, body) {
       kind: item.kind,
       points: item.points,
       phone: input.phone,
-      recipient_name: item.kind === 'physical' ? input.recipientName : null,
-      address: item.kind === 'physical' ? input.address : null,
-      state: item.kind === 'physical' ? input.state : null,
     });
     await trx('gift_points').insert({
       user_id: user.id,
@@ -406,14 +426,15 @@ async function claim(db, reference) {
 }
 
 const MESSAGES = {
-  delivered: (r) => [
-    `Your gift is on its way: ${r.item_name}`,
+  delivered: (r) =>
     r.kind === 'physical'
-      ? 'Your gift has been delivered. Enjoy!'
-      : `We’ve sent ${r.item_name} to ${r.phone}.`,
-  ],
+      ? ['You collected your gift', `Enjoy your ${r.item_name}!`]
+      : [`Your gift is on its way: ${r.item_name}`, `We’ve sent ${r.item_name} to ${r.phone}.`],
   processing: (r) => ['Your gift is being sent', `We’re sending ${r.item_name} to ${r.phone}.`],
-  shipped: (r) => ['Your gift has been shipped', `${r.item_name} is on its way to you.`],
+  shipped: (r, place) => [
+    'Your gift is ready to collect',
+    `Collect ${r.item_name} at our office${place.address ? `: ${place.address}` : ''}${place.hours ? ` (${place.hours})` : ''}. Show reference ${r.reference}.`,
+  ],
   rejected: (r) => [
     'Your gift claim was declined',
     `We couldn’t fulfil ${r.item_name}. Your ${r.points} points are back.`,
@@ -425,15 +446,17 @@ const MESSAGES = {
 };
 
 function tell(db, r, status, note) {
-  const [title, body] = MESSAGES[status](r);
-  // Wallet: it is about the customer's own claim (pushed by default), not an offer.
-  notifyLater(db, r.user_id, {
-    category: 'wallet',
-    type: `gift.${status}`,
-    title: status === 'delivered' && r.kind === 'physical' ? 'Your gift has been delivered' : title,
-    body: note && status === 'rejected' ? `${body} ${note}` : body,
-    link: '/app/gift-shop',
-  });
+  (async () => {
+    const [title, body] = MESSAGES[status](r, status === 'shipped' ? await pickupPlace(db) : {});
+    // Wallet: it is about the customer's own claim (pushed by default), not an offer.
+    notifyLater(db, r.user_id, {
+      category: 'wallet',
+      type: `gift.${status}`,
+      title,
+      body: (note && status === 'rejected' ? `${body} ${note}` : body).slice(0, 500),
+      link: '/app/gift-shop',
+    });
+  })().catch(() => {});
 }
 
 const reload = (db, id) =>
@@ -448,7 +471,7 @@ const reload = (db, id) =>
 export async function sendGift(db, reference, staffId) {
   const r = await claim(db, reference);
   if (r.kind === 'physical')
-    throw new HttpError(409, 'WRONG_KIND', 'Physical gifts are shipped, not sent.');
+    throw new HttpError(409, 'WRONG_KIND', 'Physical gifts are collected at the office, not sent.');
   const item = await db('gift_items').where({ id: r.gift_item_id }).first();
   const claimed = await db('gift_redemptions').where({ id: r.id, status: 'pending' }).update({
     status: 'processing',
@@ -568,12 +591,12 @@ export const progressSchema = z.object({
   note: z.string().trim().max(500).optional().or(z.literal('')),
 });
 
-/** Physical gifts: pending → shipped → delivered. */
+/** Physical gifts: pending → ready to collect ('shipped') → collected ('delivered'). */
 export async function progressPhysical(db, reference, body, staffId) {
   const { status, note } = progressSchema.parse(body);
   const r = await claim(db, reference);
   if (r.kind !== 'physical')
-    throw new HttpError(409, 'WRONG_KIND', 'Airtime and data gifts are sent, not shipped.');
+    throw new HttpError(409, 'WRONG_KIND', 'Airtime and data gifts are sent, not collected.');
   const from = status === 'shipped' ? ['pending'] : ['pending', 'shipped'];
   const n = await db('gift_redemptions')
     .where({ id: r.id })

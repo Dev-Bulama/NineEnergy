@@ -35,19 +35,19 @@ import { readBase64 } from '../../../lib/readBase64.js';
 import { useSubmit } from '../../../lib/useSubmit.js';
 import { formatLagos } from '../../../lib/wallet.js';
 import { useDocumentMeta } from '../../../lib/useDocumentTitle.js';
-import { CLAIM_STATUS } from '../../app/GiftShop.jsx';
+import { claimStatus } from '../../app/GiftShop.jsx';
 
 const KINDS = [
   { value: 'airtime', label: 'Airtime (sent through VTpass)' },
   { value: 'data', label: 'Data bundle (sent through VTpass)' },
   { value: 'physical', label: 'Physical product (we deliver it)' },
 ];
-const KIND_LABEL = { airtime: 'Airtime', data: 'Data', physical: 'Physical' };
+const KIND_LABEL = { airtime: 'Airtime', data: 'Data', physical: 'Collect at office' };
 
 /**
  * Admin › Gift shop. Customers earn 1 point per successful purchase and claim gifts here;
  * every claim waits for staff. Airtime and data gifts are bought through VTpass on approval
- * (paid from the promotions account); physical gifts are shipped and marked delivered.
+ * (paid from the promotions account); physical gifts are collected at the office: mark them ready, then collected.
  */
 export default function AdminGiftShop() {
   useDocumentMeta('Gift shop | Admin');
@@ -118,14 +118,10 @@ function Claims() {
         <span className="text-muted">Phone:</span> {r.phone}
       </p>
       {r.kind === 'physical' && (
-        <>
-          <p>
-            <span className="text-muted">Deliver to:</span> {r.recipientName}
-          </p>
-          <p className="whitespace-pre-line">
-            {r.address}, {r.state}
-          </p>
-        </>
+        <p>
+          <span className="text-muted">Collection:</span> at the office. Check the reference{' '}
+          {r.reference} before handing it over.
+        </p>
       )}
     </div>
   );
@@ -163,19 +159,19 @@ function Claims() {
           size="sm"
           onClick={() =>
             setAction({
-              title: `Mark ${r.item} as shipped?`,
-              body: 'The customer is told it’s on its way.',
-              cta: 'Mark shipped',
+              title: `Is ${r.item} ready to collect?`,
+              body: 'The customer is told to collect it at the office, with the address and opening hours from Settings.',
+              cta: 'Ready to collect',
               reason: 'optional',
               reasonLabel: 'Note for the customer (optional)',
-              reasonHint: 'For example the courier and tracking number.',
+              reasonHint: 'For example who to ask for at the front desk.',
               details: details(r),
               run: (note) => post(r, 'progress', { status: 'shipped', note }),
-              done: () => 'Marked shipped',
+              done: () => 'Customer told to collect it',
             })
           }
         >
-          Mark shipped
+          Ready to collect
         </Button>,
       );
     if (r.kind === 'physical' && ['pending', 'shipped'].includes(r.status))
@@ -186,16 +182,16 @@ function Claims() {
           variant={r.status === 'shipped' ? 'primary' : 'secondary'}
           onClick={() =>
             setAction({
-              title: `Mark ${r.item} as delivered?`,
-              body: 'Only once the customer has it.',
-              cta: 'Mark delivered',
+              title: `Has ${r.customer.name} collected ${r.item}?`,
+              body: 'Only once it has been handed over.',
+              cta: 'Mark collected',
               details: details(r),
               run: () => post(r, 'progress', { status: 'delivered' }),
-              done: () => 'Marked delivered',
+              done: () => 'Marked collected',
             })
           }
         >
-          Mark delivered
+          Mark collected
         </Button>,
       );
     if (['pending', 'shipped'].includes(r.status))
@@ -257,9 +253,7 @@ function Claims() {
     {
       key: 'status',
       header: 'Status',
-      render: (r) => (
-        <Badge tone={CLAIM_STATUS[r.status].tone}>{CLAIM_STATUS[r.status].label}</Badge>
-      ),
+      render: (r) => <Badge tone={claimStatus(r).tone}>{claimStatus(r).label}</Badge>,
     },
     {
       key: 'actions',
@@ -277,8 +271,8 @@ function Claims() {
             { value: 'open', label: 'Needs action' },
             { value: 'pending', label: 'Waiting for approval' },
             { value: 'processing', label: 'Sending' },
-            { value: 'shipped', label: 'Shipped' },
-            { value: 'delivered', label: 'Delivered' },
+            { value: 'shipped', label: 'Ready to collect' },
+            { value: 'delivered', label: 'Delivered or collected' },
             { value: 'rejected', label: 'Declined' },
             { value: 'failed', label: 'Not delivered' },
             { value: 'all', label: 'All' },

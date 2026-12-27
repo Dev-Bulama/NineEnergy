@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Copy, Check, Share2, Users, Gift, Wallet } from 'lucide-react';
+import { Copy, Check, Users, Gift, Wallet } from 'lucide-react';
 import { formatNaira } from '@nine/shared/money';
 import {
   Card,
@@ -12,6 +12,7 @@ import {
   EmptyState,
   useToast,
 } from '../../components/ui/index.js';
+import { ShareLinks } from '../../components/app/ShareLinks.jsx';
 import { api } from '../../lib/api.js';
 import { formatLagos } from '../../lib/wallet.js';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
@@ -44,16 +45,7 @@ export default function Referrals() {
       toast.error('Couldn’t copy. Select the text and copy it instead.');
     }
   };
-  const share = async () => {
-    const text = `Pay for airtime, data, electricity and TV in seconds with The Nine Energy. Sign up with my code ${r.code}:`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'The Nine Energy', text, url: link });
-      } catch {
-        /* dismissed */
-      }
-    } else copy('link', `${text} ${link}`);
-  };
+  const shareText = `Pay for airtime, data, electricity and TV in seconds with The Nine Energy. Sign up with my code ${r.code}:`;
   const p = r.program;
 
   return (
@@ -129,9 +121,7 @@ export default function Referrals() {
               </div>
             </div>
           </div>
-          <Button leftIcon={Share2} onClick={share}>
-            Share invite
-          </Button>
+          <ShareLinks text={shareText} url={link} onCopy={(t) => copy('link', t)} />
           <p aria-live="polite" className="sr-only">
             {copied ? 'Copied' : ''}
           </p>

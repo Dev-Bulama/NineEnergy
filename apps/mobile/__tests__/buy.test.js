@@ -292,6 +292,10 @@ test('gas shows coming soon and joins the waitlist', async () => {
   expect(await screen.findByLabelText('Buy Airtime')).toBeTruthy();
   expect(screen.queryByLabelText('Buy Gas')).toBeNull();
   await fireEvent.press(screen.getByLabelText('More services'));
+  // Only live services show; gas waits behind "More".
+  expect(await screen.findByTestId('services-more')).toBeTruthy();
+  expect(screen.queryByText('Cooking gas delivery')).toBeNull();
+  await fireEvent.press(screen.getByTestId('services-more'));
   expect(await screen.findByText('Coming soon')).toBeTruthy();
   await fireEvent.press(await screen.findByText('Cooking gas delivery'));
   await fireEvent.press(await screen.findByText('Tell me when it launches'));
@@ -345,6 +349,7 @@ test('NECO PINs are listed as coming soon and join the waitlist', async () => {
   await render(<App client={client()} />);
   await fireEvent.press(await screen.findByLabelText('More services'));
   expect(await screen.findByText(/cable TV and exam PINs/)).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('services-more'));
   await fireEvent.press(await screen.findByText('NECO PINs'));
   expect(await screen.findByText('NECO result checker PINs')).toBeTruthy();
   await fireEvent.press(await screen.findByText('Tell me when it launches'));

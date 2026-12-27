@@ -18,3 +18,4 @@ export { Modal } from './Modal.jsx';
 export { Drawer } from './Drawer.jsx';
 export { ToastProvider, useToast } from './Toast.jsx';
 export { Toggle } from './Toggle.jsx';
+export { MoreToggle } from './MoreToggle.jsx';

@@ -238,7 +238,14 @@ export const SETTINGS = {
   giftShop: {
     group: 'platform',
     label: 'Gift shop',
-    schema: z.object({ enabled: z.boolean() }).strict(),
+    schema: z
+      .object({
+        enabled: z.boolean(),
+        // Where customers collect physical gifts; blank uses the contact address.
+        pickupAddress: z.string().trim().max(300).optional().default(''),
+        pickupHours: z.string().trim().max(120).optional().default(''),
+      })
+      .strict(),
   },
   goldStars: {
     group: 'platform',
