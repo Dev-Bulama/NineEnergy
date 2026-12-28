@@ -441,7 +441,8 @@ export default function Vouchers() {
               const [label, tone] = STATUS[v.status] || [v.status, 'neutral'];
               return (
                 <li key={v.id} className="flex flex-wrap items-start gap-3 p-4">
-                  <div className="min-w-0 flex-1">
+                  {/* The text keeps a readable width; on a phone the buttons drop below it. */}
+                  <div className="min-w-0 flex-1 basis-56">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={tone}>{label}</Badge>
                       <Badge tone="info">{v.points.toLocaleString()} points</Badge>
@@ -453,7 +454,7 @@ export default function Vouchers() {
                     <p className="mt-1 text-sm text-muted">
                       {v.status === 'approved'
                         ? `${v.claimed.toLocaleString()} of ${v.recipients.toLocaleString()} claimed`
-                        : `About ${v.recipients.toLocaleString()} customers`}
+                        : `About ${v.recipients.toLocaleString()} customer${v.recipients === 1 ? '' : 's'}`}
                       {v.createdBy ? ` · by ${v.createdBy}` : ''}
                       {v.approvedBy && v.status === 'approved'
                         ? `, approved by ${v.approvedBy}`
@@ -475,7 +476,7 @@ export default function Vouchers() {
                     </Button>
                   )}
                   {v.status === 'pending' && (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2 sm:max-w-56 sm:justify-end">
                       {canApprove && !v.mine && (
                         <Button
                           size="sm"
@@ -517,7 +518,9 @@ export default function Vouchers() {
                         </Button>
                       )}
                       {v.mine && (
-                        <p className="w-full text-xs text-muted">Another admin must approve it.</p>
+                        <p className="w-full text-xs text-muted sm:text-right">
+                          Another admin must approve it.
+                        </p>
                       )}
                     </div>
                   )}

@@ -69,7 +69,7 @@ export default function AdminGiftShop() {
   return (
     <AdminPage
       title="Gift shop"
-      description="Customers earn 1 point for every successful purchase and swap points for gifts. You approve every claim: airtime and data are then sent through VTpass, paid from the promotions account; physical gifts are shipped by your team. Declining a claim gives the points back."
+      description="Customers earn 1 point for every successful purchase and swap points for gifts. You approve every claim: airtime and data are then sent through VTpass, paid from the promotions account; physical gifts are collected at the office. Declining a claim gives the points back."
     >
       <Tabs
         label="Gift shop"
@@ -558,7 +558,7 @@ function Items() {
                     <Gift className="h-6 w-6 text-primary" aria-hidden />
                   )}
                 </div>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-48">
                   <p className="font-medium [overflow-wrap:anywhere]">{g.name}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
                     <span className="font-semibold text-white">{g.points} pts</span>
