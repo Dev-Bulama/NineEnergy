@@ -73,4 +73,5 @@ export { default as Users } from 'lucide-react-native/icons/users';
 export { default as LifeBuoy } from 'lucide-react-native/icons/life-buoy';
 export { default as Pencil } from 'lucide-react-native/icons/pencil';
 export { default as Megaphone } from 'lucide-react-native/icons/megaphone';
+export { default as Newspaper } from 'lucide-react-native/icons/newspaper';
 export { default as WifiOff } from 'lucide-react-native/icons/wifi-off';

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { forwardRef, useEffect, useId, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { Button, Callout, Modal, Badge } from '../ui/index.js';
@@ -114,17 +114,10 @@ export function Pagination({ page, pageSize, total, onPage }) {
 }
 
 /** Labelled multi-line input styled like <Input>. */
-export function TextArea({
-  label,
-  hint,
-  error,
-  required,
-  className,
-  inputClassName,
-  id,
-  rows = 3,
-  ...rest
-}) {
+export const TextArea = forwardRef(function TextArea(
+  { label, hint, error, required, className, inputClassName, id, rows = 3, ...rest },
+  ref,
+) {
   const auto = useId();
   const fid = id || auto;
   return (
@@ -138,6 +131,7 @@ export function TextArea({
         )}
       </label>
       <textarea
+        ref={ref}
         id={fid}
         rows={rows}
         required={required}
@@ -163,7 +157,7 @@ export function TextArea({
       )}
     </div>
   );
-}
+});
 
 /**
  * Confirmation dialog for an admin action, with an optional (or required) reason.

@@ -6,7 +6,7 @@ import { listOpenOpenings, publicOpening } from '../content/careers.js';
 const TTL_MS = env.isTest ? 0 : 15_000;
 const cache = new Map();
 
-async function cached(key, loader) {
+export async function cached(key, loader) {
   const hit = cache.get(key);
   if (hit && hit.expires > Date.now()) return hit.value;
   const value = await loader();

@@ -31,6 +31,7 @@ import { auditCoverage } from './middleware/auditCoverage.js';
 import { contentRouter } from './routes/content.js';
 import { adminCmsRouter } from './routes/adminCms.js';
 import { adminCareersRouter } from './routes/adminCareers.js';
+import { blogRouter } from './routes/blog.js';
 import { partnersRouter } from './routes/partners.js';
 import { adminUserImportsRouter } from './routes/adminUserImports.js';
 import { reviewsRouter } from './routes/reviews.js';
@@ -251,6 +252,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
     if (
       req.path === `${API_PREFIX}/admin/vtpass/imports/file` ||
       req.path === `${API_PREFIX}/admin/banners/images` ||
+      req.path === `${API_PREFIX}/admin/blog/images` ||
       req.path === `${API_PREFIX}/admin/users/imports`
     )
       return bigJson(req, res, next);
@@ -279,6 +281,7 @@ export function createApp({ db, logger = defaultLogger, webDistDir = env.webDist
   api.use(contentRouter({ db }));
   api.use(adminCmsRouter({ db }));
   api.use(adminCareersRouter({ db }));
+  api.use(blogRouter({ db }));
   api.use(partnersRouter({ db }));
   api.use(reviewsRouter({ db }));
   api.use(adminMessagesRouter({ db }));

@@ -22,6 +22,10 @@ const Reviews = lazy(() => import('./pages/public/Reviews.jsx'));
 const Review = lazy(() => import('./pages/app/Review.jsx'));
 const AdminReviews = lazy(() => import('./pages/admin/content/Reviews.jsx'));
 const CareerDetail = lazy(() => import('./pages/public/CareerDetail.jsx'));
+const Blog = lazy(() => import('./pages/public/Blog.jsx'));
+const BlogPost = lazy(() => import('./pages/public/BlogPost.jsx'));
+const AdminBlog = lazy(() => import('./pages/admin/content/Blog.jsx'));
+const AdminBlogEditor = lazy(() => import('./pages/admin/content/BlogEditor.jsx'));
 const Withdraw = lazy(() => import('./pages/app/Withdraw.jsx'));
 const AdminCareersJobs = lazy(() => import('./pages/admin/content/CareersJobs.jsx'));
 const AdminPartners = lazy(() => import('./pages/admin/content/Partners.jsx'));
@@ -135,6 +139,8 @@ export default function App() {
           <Route path="marketers" element={<PublicMarketers />} />
           <Route path="reviews" element={<Reviews />} />
           <Route path="careers/:slug" element={<CareerDetail />} />
+          <Route path="blog" element={<Blog />} />
+          <Route path="blog/:slug" element={<BlogPost />} />
           <Route path="developers" element={<ApiDocs />} />
           <Route path="*" element={<NotFound />} />
         </Route>
@@ -228,6 +234,8 @@ export default function App() {
                 <Route path="partners" element={<AdminPartners />} />
               </Route>
               <Route path="careers" element={<AdminCareersJobs />} />
+              <Route path="blog" element={<AdminBlog />} />
+              <Route path="blog/:id" element={<AdminBlogEditor />} />
               <Route path="admins" element={<AdminManagement />} />
               <Route path="applications" element={<ToApplications />} />
               <Route path="content/new" element={<BannerEditor />} />

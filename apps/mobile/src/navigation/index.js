@@ -49,6 +49,7 @@ import Marketer from '../screens/settings/Marketer';
 import GiftShop from '../screens/settings/GiftShop';
 import Withdraw from '../screens/wallet/Withdraw';
 import GoldStars from '../screens/settings/Stars';
+import WhatsNew from '../screens/app/WhatsNew';
 
 const Stack = createNativeStackNavigator();
 export { navigationRef };
@@ -196,6 +197,11 @@ export default function Navigation() {
                 name="GoldStars"
                 component={GoldStars}
                 options={{ title: 'Gold Stars' }}
+              />
+              <Stack.Screen
+                name="WhatsNew"
+                component={WhatsNew}
+                options={{ title: 'What’s new' }}
               />
               <Stack.Screen name="Transaction" component={Transaction} />
               <Stack.Screen name="Pending" component={Pending} />

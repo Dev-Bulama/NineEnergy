@@ -27,6 +27,7 @@ import {
   ScrollText,
   Home,
   Images,
+  Newspaper,
   Flame,
   Layers,
   Star,
@@ -104,6 +105,7 @@ const ADMIN_NAV = [
   },
   { to: '/admin/gas-oil', label: 'Gas & oil', icon: Flame, any: ['orders.manage'] },
   { to: '/admin/content', label: 'Content', icon: Images, any: ['content.manage'] },
+  { to: '/admin/blog', label: 'Blog', icon: Newspaper, any: ['content.manage'] },
   {
     to: '/admin/careers',
     label: 'Career & Jobs',

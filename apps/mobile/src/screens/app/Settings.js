@@ -22,6 +22,7 @@ const LINKS = [
   { title: 'Saved numbers', screen: 'Beneficiaries' },
   { title: 'Auto top-ups', screen: 'Scheduled' },
   { title: 'Refer & earn', screen: 'Referrals' },
+  { title: 'What’s new', screen: 'WhatsNew' },
   { title: 'Gift shop', screen: 'GiftShop' },
   { title: 'Gold Stars', screen: 'GoldStars', feature: 'goldStars' },
   { title: 'Marketer', screen: 'Marketer' },

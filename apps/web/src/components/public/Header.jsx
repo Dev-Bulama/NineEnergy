@@ -13,6 +13,7 @@ import SoonBadge from './SoonBadge.jsx';
 
 const LINKS = [
   { to: '/about', label: 'About Us' },
+  { to: '/blog', label: 'Blog' },
   { to: '/faqs', label: 'FAQs' },
   { to: '/contact', label: 'Contact' },
 ];
