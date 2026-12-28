@@ -52,6 +52,13 @@ test('an admin sends a voucher, a second approves, the customer claims it', asyn
   });
   await expect(row.getByText('Waiting for approval')).toBeVisible();
   await expect(row.getByText('Another admin must approve it.')).toBeVisible();
+  // The title keeps a readable width on a phone (it used to wrap a letter or two per line).
+  const box = await row.getByText(title, { exact: true }).boundingBox();
+  expect(box.width).toBeGreaterThan(150);
+  if (process.env.SHOTS_DIR)
+    await page.screenshot({
+      path: `${process.env.SHOTS_DIR}/voucher-pending-${info.project.name}.png`,
+    });
   await expect(row.getByRole('button', { name: 'Approve' })).toHaveCount(0);
 
   // Checker: approves it.
