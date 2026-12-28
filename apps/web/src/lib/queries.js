@@ -48,3 +48,24 @@ export const useServicePages = () =>
     queryFn: ({ signal }) => api('/services/pages', { signal }),
     ...CONTENT,
   });
+
+/** /blog: a page of posts (no bodies). Keys match the server's embedded first page. */
+export const useBlog = (page = 1, category = '') =>
+  useQuery({
+    queryKey: ['blog', String(page), category || 'all'],
+    queryFn: ({ signal }) => {
+      const q = new URLSearchParams({ page: String(page) });
+      if (category) q.set('category', category);
+      return api(`/blog?${q}`, { signal });
+    },
+    placeholderData: (prev) => prev,
+    ...CONTENT,
+  });
+
+export const useBlogPost = (slug) =>
+  useQuery({
+    queryKey: ['blog-post', slug],
+    queryFn: ({ signal }) => api(`/blog/${slug}`, { signal }),
+    retry: (n, err) => err?.status !== 404 && n < 2,
+    ...CONTENT,
+  });

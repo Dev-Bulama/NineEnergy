@@ -9,6 +9,8 @@ import {
   getOpening,
 } from './content.js';
 import { bootstrapPayload } from './bootstrap.js';
+import { getBlogPage, getBlogPost } from '../routes/blog.js';
+import { livePosts } from '../content/blog.js';
 
 const esc = (s) =>
   String(s ?? '').replace(
@@ -36,6 +38,11 @@ const STATIC_PAGES = {
     title: 'Careers | The Nine Energy',
     description:
       'Join The Nine Energy and help millions of Nigerians pay for power, data and fuel with ease. See our open roles.',
+  },
+  '/blog': {
+    title: 'Blog | The Nine Energy',
+    description:
+      'News, tips and updates from The Nine Energy: saving on electricity, data and airtime, new features and offers.',
   },
   '/reviews': {
     title: 'Customer reviews | The Nine Energy',
@@ -83,6 +90,12 @@ export async function initialDataFor(db, path) {
   }
   if (path === '/faqs') data.faqs = await getFaqs(db);
   if (path === '/careers') data.careers = { items: await getOpenings(db) };
+  if (path === '/blog') data['blog:1:all'] = await getBlogPage(db, { page: 1 });
+  const post = /^\/blog\/([a-z0-9-]{1,120})$/.exec(path);
+  if (post) {
+    const found = await getBlogPost(db, post[1]);
+    if (found) data[`blog-post:${post[1]}`] = found;
+  }
   const job = /^\/careers\/([a-z0-9-]{1,120})$/.exec(path);
   if (job) {
     const opening = await getOpening(db, job[1]);
@@ -138,6 +151,14 @@ export async function resolveMeta(db, pathname) {
     if (opening) {
       meta.title = `${opening.title} | Careers | The Nine Energy`;
       meta.description = opening.summary;
+    }
+  } else if (path.startsWith('/blog/')) {
+    const post = await getBlogPost(db, path.slice('/blog/'.length));
+    if (post) {
+      meta.title = `${post.title} | The Nine Energy blog`;
+      meta.description = post.excerpt;
+      if (post.cover) meta.image = post.cover.fallback;
+      meta.type = 'article';
     }
   } else if (path.startsWith('/services/')) {
     const slug = path.slice('/services/'.length);
@@ -197,7 +218,7 @@ export function createHtmlRenderer(indexHtmlPath, { appUrl }) {
       `<meta name="description" content="${esc(meta.description)}" />`,
       `<meta name="robots" content="${esc(meta.robots)}" />`,
       `<link rel="canonical" href="${esc(url)}" />`,
-      `<meta property="og:type" content="website" />`,
+      `<meta property="og:type" content="${meta.type || 'website'}" />`,
       `<meta property="og:site_name" content="The Nine Energy" />`,
       `<meta property="og:title" content="${esc(meta.title)}" />`,
       `<meta property="og:description" content="${esc(meta.description)}" />`,
@@ -239,6 +260,10 @@ export async function buildSitemap(db, appUrl) {
     ...services.map((s) => `/services/${s.slug}`),
     '/about',
     '/faqs',
+    '/blog',
+    ...(await livePosts(db).orderBy('published_at', 'desc').limit(5000).select('slug')).map(
+      (p) => `/blog/${p.slug}`,
+    ),
     '/careers',
     '/reviews',
     ...(await getOpenings(db)).map((o) => `/careers/${o.slug}`),

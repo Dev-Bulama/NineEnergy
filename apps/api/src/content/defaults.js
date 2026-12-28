@@ -362,6 +362,7 @@ export const DEFAULT_BLOCKS = {
         links: [
           { label: 'About Us', href: '/about' },
           { label: 'FAQs', href: '/faqs' },
+          { label: 'Blog', href: '/blog' },
           { label: 'Careers', href: '/careers' },
           { label: 'Marketers', href: '/marketers' },
           { label: 'Gift shop', href: '/gift-shop' },

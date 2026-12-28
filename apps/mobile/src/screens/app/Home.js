@@ -28,6 +28,8 @@ import { api } from '../../api/client';
 import { useAuth } from '../../auth/AuthProvider';
 import { naira } from '../../lib/format';
 import { useComingSoon } from '../../lib/catalogue';
+import { useLatestPosts } from '../../lib/blog';
+import { PostCard } from './WhatsNew';
 import { RADIUS, SPACE, useTheme } from '../../theme';
 
 const QUICK = [
@@ -77,7 +79,13 @@ function SectionTitle({ title, action, onAction }) {
         {title}
       </T>
       {action && (
-        <Pressable onPress={onAction} accessibilityRole="link" hitSlop={10} style={styles.row}>
+        <Pressable
+          onPress={onAction}
+          accessibilityRole="link"
+          accessibilityLabel={`${action}: ${title}`}
+          hitSlop={10}
+          style={styles.row}
+        >
           <T color={colors.primaryInk} style={{ fontWeight: '600', marginRight: 4 }}>
             {action}
           </T>
@@ -94,6 +102,8 @@ export default function Home({ navigation }) {
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api('/dashboard') });
   const d = q.data;
   const soon = useComingSoon();
+  const news = useLatestPosts(10);
+  const latest = news.data?.items?.[0];
   const buy = (item) =>
     item.screen
       ? navigation.navigate(item.screen)
@@ -181,6 +191,17 @@ export default function Home({ navigation }) {
       </View>
 
       <InlineBanner placement="app_home" />
+
+      {latest && (
+        <>
+          <SectionTitle
+            title="What’s new"
+            action="See all"
+            onAction={() => navigation.navigate('WhatsNew')}
+          />
+          <PostCard post={latest} compact />
+        </>
+      )}
 
       <SectionTitle
         title="Recent transactions"

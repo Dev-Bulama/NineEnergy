@@ -4,7 +4,7 @@ import { Mail, MessageSquare, Share2 } from 'lucide-react';
  * Share buttons for a referral or marketer link. WhatsApp opens its chat picker, where several
  * chats can be ticked at once (or posted to Status). "More" uses the phone's own share sheet.
  */
-export function shareTargets(text, url) {
+export function shareTargets(text, url, subject = 'Join me on The Nine Energy') {
   const msg = `${text} ${url}`;
   const e = encodeURIComponent;
   return [
@@ -37,13 +37,13 @@ export function shareTargets(text, url) {
     {
       key: 'email',
       label: 'Email',
-      href: `mailto:?subject=${e('Join me on The Nine Energy')}&body=${e(msg)}`,
+      href: `mailto:?subject=${e(subject)}&body=${e(msg)}`,
       icon: Mail,
     },
   ];
 }
 
-export function ShareLinks({ text, url, onCopy }) {
+export function ShareLinks({ text, url, onCopy, subject }) {
   const more = async () => {
     try {
       await navigator.share({ title: 'The Nine Energy', text, url });
@@ -57,7 +57,7 @@ export function ShareLinks({ text, url, onCopy }) {
         Share to
       </p>
       <ul className="flex flex-wrap gap-2" aria-labelledby="share-h">
-        {shareTargets(text, url).map((t) => (
+        {shareTargets(text, url, subject).map((t) => (
           <li key={t.key}>
             <a
               href={t.href}
