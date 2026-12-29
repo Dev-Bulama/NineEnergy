@@ -162,19 +162,19 @@ release › Run workflow, or push a tag such as `mobile-v1.0.0`.
 - Each platform is skipped, with a note on the run, until its secrets exist. Add them in GitHub:
   the repository's Settings › Secrets and variables › Actions.
 
-| Name                             | Kind     | What it is                                                                                                                    |
-| -------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `ANDROID_UPLOAD_KEYSTORE_BASE64` | secret   | The upload key file, base64: `certutil -encode nine-upload.jks key.txt`, then paste the lines between the BEGIN and END lines |
-| `NINE_UPLOAD_STORE_PASSWORD`     | secret   | Its store password                                                                                                            |
-| `NINE_UPLOAD_KEY_ALIAS`          | secret   | `nine-upload`                                                                                                                 |
-| `NINE_UPLOAD_KEY_PASSWORD`       | secret   | Its key password                                                                                                              |
-| `PLAY_JSON_KEY`                  | secret   | A Google Cloud service account key (JSON) invited in Play Console › Users and permissions with release rights                 |
-| `GOOGLE_SERVICES_JSON`           | secret   | Optional: `google-services.json` from Firebase (Android push)                                                                 |
-| `ASC_KEY_ID`, `ASC_ISSUER_ID`    | secret   | App Store Connect › Users and Access › Integrations › App Store Connect API (role: App Manager)                               |
-| `ASC_KEY_P8`                     | secret   | The contents of that `.p8` file                                                                                               |
-| `GOOGLE_SERVICE_INFO_PLIST`      | secret   | Optional: `GoogleService-Info.plist` from Firebase                                                                            |
-| `IOS_TEAM_ID`                    | variable | Your 10-character Apple team ID                                                                                               |
-| `PLAY_RELEASE_STATUS`            | variable | Optional: `completed` once the app has passed its first Play review (default `draft`)                                         |
+| Name                             | Kind     | What it is                                                                                                                         |
+| -------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64` | secret   | The upload key file, base64: `certutil -encode nine-upload.keystore key.txt`, then paste the lines between the BEGIN and END lines |
+| `NINE_UPLOAD_STORE_PASSWORD`     | secret   | Its store password                                                                                                                 |
+| `NINE_UPLOAD_KEY_ALIAS`          | secret   | `nine-upload`                                                                                                                      |
+| `NINE_UPLOAD_KEY_PASSWORD`       | secret   | Its key password                                                                                                                   |
+| `PLAY_JSON_KEY`                  | secret   | A Google Cloud service account key (JSON) invited in Play Console › Users and permissions with release rights                      |
+| `GOOGLE_SERVICES_JSON`           | secret   | Optional: `google-services.json` from Firebase (Android push)                                                                      |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`    | secret   | App Store Connect › Users and Access › Integrations › App Store Connect API (role: App Manager)                                    |
+| `ASC_KEY_P8`                     | secret   | The contents of that `.p8` file                                                                                                    |
+| `GOOGLE_SERVICE_INFO_PLIST`      | secret   | Optional: `GoogleService-Info.plist` from Firebase                                                                                 |
+| `IOS_TEAM_ID`                    | variable | Your 10-character Apple team ID                                                                                                    |
+| `PLAY_RELEASE_STATUS`            | variable | Optional: `completed` once the app has passed its first Play review (default `draft`)                                              |
 
 Before the first automatic Android upload:
 

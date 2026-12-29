@@ -42,7 +42,7 @@ describe('site text (CMS)', () => {
     const hero = res.body.blocks.find((b) => b.key === 'landing.hero').content;
     expect(Object.keys(hero)).toEqual(Object.keys(DEFAULT_BLOCKS['landing.hero']));
     expect(res.body.pages.find((p) => p.slug === 'terms')).toMatchObject({
-      hasDraftNotice: true,
+      hasDraftNotice: false,
       isPublished: true,
     });
     expect(res.body.templates['landing.testimonials.items']).toEqual({
@@ -121,7 +121,7 @@ describe('site text (CMS)', () => {
 
   it('edits pages as structured blocks, and keeps legal pages published', async () => {
     const page = (await editor.c.get(`${A}/admin/cms/pages/terms`)).body;
-    expect(page.body[0].type).toBe('notice');
+    expect(page.body.some((b) => b.type === 'notice')).toBe(false);
     const body = [
       { type: 'h2', text: 'Using the service' },
       { type: 'p', text: 'You must be 18 or older.' },

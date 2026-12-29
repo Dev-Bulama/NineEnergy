@@ -3,14 +3,15 @@
 Everything to upload to Google Play, in one folder. Rebuild it with
 `apps/mobile/scripts/store/make_store_kit.mjs` (instructions at the top of that file).
 
-| Folder / file                                     | What it is                                     | Where it goes in Play Console                           |
-| ------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------- |
-| `play-store/listing/app-icon-512.png`             | App icon, 512 × 512                            | Main store listing › App icon                           |
-| `play-store/listing/feature-graphic-1024x500.png` | Feature graphic, 1024 × 500                    | Main store listing › Feature graphic                    |
-| `play-store/screenshots/01…08-*.png`              | Phone screenshots, 1080 × 1920, with headlines | Main store listing › Phone screenshots (upload all 8)   |
-| `play-store/splash/splash-*.png`                  | The splash screen as pictures (3 phone sizes)  | Not uploaded: for reviews, social posts and the website |
-| `../docs/store-listing.md`                        | App name, descriptions, data-safety answers    | Main store listing, Data safety                         |
-| `PLAY-STORE-SETUP.md`                             | Step-by-step Play Console checklist            |                                                         |
+| Folder / file                                       | What it is                                      | Where it goes in Play Console                           |
+| --------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------- |
+| `play-store/listing/app-icon-512.png`               | App icon, 512 × 512                             | Main store listing › App icon                           |
+| `play-store/listing/feature-graphic-1024x500.png`   | Feature graphic, 1024 × 500                     | Main store listing › Feature graphic                    |
+| `play-store/screenshots/01…08-*.png`                | Phone screenshots, 1080 × 1920, with headlines  | Main store listing › Phone screenshots (upload all 8)   |
+| `play-store/tablet-7in/`, `play-store/tablet-10in/` | Tablet screenshots, 1200 × 1920 and 1600 × 2560 | 7-inch and 10-inch tablet screenshots (optional)        |
+| `play-store/splash/splash-*.png`                    | The splash screen as pictures (3 phone sizes)   | Not uploaded: for reviews, social posts and the website |
+| `../docs/store-listing.md`                          | App name, descriptions, data-safety answers     | Main store listing, Data safety                         |
+| `PLAY-STORE-SETUP.md`                               | Step-by-step Play Console checklist             |                                                         |
 
 ## The splash screen
 

@@ -16,6 +16,8 @@ const out = path.resolve(
   process.argv[2] || path.join(here, '../../../docs/screenshots/stage-13-mobile'),
 );
 const only = process.argv[3];
+// SHOT_SIZE=800x1280 renders at a tablet size (CSS pixels); the default is a phone.
+const [vw, vh] = (process.env.SHOT_SIZE || '390x844').split('x').map(Number);
 const dist = path.join(here, '.dist');
 
 await build({
@@ -51,7 +53,7 @@ const browser = await chromium.launch();
 const failures = [];
 for (const s of SHOTS.filter((x) => !only || x.name.includes(only))) {
   const page = await browser.newPage({
-    viewport: { width: 390, height: 844 },
+    viewport: { width: vw, height: vh },
     deviceScaleFactor: 2,
   });
   const errors = [];

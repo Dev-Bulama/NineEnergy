@@ -67,7 +67,7 @@ describe('public content API', () => {
     expect(about.status).toBe(200);
     expect(Array.isArray(about.body.body)).toBe(true);
     const terms = await request(app).get('/api/v1/cms/pages/terms');
-    expect(terms.body.body[0].type).toBe('notice'); // legal drafts are flagged
+    expect(terms.body.body.some((b) => b.type === 'notice')).toBe(false); // final, not a draft
     expect((await request(app).get('/api/v1/cms/pages/nope')).status).toBe(404);
     expect((await request(app).get('/api/v1/cms/pages/..%2Fetc')).status).toBe(404);
   });
