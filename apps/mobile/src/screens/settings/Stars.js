@@ -5,7 +5,7 @@ import { Star } from '../../components/icons';
 import { Button, Callout, Card, LinkText, Loading, Screen, T } from '../../components/ui';
 import { api } from '../../api/client';
 import { naira, shortDate } from '../../lib/format';
-import { openExternal } from '../../lib/website';
+import { openExternal, openWebsite } from '../../lib/website';
 import { useSubmit } from '../../lib/useSubmit';
 import { SPACE, useTheme } from '../../theme';
 
@@ -87,23 +87,26 @@ export default function GoldStars({ navigation }) {
             ) : null}
             {enter.error ? <Callout tone="danger">{enter.error.message}</Callout> : null}
             <Button
+              title="Post my entry"
               testID="stars-enter"
               disabled={!d.canEnter}
               loading={enter.pending}
               onPress={() => enter.run()}
-            >
-              Post my entry
-            </Button>
+            />
             <Button
+              title="Top up wallet"
               variant="secondary"
               style={{ marginTop: SPACE(3) }}
               onPress={() => navigation.navigate('Wallet')}
-            >
-              Top up wallet
-            </Button>
+            />
           </Card>
           {d.termsUrl ? (
-            <LinkText style={{ marginTop: SPACE(4) }} onPress={() => openExternal(d.termsUrl)}>
+            <LinkText
+              style={{ marginTop: SPACE(4) }}
+              onPress={() =>
+                d.termsUrl.startsWith('/') ? openWebsite(d.termsUrl) : openExternal(d.termsUrl)
+              }
+            >
               Terms & conditions
             </LinkText>
           ) : null}

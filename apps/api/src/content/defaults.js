@@ -1,5 +1,5 @@
 import { PRIVACY_BODY } from './privacy.js';
-import { TERMS_BODY, REFUND_BODY } from './legal.js';
+import { TERMS_BODY, REFUND_BODY, GOLD_STARS_TERMS_BODY } from './legal.js';
 /**
  * Default public-site content. Seeded with INSERT … IGNORE so admin edits are never
  * overwritten by a re-seed. This is real launch copy (not demo data), safe for production.
@@ -377,6 +377,7 @@ export const DEFAULT_BLOCKS = {
           { label: 'Terms of Service', href: '/terms' },
           { label: 'Privacy Policy', href: '/privacy' },
           { label: 'Refund Policy', href: '/refund-policy' },
+          { label: 'Gold Stars terms', href: '/gold-stars-terms' },
           { label: 'Delete your account', href: '/delete-account' },
         ],
       },
@@ -460,6 +461,13 @@ export const DEFAULT_PAGES = [
     seo_description:
       'How The Nine Energy collects, uses and protects your personal data (NDPA 2023).',
     body: PRIVACY_BODY,
+  },
+  {
+    slug: 'gold-stars-terms',
+    title: 'Gold Stars: terms and conditions',
+    seo_title: 'Gold Stars terms and conditions | The Nine Energy',
+    seo_description: 'How the Gold Stars promotion and prize draw work, and who can take part.',
+    body: GOLD_STARS_TERMS_BODY,
   },
   {
     slug: 'delete-account',

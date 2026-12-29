@@ -62,6 +62,7 @@ const CMS_ROUTES = {
   '/privacy': 'privacy',
   '/refund-policy': 'refund-policy',
   '/delete-account': 'delete-account',
+  '/gold-stars-terms': 'gold-stars-terms',
 };
 
 /** JSON safe to embed inside a <script type="application/json"> data block. */
@@ -274,6 +275,7 @@ export async function buildSitemap(db, appUrl) {
     '/privacy',
     '/refund-policy',
     '/delete-account',
+    '/gold-stars-terms',
   ];
   const urls = paths
     .map(

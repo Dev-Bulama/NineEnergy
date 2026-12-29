@@ -169,3 +169,76 @@ export const REFUND_BODY = [
     text: 'Open a support ticket from the transaction concerned in your history, or contact us using the details on our Contact page. Please contact us within 30 days of the transaction. We aim to resolve refund requests within five business days.',
   },
 ];
+
+/** Gold Stars promotion and prize draw. The approval number, when set, shows in the app. */
+export const GOLD_STARS_TERMS_BODY = [
+  {
+    type: 'p',
+    text: 'Gold Stars is a promotion run by The Nine Energy (“we”, “us”) for customers of our website and mobile apps. By taking part you agree to these terms and to our Terms of Service.',
+  },
+  { type: 'h2', text: '1. Who can take part' },
+  {
+    type: 'ul',
+    items: [
+      'Anyone aged 18 or over who lives in Nigeria and has an active The Nine Energy account in their own name.',
+      'Our staff, their immediate families and our agents involved in running the promotion cannot win a prize.',
+      'One account per person. Entries from duplicate or fake accounts are not valid.',
+    ],
+  },
+  { type: 'h2', text: '2. How stars are earned' },
+  {
+    type: 'ul',
+    items: [
+      'Each customer has five stars, which start blank.',
+      'Each successful wallet top-up of at least the minimum shown on the Gold Stars page (₦1,000 when these terms were published) moves one star forward. The first five top-ups turn the stars black one by one, the next five turn them blue, and the last five turn them gold: 15 qualifying top-ups in all.',
+      'Top-ups below the minimum, failed or reversed top-ups, and money credited by our staff do not count. Stars from a top-up that is later reversed or charged back may be removed.',
+      'Once all five stars are gold, further top-ups do not move them until you post an entry.',
+    ],
+  },
+  { type: 'h2', text: '3. Entering a draw' },
+  {
+    type: 'ul',
+    items: [
+      'With all five stars gold, press “Post my entry” on the Gold Stars page while a draw is open. You receive one entry, and your stars go back to blank so you can collect them again.',
+      'You may enter as many times as you complete the five gold stars. Each completion gives one entry.',
+      'If no draw is open, your gold stars are kept until the next one opens.',
+      'Taking part is free: you do not pay anything extra to earn stars or to enter. Wallet top-ups remain yours to spend on our services.',
+    ],
+  },
+  { type: 'h2', text: '4. Draws and prizes' },
+  {
+    type: 'ul',
+    items: [
+      'Each draw’s prize, number of winners and closing date and time are shown on the Gold Stars page before entries close.',
+      'After a draw closes, winners are picked at random by computer from all valid entries in that draw. Each customer can win only once per draw, however many entries they have.',
+      'Winners are told in the app and by email or phone within 7 days of the draw. We may ask a winner to confirm their identity before handing over a prize.',
+      'Prizes are as described and cannot be exchanged for cash or transferred, unless we decide otherwise. If a prize becomes unavailable, we may replace it with one of equal or greater value.',
+      'A prize not claimed within 30 days of our first contact may be forfeited, and we may then pick another winner at random.',
+    ],
+  },
+  { type: 'h2', text: '5. Publicity' },
+  {
+    type: 'p',
+    text: 'With a winner’s consent, we may publish their first name, the first letter of their last name, their state and a photo of the prize presentation. We publish the list of winners on request.',
+  },
+  { type: 'h2', text: '6. Fair play' },
+  {
+    type: 'p',
+    text: 'We may cancel stars or entries, or refuse a prize, if we reasonably believe someone has cheated, used fraud or stolen payment details, created several accounts, or broken these terms or our Terms of Service.',
+  },
+  { type: 'h2', text: '7. Changes and ending the promotion' },
+  {
+    type: 'p',
+    text: 'We may change, pause or end Gold Stars, for example if the law or our approval requires it. A draw that is already open will still be held unless the law prevents it, and we will tell customers on the Gold Stars page.',
+  },
+  { type: 'h2', text: '8. Your data' },
+  {
+    type: 'p',
+    text: 'We use your account details and top-up history to run the promotion, contact winners and keep records, as described in our Privacy Policy.',
+  },
+  { type: 'h2', text: '9. Questions and complaints' },
+  {
+    type: 'p',
+    text: 'Contact us at support@thenineenergy.com or open a support ticket. These terms are governed by the laws of the Federal Republic of Nigeria.',
+  },
+];

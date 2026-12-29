@@ -67,6 +67,9 @@ test('all five gold: post an entry and the stars start again', async () => {
   await fireEvent.press(await screen.findByText('Gold Stars'));
   expect(await screen.findByTestId('stars-progress')).toHaveTextContent('All five stars are gold!');
   expect(screen.getByTestId('star-5-gold')).toBeTruthy();
+  // The buttons have visible labels (they once rendered blank).
+  expect(screen.getByTestId('stars-enter')).toHaveTextContent('Post my entry');
+  expect(screen.getByRole('button', { name: 'Top up wallet' })).toHaveTextContent('Top up wallet');
   await fireEvent.press(screen.getByTestId('stars-enter'));
   expect(await screen.findByText('You’re in the draw. Your stars start again.')).toBeTruthy();
   expect(entered).toBe(true);
