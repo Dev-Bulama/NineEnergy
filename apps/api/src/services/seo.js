@@ -61,6 +61,7 @@ const CMS_ROUTES = {
   '/terms': 'terms',
   '/privacy': 'privacy',
   '/refund-policy': 'refund-policy',
+  '/delete-account': 'delete-account',
 };
 
 /** JSON safe to embed inside a <script type="application/json"> data block. */
@@ -272,6 +273,7 @@ export async function buildSitemap(db, appUrl) {
     '/terms',
     '/privacy',
     '/refund-policy',
+    '/delete-account',
   ];
   const urls = paths
     .map(
