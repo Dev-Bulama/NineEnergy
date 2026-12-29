@@ -22,7 +22,8 @@ describe('requestId middleware', () => {
   });
 
   it('rejects unsafe incoming ids (header injection, too short)', () => {
-    expect(run('bad id\r\nx').req.id).not.toContain('bad');
-    expect(run('short').req.id).not.toBe('short');
+    // A fresh UUID replaces them. (Not "doesn't contain 'bad'": that is valid hex.)
+    expect(run('bad id\r\nx').req.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(run('short').req.id).toMatch(/^[0-9a-f-]{36}$/);
   });
 });

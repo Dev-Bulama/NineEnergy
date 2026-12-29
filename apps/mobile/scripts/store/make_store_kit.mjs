@@ -3,10 +3,15 @@
  *   splash/       the app's splash screen as images, at common phone sizes
  *   listing/      app icon (512), feature graphic (1024 × 500)
  *   screenshots/  captioned phone screenshots (1080 × 1920)
+ *   tablet-7in/   captioned 7-inch tablet screenshots (1200 × 1920)
+ *   tablet-10in/  captioned 10-inch tablet screenshots (1600 × 2560)
  *
- * Usage (from the repo root):
- *   node apps/mobile/preview/shoot.mjs /tmp/appshots     # fresh app screenshots first
- *   node apps/mobile/scripts/store/make_store_kit.mjs /tmp/appshots
+ * Usage (from the repo root), fresh app screenshots first:
+ *   node apps/mobile/preview/shoot.mjs /tmp/appshots
+ *   SHOT_SIZE=600x960 node apps/mobile/preview/shoot.mjs /tmp/tab7
+ *   SHOT_SIZE=800x1280 node apps/mobile/preview/shoot.mjs /tmp/tab10
+ *   node apps/mobile/scripts/store/make_store_kit.mjs /tmp/appshots /tmp/tab7 /tmp/tab10
+ * The tablet folders are optional.
  */
 /* global document */
 /* eslint-disable no-console */
@@ -19,6 +24,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const mobile = path.resolve(here, '../..');
 const root = path.resolve(mobile, '../..');
 const shots = path.resolve(process.argv[2] || '/tmp/appshots');
+const tab7 = process.argv[3] && path.resolve(process.argv[3]);
+const tab10 = process.argv[4] && path.resolve(process.argv[4]);
 const out = path.join(mobile, 'store/play-store');
 const res = path.join(mobile, 'android/app/src/main/res');
 
@@ -85,32 +92,70 @@ const SCREENS = [
   ['18-unlock', 'Secured with', 'fingerprint and PIN'],
   ['71-whats-new', 'News, tips', 'and offers'],
 ];
-await mkdir(path.join(out, 'screenshots'), { recursive: true });
-await mkdir(path.join(meta, 'phoneScreenshots'), { recursive: true });
-for (const [i, [name, line1, line2]] of SCREENS.entries()) {
-  const shot = `data:image/png;base64,${await b64(path.join(shots, `${name}.png`))}`;
-  const file = path.join(
-    out,
-    `screenshots/${String(i + 1).padStart(2, '0')}-${name.replace(/^\d+[a-z]?-/, '')}.png`,
-  );
-  await render(
-    `<div style="width:1080px;height:1920px;position:relative;overflow:hidden;
-        background:radial-gradient(120% 70% at 85% 0%,rgba(251,188,4,.28),transparent 60%),
-                   radial-gradient(90% 60% at 0% 100%,rgba(234,67,53,.18),transparent 60%),${BG}">
-      <div style="padding:110px 80px 0;text-align:center">
-        <h1 style="font:800 84px/1.08 Poppins;color:#fff;letter-spacing:-1px">${line1}<br><span style="color:${YELLOW}">${line2}</span></h1>
-      </div>
-      <div style="position:absolute;left:50%;top:420px;transform:translateX(-50%);
-          width:760px;height:1645px;border-radius:72px;background:#151517;padding:18px;
-          box-shadow:0 0 0 2px #2a2a2e,0 40px 120px rgba(0,0,0,.6),0 0 90px rgba(251,188,4,.12)">
-        <img src="${shot}" style="width:724px;height:auto;border-radius:56px;display:block">
-      </div>
-    </div>`,
-    1080,
-    1920,
-    file,
-  );
-  await copyFile(file, path.join(meta, `phoneScreenshots/${path.basename(file)}`));
+/**
+ * One set of captioned screenshots. Sizes are in output pixels; `scale` grows the headline and
+ * device frame with the canvas (1 = phone, 1080 wide).
+ */
+async function captioned({ from, folder, width, height, fastlaneDir }) {
+  const k = width / 1080;
+  const top = Math.round(420 * k * (height / width / (1920 / 1080)));
+  await mkdir(path.join(out, folder), { recursive: true });
+  if (fastlaneDir) await mkdir(path.join(meta, fastlaneDir), { recursive: true });
+  for (const [i, [name, line1, line2]] of SCREENS.entries()) {
+    const png = await readFile(path.join(from, `${name}.png`));
+    const ratio = png.readUInt32BE(20) / png.readUInt32BE(16); // PNG header: height / width
+    // Wide enough that the screen runs off the bottom edge, as in a hand-held photo.
+    const deviceW = Math.round(
+      Math.min(width * 0.86, Math.max(width * 0.705, ((height - top) / ratio) * 1.06)),
+    );
+    const shot = `data:image/png;base64,${png.toString('base64')}`;
+    const file = path.join(
+      out,
+      `${folder}/${String(i + 1).padStart(2, '0')}-${name.replace(/^\d+[a-z]?-/, '')}.png`,
+    );
+    await render(
+      `<div style="width:${width}px;height:${height}px;position:relative;overflow:hidden;
+          background:radial-gradient(120% 70% at 85% 0%,rgba(251,188,4,.28),transparent 60%),
+                     radial-gradient(90% 60% at 0% 100%,rgba(234,67,53,.18),transparent 60%),${BG}">
+        <div style="padding:${110 * k}px ${80 * k}px 0;text-align:center">
+          <h1 style="font:800 ${84 * k}px/1.08 Poppins;color:#fff;letter-spacing:-1px">${line1}<br><span style="color:${YELLOW}">${line2}</span></h1>
+        </div>
+        <div style="position:absolute;left:50%;top:${top}px;transform:translateX(-50%);
+            width:${deviceW}px;border-radius:${72 * k}px;background:#151517;padding:${18 * k}px;
+            box-shadow:0 0 0 2px #2a2a2e,0 40px 120px rgba(0,0,0,.6),0 0 90px rgba(251,188,4,.12)">
+          <img src="${shot}" style="width:100%;height:auto;border-radius:${56 * k}px;display:block">
+        </div>
+      </div>`,
+      width,
+      height,
+      file,
+    );
+    if (fastlaneDir) await copyFile(file, path.join(meta, `${fastlaneDir}/${path.basename(file)}`));
+  }
 }
+
+await captioned({
+  from: shots,
+  folder: 'screenshots',
+  width: 1080,
+  height: 1920,
+  fastlaneDir: 'phoneScreenshots',
+});
+if (tab7)
+  await captioned({
+    from: tab7,
+    folder: 'tablet-7in',
+    width: 1200,
+    height: 1920,
+    fastlaneDir: 'sevenInchScreenshots',
+  });
+if (tab10)
+  await captioned({
+    from: tab10,
+    folder: 'tablet-10in',
+    width: 1600,
+    height: 2560,
+    fastlaneDir: 'tenInchScreenshots',
+  });
 await browser.close();
 console.log(`Store kit written to ${path.relative(root, out)}`);

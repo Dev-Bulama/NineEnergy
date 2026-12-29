@@ -1,8 +1,9 @@
 import { PRIVACY_BODY } from './privacy.js';
+import { TERMS_BODY, REFUND_BODY } from './legal.js';
 /**
  * Default public-site content. Seeded with INSERT … IGNORE so admin edits are never
  * overwritten by a re-seed. This is real launch copy (not demo data), safe for production.
- * Legal pages are clearly marked DRAFT until reviewed by the business's legal adviser.
+ * Legal pages (legal.js, privacy.js) describe what the platform actually does.
  */
 
 export const DEFAULT_SETTINGS = [
@@ -384,11 +385,6 @@ export const DEFAULT_BLOCKS = {
   },
 };
 
-const DRAFT_NOTICE = {
-  type: 'notice',
-  text: 'DRAFT: This page is a placeholder and must be reviewed and replaced by the business’s legal adviser before launch. Edit it in Admin → CMS.',
-};
-
 /** Google Play asks for a public page explaining how to delete an account. */
 export const DELETE_ACCOUNT_BODY = [
   {
@@ -455,14 +451,7 @@ export const DEFAULT_PAGES = [
     title: 'Terms of Service',
     seo_title: 'Terms of Service | The Nine Energy',
     seo_description: 'Terms governing the use of The Nine Energy website and apps.',
-    body: [
-      DRAFT_NOTICE,
-      { type: 'h2', text: 'Overview' },
-      {
-        type: 'p',
-        text: 'These terms will describe the rules for using The Nine Energy website and mobile apps, wallet funding, purchases, refunds and account security.',
-      },
-    ],
+    body: TERMS_BODY,
   },
   {
     slug: 'privacy',
@@ -484,14 +473,7 @@ export const DEFAULT_PAGES = [
     title: 'Refund Policy',
     seo_title: 'Refund Policy | The Nine Energy',
     seo_description: 'When and how purchases on The Nine Energy are refunded.',
-    body: [
-      DRAFT_NOTICE,
-      { type: 'h2', text: 'Overview' },
-      {
-        type: 'p',
-        text: 'Failed purchases are refunded to your wallet automatically. This page will set out the full refund rules and timelines.',
-      },
-    ],
+    body: REFUND_BODY,
   },
 ];
 

@@ -28,10 +28,28 @@ Everything else is already done in the app and website.
 - **Choose "Organization", not "Personal".** Google asks apps that handle money (wallets and
   payments) to be published by an organisation. An organisation account also skips the rule
   that new personal accounts must run a 14-day closed test with 12 testers first.
-- You need: the company's CAC registration details, a **D-U-N-S number** (free from Dun &
-  Bradstreet, takes a few days to two weeks; apply first), a company website on the same
-  domain as the email, a phone number and the one-off US$25 fee.
+- You need: the company's CAC registration details, a **D-U-N-S number** (see below), a
+  company website on the same domain as the email, a phone number and the one-off US$25 fee.
 - Google verifies the organisation. This can take a few days.
+
+### The D-U-N-S number
+
+A D-U-N-S number is a free nine-digit ID that Dun & Bradstreet (D&B), a business-records
+company, gives to registered businesses. Google uses it to check that your organisation is
+real. Apple asks for the same number if you later publish the iPhone app.
+
+1. **Check first:** your company may already have one. Search at
+   https://www.dnb.com/duns-number/lookup.html (Google's sign-up form also has a lookup).
+2. **If not, request one free** from D&B's request form (linked from that page, or from
+   Google's sign-up). Choose Nigeria as the country.
+3. **What they ask for:** the company's legal name **exactly as on your CAC certificate**, its
+   registered address, phone number, CAC (RC) number, type of business and number of staff,
+   and a contact person with a company email.
+4. **What happens next:** D&B may call or email to confirm the details. The number usually
+   arrives in 5 to 14 working days; it can take up to 30. It's free; ignore offers to pay
+   for a faster service unless you're in a hurry.
+5. **Before you use it:** the name and address on Google's form must match D&B's record
+   letter for letter. If you change address later, update D&B too.
 
 ## 2. Upload key (you, once, on your PC)
 
@@ -106,10 +124,16 @@ Google's reviewers must be able to sign in. Before you submit:
 | App icon          | `play-store/listing/app-icon-512.png`                                |
 | Feature graphic   | `play-store/listing/feature-graphic-1024x500.png`                    |
 | Phone screenshots | All 8 in `play-store/screenshots/`, in order                         |
+| 7-inch tablet     | All 8 in `play-store/tablet-7in/` (optional but recommended)         |
+| 10-inch tablet    | All 8 in `play-store/tablet-10in/` (optional but recommended)        |
 | Category          | Finance (tags: bill payment, mobile top-up)                          |
 | Contact details   | Support email, website `https://thenineenergy.com`, phone (optional) |
 
-Tablet screenshots are optional. Skip them for now.
+**Screenshot sizes:** Google needs one phone set; it shows the same set on every phone size,
+so there's nothing to make per phone. Tablet and Chromebook sets are optional: without tablet
+screenshots the app still installs on tablets, but isn't featured in tablet sections. The
+tablet sets here cover that. Each picture must be a PNG or JPEG of 320 to 3,840 pixels a side,
+no more than twice as long as it is wide; all of these are.
 
 ## 6. Test, then release
 
@@ -124,6 +148,25 @@ Tablet screenshots are optional. Skip them for now.
    API's environment and redeploy, so `thenineenergy.com/app/...` links open the app.
 
 ## 7. Later updates
+
+Updating is easy. Customers get the new version automatically through Play (or tap Update),
+and keep their sign-in and settings.
+
+1. Make the change and raise the version (below).
+2. Build a new `.aab` and upload it as a new release: Internal testing first, then promote it
+   to Production with one button (Promote release).
+3. Google reviews updates too, usually within hours to a day or two.
+
+**One click, no PC build:** the repo already has a **Mobile release** workflow on GitHub. Once
+its secrets are added (the upload key, its passwords and a Play service-account key: the
+table in `apps/mobile/docs/releasing.md`), go to GitHub › Actions › Mobile release › **Run
+workflow**. It builds the signed bundle in the cloud and uploads it to Play's internal
+testing track. You then press Promote to Production in Play Console. Paid services like
+Codemagic or Bitrise do the same, but you don't need them.
+
+If the app ever needs everyone on the newest version (for example after a security fix),
+raise **Admin › Settings › General › Platform › Minimum mobile app version**: older apps
+then show "Update now".
 
 Every new upload needs a higher version code than the last one. Raise the version in
 `apps/mobile/package.json` (1.0.1 becomes version code 10001), or for a quick rebuild of
@@ -144,8 +187,7 @@ gradlew bundleRelease
       `API_URL=https://thenineenergy.com` (without that file the build already uses it).
       thenineenergy.com must be live before you submit.
 - [ ] Paystack and VTpass keys on the server are **live** keys.
-- [ ] The privacy policy and terms on the website are final. The terms and refund policy
-      are still drafts, and the privacy policy still mentions cashback, which has been
-      removed. Have them reviewed.
+- [x] Terms of Service, Refund Policy and Privacy Policy are final (no draft notices). Fill in
+      anything your adviser wants added in Admin › Content › Pages.
 - [ ] Support email in the listing works and someone reads it.
 - [ ] The reviewer account signs in on a phone with the release build.
