@@ -22,19 +22,29 @@ const RESULT = {
   not_drawn: 'Not picked this time',
 };
 
-function Stars({ stars }) {
+/** The five stars. `size` 'small' is the compact row on the home screen. */
+export function StarRow({ stars, size = 'large', testPrefix = 'star' }) {
   const { colors } = useTheme();
+  const small = size === 'small';
   return (
-    <View style={styles.row} accessibilityLabel="Your stars">
+    <View
+      style={[styles.row, small && { gap: SPACE(1.5), flexWrap: 'nowrap' }]}
+      accessibilityLabel="Your stars"
+    >
       {stars.map((c, i) => (
         <View
           key={i}
-          testID={`star-${i + 1}-${c}`}
+          testID={`${testPrefix}-${i + 1}-${c}`}
           accessible
           accessibilityLabel={`Star ${i + 1}: ${STAR[c].label}`}
-          style={[styles.disc, { borderColor: colors.border }]}
+          style={[styles.disc, small && styles.discSmall, { borderColor: colors.border }]}
         >
-          <Star size={30} color={STAR[c].color} fill={STAR[c].fill} strokeWidth={1.5} />
+          <Star
+            size={small ? 18 : 30}
+            color={STAR[c].color}
+            fill={STAR[c].fill}
+            strokeWidth={1.5}
+          />
         </View>
       ))}
     </View>
@@ -71,7 +81,7 @@ export default function GoldStars({ navigation }) {
       ) : (
         <>
           <Card>
-            <Stars stars={d.stars} />
+            <StarRow stars={d.stars} />
             <T testID="stars-progress" style={{ marginVertical: SPACE(3) }}>
               {left === 0
                 ? 'All five stars are gold!'
@@ -141,5 +151,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  discSmall: { width: 32, height: 32, borderRadius: 16 },
   h: { marginTop: SPACE(6), marginBottom: SPACE(3) },
 });

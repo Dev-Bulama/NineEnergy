@@ -6,6 +6,8 @@ export const SHOTS = [
   { name: '70-gift-shop', screen: 'GiftShop', wait: 900 },
   { name: '71-whats-new', screen: 'WhatsNew', wait: 900 },
   { name: '72-gold-stars', screen: 'GoldStars', wait: 900 },
+  { name: '75-home-gold-stars', wait: 900 },
+  { name: '76-home-gold-stars-all-gold', state: { starSteps: 15 }, wait: 900 },
   { name: '73-gold-stars-all-gold', screen: 'GoldStars', state: { starSteps: 15 }, wait: 900 },
   {
     name: '74-settings-gold-stars',

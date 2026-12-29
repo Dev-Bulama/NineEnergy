@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
   Bell,
+  ChevronRight,
   Ellipsis,
   Gift,
   Globe,
@@ -27,7 +28,8 @@ import PushPrompt from '../../components/PushPrompt';
 import { api } from '../../api/client';
 import { useAuth } from '../../auth/AuthProvider';
 import { naira } from '../../lib/format';
-import { useComingSoon } from '../../lib/catalogue';
+import { useBootstrap, useComingSoon } from '../../lib/catalogue';
+import { StarRow } from '../settings/Stars';
 import { useLatestPosts } from '../../lib/blog';
 import { PostCard } from './WhatsNew';
 import { RADIUS, SPACE, useTheme } from '../../theme';
@@ -96,12 +98,53 @@ function SectionTitle({ title, action, onAction }) {
   );
 }
 
+/** Gold Stars progress at a glance; opens the Gold Stars screen. Only while it's running. */
+function GoldStarsCard({ onPress }) {
+  const { colors } = useTheme();
+  const q = useQuery({ queryKey: ['stars'], queryFn: () => api('/stars') });
+  const d = q.data;
+  if (!d?.enabled) return null;
+  const left = 15 - d.steps;
+  const line =
+    left === 0
+      ? d.canEnter
+        ? 'All five gold! Post your entry in the draw.'
+        : 'All five gold! Kept for the next draw.'
+      : `${d.steps} of 15 · ${left} more ${naira(d.minFunding)}+ top-up${left === 1 ? '' : 's'} to the draw`;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Gold Stars. ${line}`}
+      testID="home-gold-stars"
+      style={({ pressed }) => [
+        styles.stars,
+        {
+          backgroundColor: colors.surface1,
+          borderColor: left === 0 ? colors.primary : colors.border,
+          opacity: pressed ? 0.85 : 1,
+        },
+      ]}
+    >
+      <View style={{ flex: 1 }}>
+        <T variant="heading">Gold Stars</T>
+        <View style={{ marginVertical: SPACE(2) }}>
+          <StarRow stars={d.stars} size="small" testPrefix="home-star" />
+        </View>
+        <T variant="small">{line}</T>
+      </View>
+      <ChevronRight size={24} color={colors.muted} />
+    </Pressable>
+  );
+}
+
 export default function Home({ navigation }) {
   const { colors } = useTheme();
   const { user } = useAuth();
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api('/dashboard') });
   const d = q.data;
   const soon = useComingSoon();
+  const { data: bootstrap } = useBootstrap();
   const news = useLatestPosts(10);
   const latest = news.data?.items?.[0];
   const buy = (item) =>
@@ -179,6 +222,10 @@ export default function Home({ navigation }) {
         ))}
       </View>
 
+      {bootstrap?.features?.goldStars ? (
+        <GoldStarsCard onPress={() => navigation.navigate('GoldStars')} />
+      ) : null}
+
       <SectionTitle
         title="Our services"
         action="See all"
@@ -245,6 +292,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   grid: { flexDirection: 'row', gap: SPACE(2.5) },
+  stars: {
+    marginTop: SPACE(4),
+    borderWidth: 1,
+    borderRadius: RADIUS.card,
+    padding: SPACE(4),
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   tile: {
     flex: 1,
     aspectRatio: 0.95,

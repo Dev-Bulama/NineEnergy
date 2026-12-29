@@ -84,3 +84,35 @@ test('switched off: no Gold Stars in Settings', async () => {
   expect(await screen.findByText('Gift shop')).toBeTruthy();
   expect(screen.queryByText('Gold Stars')).toBeNull();
 });
+
+test('home screen: Gold Stars progress card opens the Gold Stars screen', async () => {
+  server(
+    base(
+      { goldStars: true },
+      {
+        'GET /stars': [
+          200,
+          STARS({
+            steps: 7,
+            stars: ['blue', 'blue', 'black', 'black', 'black'],
+            canEnter: false,
+          }),
+        ],
+      },
+    ),
+  );
+  await render(<App client={client()} />);
+  const card = await screen.findByTestId('home-gold-stars');
+  expect(card).toHaveTextContent(/7 of 15 · 8 more ₦1,000(\.00)?\+ top-ups to the draw/);
+  expect(screen.getByTestId('home-star-1-blue')).toBeTruthy();
+  expect(screen.getByTestId('home-star-5-black')).toBeTruthy();
+  await fireEvent.press(card);
+  expect(await screen.findByTestId('stars-progress')).toHaveTextContent(/^7 of 15 steps/);
+});
+
+test('home screen: no Gold Stars card while it is switched off', async () => {
+  server(base({}));
+  await render(<App client={client()} />);
+  expect(await screen.findByTestId('wallet-balance')).toBeTruthy();
+  expect(screen.queryByTestId('home-gold-stars')).toBeNull();
+});
