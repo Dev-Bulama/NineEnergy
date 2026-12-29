@@ -16,16 +16,18 @@ export const STAR_STYLE = {
   gold: { label: 'Gold', className: 'text-[#E5A800]', fill: '#FFC300' },
 };
 
-export function StarRow({ stars, size = 'h-10 w-10' }) {
+/** The five stars. `compact` is the smaller row on the dashboard card. */
+export function StarRow({ stars, size = 'h-10 w-10', compact = false }) {
   return (
-    <ol className="flex flex-wrap gap-2" aria-label="Your stars">
+    <ol className={`flex gap-2 ${compact ? '' : 'flex-wrap'}`} aria-label="Your stars">
       {stars.map((c, i) => (
         <li
           key={i}
-          className="flex h-14 w-14 items-center justify-center rounded-full bg-white ring-1 ring-line"
+          data-testid={compact ? `home-star-${i + 1}-${c}` : undefined}
+          className={`flex ${compact ? 'h-9 w-9' : 'h-14 w-14'} items-center justify-center rounded-full bg-white ring-1 ring-line`}
         >
           <Star
-            className={`${size} ${STAR_STYLE[c].className}`}
+            className={`${compact ? 'h-6 w-6' : size} ${STAR_STYLE[c].className}`}
             fill={STAR_STYLE[c].fill}
             strokeWidth={1.5}
             aria-hidden

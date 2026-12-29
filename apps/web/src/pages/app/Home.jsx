@@ -36,6 +36,8 @@ import { useAuth } from '../../lib/auth.jsx';
 import InstallApp from '../../components/app/InstallApp.jsx';
 import { api } from '../../lib/api.js';
 import { useCatalogue, CATEGORY_ICONS } from '../../lib/purchases.js';
+import { useBootstrap } from '../../lib/queries.js';
+import { StarRow } from './Stars.jsx';
 import { formatLagos, readHidden, writeHidden, useWallet } from '../../lib/wallet.js';
 import { useDocumentMeta } from '../../lib/useDocumentTitle.js';
 import { HeroSlider, InlineSlot, Marquee, PopupFlyer } from '../../components/content/Banners.jsx';
@@ -528,6 +530,38 @@ function SetupTasks({ user }) {
   );
 }
 
+/** Gold Stars progress at a glance; links to the Gold Stars page. Only while it's running. */
+function GoldStarsCard() {
+  const q = useQuery({ queryKey: ['stars'], queryFn: ({ signal }) => api('/stars', { signal }) });
+  const d = q.data;
+  if (!d?.enabled) return null;
+  const left = 15 - d.steps;
+  const line =
+    left === 0
+      ? d.canEnter
+        ? 'All five gold! Post your entry in the draw.'
+        : 'All five gold! Kept for the next draw.'
+      : `${d.steps} of 15 · ${left} more ${formatNaira(d.minFunding)}+ top-up${left === 1 ? '' : 's'} to the draw`;
+  return (
+    <Link
+      to="/app/stars"
+      data-testid="home-gold-stars"
+      className={`flex items-center gap-4 rounded-card border bg-surface-1 bg-card-sheen p-5 shadow-card hover:bg-white/[0.03] ${
+        left === 0 ? 'border-primary' : 'border-line'
+      }`}
+    >
+      <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-6">
+        <p className="font-heading text-lg font-semibold">Gold Stars</p>
+        <div className="my-2 sm:my-0">
+          <StarRow stars={d.stars} compact />
+        </div>
+        <p className="text-[15px] text-white/80 sm:flex-1">{line}</p>
+      </div>
+      <ChevronRight className="h-6 w-6 shrink-0 text-white/60" aria-hidden />
+    </Link>
+  );
+}
+
 /** Signed-in home (mockup 04). */
 export default function Home() {
   useDocumentMeta('Dashboard | The Nine Energy');
@@ -542,6 +576,7 @@ export default function Home() {
     ]),
   );
   const limit = d?.limits;
+  const boot = useBootstrap();
   return (
     <div className="space-y-5 lg:space-y-7">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
@@ -560,6 +595,7 @@ export default function Home() {
         <BalanceCard d={d} />
         <QuickActions cat={cat} />
       </div>
+      {boot.data?.features?.goldStars && <GoldStarsCard />}
       {limit?.dailyLimit && limit.spentToday > limit.dailyLimit * 0.8 && (
         <Callout tone="warning">
           You’ve used {formatNaira(limit.spentToday)} of today’s limit of{' '}

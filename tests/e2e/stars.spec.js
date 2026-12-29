@@ -109,3 +109,22 @@ test('stars fill up, the customer enters the draw and an admin runs it', async (
   await expect(page.getByText('You won!')).toBeVisible();
   await staffCtx.close();
 });
+
+test('the dashboard shows Gold Stars progress and links to it', async ({ page }) => {
+  const c = await createCustomer();
+  await db('star_cards').insert({ user_id: c.id, steps: 7, entries: 0 });
+  await page.goto('/login?next=/app');
+  await page.getByLabel('Email or phone number').fill(c.email);
+  await page.getByRole('textbox', { name: 'Password', exact: true }).fill(c.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const card = page.getByTestId('home-gold-stars');
+  await expect(card).toContainText(/7 of 15 · 8 more ₦1,000(\.00)?\+ top-ups to the draw/);
+  await expect(page.getByTestId('home-star-1-blue')).toBeVisible();
+  await expect(page.getByTestId('home-star-5-black')).toBeVisible();
+  await qualityGates(page);
+  await card.click();
+  await expect(page).toHaveURL(/\/app\/stars$/);
+  await expect(page.getByTestId('stars-progress')).toHaveText(
+    '7 of 15 steps. 8 more qualifying top-ups to go.',
+  );
+});
