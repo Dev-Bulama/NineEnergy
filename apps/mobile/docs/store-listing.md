@@ -24,35 +24,39 @@ data for MTN, Airtel, Glo and 9mobile. Renew DStv, GOtv and Startimes.
 - **Auto top-ups:** schedule regular airtime, data or electricity so you never run out.
 - **Receipts:** every purchase has a receipt you can share. Tokens stay in your history.
 - **Notifications:** know the moment a purchase completes or your wallet is funded.
+- **Gift shop:** earn a gift point with every successful purchase and swap points for airtime,
+  data or gifts like power banks.
+- **What's new:** news, tips and offers from The Nine Energy.
 - **Support:** chat with us or open a ticket from any transaction.
-- **Secure:** PIN or fingerprint/Face ID for payments, and two-step sign-in.
+- **Secure:** PIN or fingerprint for payments, app lock, and two-step sign-in.
 
 Gas and oil delivery are coming soon. Join the waitlist in the app.
 
 ## Contact and links
 
 - Website: https://thenineenergy.com
-- Support email: (fill in)
+- Support email: support@thenineenergy.com (change if different)
 - Privacy policy: https://thenineenergy.com/privacy
 - Terms: https://thenineenergy.com/terms
+- Account deletion: https://thenineenergy.com/delete-account
 
 ## Google Play data safety (check against the privacy policy)
 
-| Data                      | Collected | Shared                                        | Why                               |
-| ------------------------- | --------- | --------------------------------------------- | --------------------------------- |
-| Name, email, phone number | Yes       | No                                            | Account, receipts, support        |
-| Purchase history          | Yes       | With service providers (to deliver purchases) | App functionality                 |
-| Payment info (cards)      | No        | Entered on the payment provider's page        |                                   |
-| Device ID, push token     | Yes       | Push delivery only (Firebase/Apple)           | Sign-in security, notifications   |
-| ID documents (KYC tier 3) | Yes       | No                                            | Required by law for higher limits |
+| Data                      | Collected | Shared                                        | Why                             |
+| ------------------------- | --------- | --------------------------------------------- | ------------------------------- |
+| Name, email, phone number | Yes       | No                                            | Account, receipts, support      |
+| Purchase history          | Yes       | With service providers (to deliver purchases) | App functionality               |
+| Payment info (cards)      | No        | Entered on the payment provider's page        |                                 |
+| Device ID, push token     | Yes       | Push delivery only (Firebase/Apple)           | Sign-in security, notifications |
 
 - Data is encrypted in transit.
-- Users can request account deletion in the app (Settings › Profile).
+- Users can request account deletion in the app (Settings › Profile) or from
+  https://thenineenergy.com/delete-account.
 
 ## Screenshots
 
-Phone screenshots are in `docs/screenshots/stage-13-mobile/`: Home, Buy electricity, receipt,
-wallet, transactions and support work well.
+Ready-made Play screenshots (1080 × 1920, with headlines) are in
+`apps/mobile/store/play-store/screenshots/`.
 
 - Play: 2–8 phone screenshots.
 - App Store: 6.7" (1290 × 2796) and 6.5" (1242 × 2688). These are re-captured at those sizes

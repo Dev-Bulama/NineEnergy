@@ -376,6 +376,7 @@ export const DEFAULT_BLOCKS = {
           { label: 'Terms of Service', href: '/terms' },
           { label: 'Privacy Policy', href: '/privacy' },
           { label: 'Refund Policy', href: '/refund-policy' },
+          { label: 'Delete your account', href: '/delete-account' },
         ],
       },
     ],
@@ -387,6 +388,37 @@ const DRAFT_NOTICE = {
   type: 'notice',
   text: 'DRAFT: This page is a placeholder and must be reviewed and replaced by the business’s legal adviser before launch. Edit it in Admin → CMS.',
 };
+
+/** Google Play asks for a public page explaining how to delete an account. */
+export const DELETE_ACCOUNT_BODY = [
+  {
+    type: 'p',
+    text: 'You can ask us to delete your The Nine Energy account, and the personal data linked to it, at any time. The same account is used on the website and in the Android and iPhone apps.',
+  },
+  { type: 'h2', text: 'In the app or on the website' },
+  {
+    type: 'ol',
+    items: [
+      'Sign in to The Nine Energy app, or to thenineenergy.com.',
+      'Open Settings, then Profile.',
+      'Under "Delete account", enter your password and confirm.',
+    ],
+  },
+  { type: 'h2', text: 'If you can’t sign in' },
+  {
+    type: 'p',
+    text: 'Email support@thenineenergy.com from the email address on your account, with the subject "Delete my account". We may ask you to confirm it’s you.',
+  },
+  { type: 'h2', text: 'What happens next' },
+  {
+    type: 'ul',
+    items: [
+      'Our team contacts you within 30 days to settle any wallet balance, then closes the account.',
+      'You can cancel the request in Settings › Profile until the account is closed.',
+      'Records of payments and transactions are kept for as long as Nigerian law requires, as explained in our Privacy Policy (thenineenergy.com/privacy). Other personal data is deleted or anonymised.',
+    ],
+  },
+];
 
 export const DEFAULT_PAGES = [
   {
@@ -439,6 +471,13 @@ export const DEFAULT_PAGES = [
     seo_description:
       'How The Nine Energy collects, uses and protects your personal data (NDPA 2023).',
     body: PRIVACY_BODY,
+  },
+  {
+    slug: 'delete-account',
+    title: 'Delete your account',
+    seo_title: 'Delete your account | The Nine Energy',
+    seo_description: 'How to ask The Nine Energy to delete your account and personal data.',
+    body: DELETE_ACCOUNT_BODY,
   },
   {
     slug: 'refund-policy',

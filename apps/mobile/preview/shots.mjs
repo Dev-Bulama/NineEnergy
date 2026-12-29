@@ -3,6 +3,8 @@ const click = (text) => async (page) => page.getByText(text, { exact: true }).fi
 const label = (l) => async (page) => page.getByLabel(l, { exact: true }).first().click();
 
 export const SHOTS = [
+  { name: '70-gift-shop', screen: 'GiftShop', wait: 900 },
+  { name: '71-whats-new', screen: 'WhatsNew', wait: 900 },
   { name: '01-welcome', signedOut: true },
   { name: '02-sign-in', signedOut: true, act: click('I already have an account') },
   { name: '03-sign-up', signedOut: true, act: click('Get started') },
