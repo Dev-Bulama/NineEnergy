@@ -218,9 +218,7 @@ export default function GoldStars() {
     <div className="space-y-6">
       {!running && (
         <Callout tone="warning">
-          Gold Stars is switched off, so no stars move and customers can’t enter. A prize draw tied
-          to top-ups needs regulatory approval: add the terms & conditions link and permit number,
-          then switch it on in{' '}
+          Gold Stars is switched off, so no stars move and customers can’t see it. Switch it on in{' '}
           <Link to="/admin/settings" className="underline">
             Settings
           </Link>

@@ -56,8 +56,17 @@ describe('gold stars', () => {
     expect(starColours(15)).toEqual(['gold', 'gold', 'gold', 'gold', 'gold']);
   });
 
-  it('is off by default and needs terms and a permit number to switch on', async () => {
-    await setSetting(db, 'goldStars', saved);
+  it('is on after the approval migration, with its own terms page', async () => {
+    expect(saved).toMatchObject({ enabled: true, termsUrl: '/gold-stars-terms' });
+    const page = await customer({ balance: 0 }).then((u) =>
+      u.c.get(`${A}/cms/pages/gold-stars-terms`),
+    );
+    expect(page.status).toBe(200);
+    expect(JSON.stringify(page.body.body)).toContain('picked at random');
+  });
+
+  it('when switched off nothing moves; switching on needs a terms link, not a permit', async () => {
+    await setSetting(db, 'goldStars', { ...ON, enabled: false });
     const u = await customer({ balance: 0 });
     expect(await funded(u.id)).toBeNull();
     const me = await u.c.get(`${A}/stars`);
@@ -70,6 +79,14 @@ describe('gold stars', () => {
       value: { ...ON, termsUrl: '', permitNumber: '' },
     });
     expect(noTerms.status).toBe(422);
+    const sitePage = await owner.c.put(`${A}/admin/settings/goldStars`, {
+      value: { ...ON, termsUrl: '/gold-stars-terms', permitNumber: '' },
+    });
+    expect(sitePage.status).toBe(200);
+    const bad = await owner.c.put(`${A}/admin/settings/goldStars`, {
+      value: { ...ON, termsUrl: 'javascript:alert(1)' },
+    });
+    expect(bad.status).toBe(422);
   });
 
   it('15 qualifying fundings turn all five stars gold; then one entry, and back to blank', async () => {

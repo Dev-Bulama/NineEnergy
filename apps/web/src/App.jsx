@@ -133,6 +133,7 @@ export default function App() {
           <Route path="privacy" element={<CmsPage slug="privacy" />} />
           <Route path="refund-policy" element={<CmsPage slug="refund-policy" />} />
           <Route path="delete-account" element={<CmsPage slug="delete-account" />} />
+          <Route path="gold-stars-terms" element={<CmsPage slug="gold-stars-terms" />} />
           <Route path="faqs" element={<Faqs />} />
           <Route path="contact" element={<Contact />} />
           <Route path="careers" element={<Careers />} />

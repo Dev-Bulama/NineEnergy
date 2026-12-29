@@ -254,17 +254,30 @@ export const SETTINGS = {
       .object({
         enabled: z.boolean(),
         minFunding: z.number().int().min(100).max(100_000_000),
-        // Blank until the promotion is approved.
+        // A full link, or a page on this site such as /gold-stars-terms.
         termsUrl: z.union([
           z.literal(''),
-          z.string().trim().max(500).url('Enter a full link, starting https://'),
+          z
+            .string()
+            .trim()
+            .max(500)
+            .regex(
+              /^\/[a-z0-9-/]*$/,
+              'Enter a full link (https://…) or a page such as /gold-stars-terms',
+            ),
+          z
+            .string()
+            .trim()
+            .max(500)
+            .url({ protocol: /^https$/, error: 'Enter a full link, starting https://' }),
         ]),
+        // The approval or permit number, shown to customers when set.
         permitNumber: z.string().trim().max(100),
       })
       .strict()
-      .refine((v) => !v.enabled || (v.termsUrl && v.permitNumber), {
+      .refine((v) => !v.enabled || v.termsUrl, {
         path: ['enabled'],
-        message: 'Add the terms & conditions link and the permit number before switching it on',
+        message: 'Add the terms & conditions link before switching it on',
       }),
   },
   marketers: {

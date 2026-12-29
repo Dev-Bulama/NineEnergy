@@ -262,7 +262,7 @@ export function routes(state) {
     'GET /bootstrap': {
       maintenance: false,
       minAppVersion: { ios: '1.0.0', android: '1.0.0' },
-      features: {},
+      features: { goldStars: true },
       chat: { url: 'https://chat.example/widget' },
       site: { contact: { phone: '0700 000 0009', email: 'help@thenineenergy.com' } },
       ...state.boot,
@@ -526,6 +526,41 @@ export function routes(state) {
       ],
     },
     'GET /waitlist/me': { items: [] },
+    'GET /stars': (() => {
+      const steps = state.starSteps ?? 7;
+      const stars = Array.from({ length: 5 }, (_, i) => {
+        let level = 0;
+        for (let k = 0; k < 3; k++) if (steps >= i + 1 + 5 * k) level = k + 1;
+        return ['blank', 'black', 'blue', 'gold'][level];
+      });
+      return {
+        enabled: true,
+        minFunding: 100_000,
+        termsUrl: '/gold-stars-terms',
+        permitNumber: null,
+        steps,
+        stars,
+        canEnter: steps >= 15,
+        draw: {
+          id: 'd1',
+          title: 'January Gold Stars draw',
+          prize: 'Example prize (set by admin for each draw)',
+          winners: 3,
+          closesAt: new Date(Date.now() + 9 * 86_400_000).toISOString(),
+        },
+        entries:
+          steps >= 15
+            ? [
+                {
+                  id: 'e1',
+                  draw: 'December Gold Stars draw',
+                  at: ago(60 * 24 * 20),
+                  result: 'not_drawn',
+                },
+              ]
+            : [],
+      };
+    })(),
     'GET /gift-shop': {
       enabled: true,
       balance: 42,

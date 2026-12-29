@@ -67,7 +67,8 @@ export function Logo({ size = 44 }) {
 
 /** Buttons: primary (yellow), secondary (outlined), ghost (text), danger. */
 export function Button({
-  title,
+  title: titleProp,
+  children,
   onPress,
   variant = 'primary',
   loading,
@@ -77,6 +78,8 @@ export function Button({
   testID,
   accessibilityLabel,
 }) {
+  // The label: `title`, or plain text children (<Button>Save</Button>).
+  const title = titleProp ?? (typeof children === 'string' ? children : undefined);
   const { colors } = useTheme();
   const v = {
     primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
