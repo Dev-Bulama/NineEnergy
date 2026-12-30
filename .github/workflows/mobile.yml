@@ -207,9 +207,9 @@ jobs:
           ruby-version: '3.3'
           bundler-cache: true
           working-directory: apps/mobile
-      - name: Build settings (the test site unless TEST_API_URL says otherwise)
+      - name: Build settings (the live site unless TEST_API_URL says otherwise)
         env:
-          API_URL: ${{ vars.TEST_API_URL || 'https://safiyadanchadi.com.ng' }}
+          API_URL: ${{ vars.TEST_API_URL || 'https://thenineenergy.com' }}
         run: printf 'API_URL=%s\nAPP_ENV=staging\n' "${API_URL%/}" > .env.production
       - name: Pods
         working-directory: apps/mobile/ios

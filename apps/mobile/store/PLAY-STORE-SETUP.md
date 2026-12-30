@@ -182,10 +182,9 @@ gradlew bundleRelease
 
 ## Before you submit: last checks (you)
 
-- [ ] The app points at the live API, not the test domain safiyadanchadi.com.ng. On your PC,
-      if `C:\dev\NineEnergy\apps\mobile\.env.production` exists it must say
+- [ ] The app points at the live site. On your PC, if
+      `C:\dev\NineEnergy\apps\mobile\.env.production` exists it must say
       `API_URL=https://thenineenergy.com` (without that file the build already uses it).
-      thenineenergy.com must be live before you submit.
 - [ ] Paystack and VTpass keys on the server are **live** keys.
 - [x] Terms of Service, Refund Policy and Privacy Policy are final (no draft notices). Fill in
       anything your adviser wants added in Admin › Content › Pages.

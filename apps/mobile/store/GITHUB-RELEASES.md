@@ -61,14 +61,15 @@ cloud Mac, and **Appetize.io** runs it on a virtual iPhone in your web browser.
 4. Go to `appetize.io` › sign up (free) › **Upload** › choose `NineEnergy-simulator.zip` ›
    platform **iOS**.
 5. Click the app › pick an iPhone model › **Tap to play**. Use the mouse as your finger.
-6. Sign in with a customer account on the **test site**: the build talks to
-   `safiyadanchadi.com.ng` (or the repository variable `TEST_API_URL`, if you set one).
+6. Sign in with your normal customer account: the build talks to the live site,
+   `thenineenergy.com` (or the repository variable `TEST_API_URL`, if you set one).
 
 What a virtual iPhone can't show:
 
 - **Push notifications** need a real iPhone and TestFlight.
 - **Face ID** needs a real iPhone too. In Appetize, sign in with your password instead.
-- Card payments open Paystack's page as normal; use Paystack **test** cards on the test site.
+- Card payments open Paystack's page as normal and are real payments on the live site, so
+  try small amounts.
 
 Appetize's free plan gives a limited number of minutes a month, enough for a few test
 sessions. Each new build needs a new upload: Appetize keeps the same link if you use
@@ -169,12 +170,9 @@ Google can take **up to 24 hours** to activate a new robot account. If the first
 
 ### A5. Which website the app talks to → variable `MOBILE_API_URL`
 
-The store build talks to `https://thenineenergy.com` unless you say otherwise.
-
-- While thenineenergy.com isn't live yet, add a **variable** (Variables tab):
-  Name `MOBILE_API_URL`, Value `https://safiyadanchadi.com.ng`.
-- **Before the real launch**, change it to `https://thenineenergy.com`, or delete the
-  variable.
+The store build talks to `https://thenineenergy.com`, the live site. Nothing to set.
+Only add a **variable** `MOBILE_API_URL` if you ever want a build that talks to another
+server (for example a test copy of the site).
 
 ### A6. Run it
 
