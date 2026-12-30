@@ -9,6 +9,31 @@ export const BASE_URLS = {
   live_api_service: 'https://api-service.vtpass.com/api/',
 };
 
+/**
+ * VTpass's account-level refusals (documentation/response-codes), in words an admin can act on.
+ * Anything else falls back to VTpass's own description, so the admin sees the real reason.
+ */
+const REFUSALS = {
+  '021': 'VTpass says your account is locked. Contact VTpass support.',
+  '022': 'VTpass says your account is suspended. Contact VTpass support.',
+  '023':
+    'VTpass hasn’t switched on API access for your account yet. Ask VTpass support to activate it.',
+  '024': 'VTpass says your account is inactive. Contact VTpass support.',
+  '027':
+    'VTpass refused this server’s IP address: it isn’t whitelisted. Send the server IP to VTpass support and ask them to whitelist it.',
+  '028':
+    'This product isn’t whitelisted on your VTpass account. Whitelist it in your VTpass dashboard.',
+  '083': 'VTpass had a system error. Try again in a few minutes.',
+};
+export function vtpassRefusal(data, fallback) {
+  const code = data?.code != null ? String(data.code).padStart(3, '0') : '';
+  const said = data?.response_description || data?.message || data?.content?.errors;
+  if (REFUSALS[code]) return { code, message: REFUSALS[code] };
+  if (said && typeof said === 'string')
+    return { code, message: `VTpass said: ${said}${code ? ` (code ${code})` : ''}` };
+  return { code, message: fallback };
+}
+
 /** A provider call that never produced a usable answer (timeout, network, bad JSON). */
 export class ProviderNoResponse extends Error {
   constructor(message, cause) {
@@ -100,8 +125,10 @@ export async function vtpass(db, cfgOverride) {
 
   const list = (data) => {
     if (data?.response_description === '000' || data?.code === '000') return data.content;
-    throw new HttpError(502, 'PROVIDER_ERROR', 'VTpass returned an error.', {
+    const r = vtpassRefusal(data, 'VTpass returned an error.');
+    throw new HttpError(502, 'PROVIDER_ERROR', r.message, {
       provider: data?.response_description,
+      providerCode: r.code,
     });
   };
 
@@ -111,8 +138,11 @@ export async function vtpass(db, cfgOverride) {
     balance: async () => {
       const d = await call('GET', 'balance');
       const b = d?.contents?.balance ?? d?.content?.balance;
-      if (b === undefined)
-        throw new HttpError(502, 'PROVIDER_ERROR', 'Could not read VTpass balance.');
+      if (b === undefined) {
+        const r = vtpassRefusal(d, 'Could not read the VTpass balance.');
+        logger.warn({ code: r.code }, 'vtpass balance refused');
+        throw new HttpError(502, 'PROVIDER_ERROR', r.message, { providerCode: r.code });
+      }
       return Math.round(Number(b) * 100);
     },
     categories: async () => list(await call('GET', 'service-categories')),

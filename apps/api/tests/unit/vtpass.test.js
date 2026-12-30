@@ -240,3 +240,20 @@ describe('VTpass export parsing', () => {
     ).toEqual(['successful', 'successful', 'reversed', 'failed', 'pending', null]);
   });
 });
+
+describe('vtpassRefusal', async () => {
+  const { vtpassRefusal } = await import('../../src/vtpass/client.js');
+  it('explains account refusals in words an admin can act on', () => {
+    expect(vtpassRefusal({ code: '027' }, 'x').message).toMatch(/IP address: it isn’t whitelisted/);
+    expect(vtpassRefusal({ code: 23 }, 'x')).toMatchObject({ code: '023' });
+    expect(vtpassRefusal({ code: '023' }, 'x').message).toMatch(/API access/);
+  });
+  it('passes on what VTpass said, or falls back', () => {
+    expect(vtpassRefusal({ code: '099', response_description: 'NOT ALLOWED' }, 'x').message).toBe(
+      'VTpass said: NOT ALLOWED (code 099)',
+    );
+    expect(vtpassRefusal({}, 'Could not read the VTpass balance.').message).toBe(
+      'Could not read the VTpass balance.',
+    );
+  });
+});

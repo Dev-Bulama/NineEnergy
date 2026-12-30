@@ -53,6 +53,19 @@ const ruleSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
+/** This server's public IP address as the internet sees it (for VTpass's IP whitelist). */
+async function publicIp() {
+  try {
+    const r = await fetch('https://api.ipify.org?format=json', {
+      signal: AbortSignal.timeout(5000),
+    });
+    const j = await r.json();
+    return /^[\d.:a-f]+$/i.test(j?.ip || '') ? j.ip : null;
+  } catch {
+    return null;
+  }
+}
+
 /** VTpass connection, catalogue, pricing, import and reconciliation (admin). */
 export function adminVtpassRouter({ db }) {
   const r = express.Router();
@@ -120,14 +133,17 @@ export function adminVtpassRouter({ db }) {
       });
     } catch (err) {
       await logTest(false);
+      // VTpass whitelists the server's IP: say which one, so the admin can send it to them.
+      const serverIp = err.details?.providerCode === '027' ? await publicIp() : null;
       res.json({
         ok: false,
         message:
-          err.code === 'PROVIDER_AUTH'
-            ? 'VTpass rejected these keys.'
+          (err.code === 'PROVIDER_AUTH'
+            ? 'VTpass rejected these keys. Check them, and that the environment matches (live keys need a Live option).'
             : err.code === 'PROVIDER_NO_RESPONSE'
               ? 'VTpass didn’t respond.'
-              : err.message,
+              : err.message) + (serverIp ? ` This server’s IP address is ${serverIp}.` : ''),
+        serverIp,
         latencyMs: Date.now() - started,
       });
     }
