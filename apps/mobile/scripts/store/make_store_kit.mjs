@@ -5,6 +5,9 @@
  *   screenshots/  captioned phone screenshots (1080 × 1920)
  *   tablet-7in/   captioned 7-inch tablet screenshots (1200 × 1920)
  *   tablet-10in/  captioned 10-inch tablet screenshots (1600 × 2560)
+ * and the App Store kit in apps/mobile/store/app-store/:
+ *   iphone-6.9in/, iphone-6.5in/  captioned iPhone screenshots (1320 × 2868, 1284 × 2778)
+ *   listing/      app icon (1024, no transparency)
  *
  * Usage (from the repo root), fresh app screenshots first:
  *   node apps/mobile/preview/shoot.mjs /tmp/appshots
@@ -96,12 +99,20 @@ const SCREENS = [
  * One set of captioned screenshots. Sizes are in output pixels; `scale` grows the headline and
  * device frame with the canvas (1 = phone, 1080 wide).
  */
-async function captioned({ from, folder, width, height, fastlaneDir }) {
+async function captioned({
+  from,
+  folder,
+  width,
+  height,
+  fastlaneDir,
+  base = out,
+  screens = SCREENS,
+}) {
   const k = width / 1080;
   const top = Math.round(420 * k * (height / width / (1920 / 1080)));
-  await mkdir(path.join(out, folder), { recursive: true });
+  await mkdir(path.join(base, folder), { recursive: true });
   if (fastlaneDir) await mkdir(path.join(meta, fastlaneDir), { recursive: true });
-  for (const [i, [name, line1, line2]] of SCREENS.entries()) {
+  for (const [i, [name, line1, line2]] of screens.entries()) {
     const png = await readFile(path.join(from, `${name}.png`));
     const ratio = png.readUInt32BE(20) / png.readUInt32BE(16); // PNG header: height / width
     // Wide enough that the screen runs off the bottom edge, as in a hand-held photo.
@@ -110,7 +121,7 @@ async function captioned({ from, folder, width, height, fastlaneDir }) {
     );
     const shot = `data:image/png;base64,${png.toString('base64')}`;
     const file = path.join(
-      out,
+      base,
       `${folder}/${String(i + 1).padStart(2, '0')}-${name.replace(/^\d+[a-z]?-/, '')}.png`,
     );
     await render(
@@ -157,5 +168,32 @@ if (tab10)
     height: 2560,
     fastlaneDir: 'tenInchScreenshots',
   });
+// ── App Store (iPhone only): 6.9-inch is required, 6.5-inch for older iPhones' listings.
+const iosOut = path.join(mobile, 'store/app-store');
+const IOS_SCREENS = SCREENS.map((s) =>
+  s[0] === '18-unlock' ? ['19a-settings-face-id', 'Secured with', 'Face ID and PIN'] : s,
+);
+await captioned({
+  from: shots,
+  folder: 'iphone-6.9in',
+  width: 1320,
+  height: 2868,
+  base: iosOut,
+  screens: IOS_SCREENS,
+});
+await captioned({
+  from: shots,
+  folder: 'iphone-6.5in',
+  width: 1284,
+  height: 2778,
+  base: iosOut,
+  screens: IOS_SCREENS,
+});
+await mkdir(path.join(iosOut, 'listing'), { recursive: true });
+await copyFile(
+  path.join(mobile, 'ios/NineEnergy/Images.xcassets/AppIcon.appiconset/AppIcon-1024.png'),
+  path.join(iosOut, 'listing/app-icon-1024.png'),
+);
+
 await browser.close();
-console.log(`Store kit written to ${path.relative(root, out)}`);
+console.log(`Store kits written to ${path.relative(root, out)} and ${path.relative(root, iosOut)}`);

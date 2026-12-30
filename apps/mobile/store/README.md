@@ -1,6 +1,15 @@
-# Google Play kit
+# Store kits: Google Play and the App Store
 
-Everything to upload to Google Play, in one folder. Rebuild it with
+Everything to upload to both stores, in one folder.
+
+**Start here:**
+
+- `PLAY-STORE-SETUP.md`: Google Play, step by step.
+- `APP-STORE-SETUP.md`: the App Store, step by step.
+- `GITHUB-RELEASES.md`: set up GitHub once, then send builds to either store with one click.
+
+## Google Play Rebuild it with
+
 `apps/mobile/scripts/store/make_store_kit.mjs` (instructions at the top of that file).
 
 | Folder / file                                       | What it is                                      | Where it goes in Play Console                           |
@@ -12,6 +21,15 @@ Everything to upload to Google Play, in one folder. Rebuild it with
 | `play-store/splash/splash-*.png`                    | The splash screen as pictures (3 phone sizes)   | Not uploaded: for reviews, social posts and the website |
 | `../docs/store-listing.md`                          | App name, descriptions, data-safety answers     | Main store listing, Data safety                         |
 | `PLAY-STORE-SETUP.md`                               | Step-by-step Play Console checklist             |                                                         |
+
+## App Store (iPhone)
+
+| Folder / file                         | What it is                                        | Where it goes in App Store Connect                |
+| ------------------------------------- | ------------------------------------------------- | ------------------------------------------------- |
+| `app-store/iphone-6.9in/01…08`        | iPhone screenshots, 1320 × 2868                   | Version page › iPhone 6.9" Display (upload all 8) |
+| `app-store/iphone-6.5in/01…08`        | iPhone screenshots, 1284 × 2778                   | iPhone 6.5" Display, only if it's asked for       |
+| `app-store/listing/app-icon-1024.png` | App icon, 1024 × 1024, no transparency            | Built into the app; keep for marketing            |
+| `APP-STORE-SETUP.md`                  | Step-by-step App Store checklist and listing text |                                                   |
 
 ## The splash screen
 

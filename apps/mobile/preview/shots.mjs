@@ -34,6 +34,11 @@ export const SHOTS = [
     screen: 'Settings',
     state: { biometry: 'Fingerprint', appLock: 'on' },
   },
+  {
+    name: '19a-settings-face-id',
+    screen: 'Settings',
+    state: { biometry: 'FaceID', appLock: 'on' },
+  },
   { name: '12-services', screen: 'Services' },
   { name: '13-home-banners', state: { banners: true }, wait: 4000 },
   {
