@@ -15,6 +15,7 @@ import {
 } from '../../../components/ui/index.js';
 import { TextArea } from '../../../components/admin/kit.jsx';
 import { PasswordInput } from '../../../components/auth/fields.jsx';
+import { formatNaira } from '@nine/shared/money';
 import { api } from '../../../lib/api.js';
 import { useSubmit } from '../../../lib/useSubmit.js';
 import { formatLagos } from '../../../lib/wallet.js';
@@ -38,11 +39,26 @@ function EditModal({ item, onClose }) {
     mode: item.mode || 'live',
     secrets: Object.fromEntries(item.fields.filter((f) => f.secret).map((f) => [f.key, ''])),
     public: Object.fromEntries(
-      item.fields.filter((f) => !f.secret).map((f) => [f.key, item.public?.[f.key] ?? '']),
+      item.fields
+        .filter((f) => !f.secret)
+        .map((f) => [f.key, item.public?.[f.key] ?? f.default ?? '']),
     ),
   }));
+  const shown = (f) =>
+    !f.showIf || Object.entries(f.showIf).every(([k, v]) => form.public[k] === v);
+  // Hidden fields aren't sent. VTpass's mode follows its environment (sandbox = test keys).
+  const body = () => {
+    const pub = Object.fromEntries(
+      item.fields
+        .filter((f) => !f.secret && shown(f) && form.public[f.key] !== '')
+        .map((f) => [f.key, form.public[f.key]]),
+    );
+    const mode =
+      item.provider === 'vtpass' ? (pub.preset === 'sandbox' ? 'test' : 'live') : form.mode;
+    return { ...form, mode, public: pub };
+  };
   const save = useSubmit(async () => {
-    const out = await api(`/admin/integrations/${item.provider}`, { method: 'PUT', body: form });
+    const out = await api(`/admin/integrations/${item.provider}`, { method: 'PUT', body: body() });
     await qc.invalidateQueries({ queryKey: ['admin', 'integrations'] });
     onClose();
     return out;
@@ -113,40 +129,54 @@ function EditModal({ item, onClose }) {
             }
           />
         )}
-        {item.fields.map((f) =>
-          f.secret && f.multiline ? (
-            <TextArea
-              key={f.key}
-              label={f.label}
-              rows={5}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={item.secrets?.[f.key] ? `Saved: ${item.secrets[f.key]}` : f.placeholder}
-              value={form.secrets[f.key]}
-              onChange={(e) => set('secrets', f.key, e.target.value)}
-              error={fieldErr(f.key)}
-            />
-          ) : f.secret ? (
-            <PasswordInput
-              key={f.key}
-              label={f.label}
-              autoComplete="off"
-              placeholder={item.secrets?.[f.key] || f.placeholder || 'Not set'}
-              value={form.secrets[f.key]}
-              onChange={(e) => set('secrets', f.key, e.target.value.trim())}
-              error={fieldErr(f.key)}
-            />
-          ) : (
-            <Input
-              key={f.key}
-              label={f.label}
-              placeholder={f.placeholder}
-              value={form.public[f.key]}
-              onChange={(e) => set('public', f.key, e.target.value)}
-              error={fieldErr(f.key)}
-            />
-          ),
-        )}
+        {item.fields
+          .filter(shown)
+          .map((f) =>
+            f.options ? (
+              <Select
+                key={f.key}
+                label={f.label}
+                value={form.public[f.key]}
+                onChange={(e) => set('public', f.key, e.target.value)}
+                options={f.options}
+                hint={f.hint}
+                error={fieldErr(f.key)}
+              />
+            ) : f.secret && f.multiline ? (
+              <TextArea
+                key={f.key}
+                label={f.label}
+                rows={5}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={
+                  item.secrets?.[f.key] ? `Saved: ${item.secrets[f.key]}` : f.placeholder
+                }
+                value={form.secrets[f.key]}
+                onChange={(e) => set('secrets', f.key, e.target.value)}
+                error={fieldErr(f.key)}
+              />
+            ) : f.secret ? (
+              <PasswordInput
+                key={f.key}
+                label={f.label}
+                autoComplete="off"
+                placeholder={item.secrets?.[f.key] || f.placeholder || 'Not set'}
+                value={form.secrets[f.key]}
+                onChange={(e) => set('secrets', f.key, e.target.value.trim())}
+                error={fieldErr(f.key)}
+              />
+            ) : (
+              <Input
+                key={f.key}
+                label={f.label}
+                placeholder={f.placeholder}
+                value={form.public[f.key]}
+                onChange={(e) => set('public', f.key, e.target.value)}
+                error={fieldErr(f.key)}
+              />
+            ),
+          )}
       </form>
     </Modal>
   );
@@ -197,37 +227,33 @@ function IntegrationCard({ item, onEdit }) {
         {test.error && <Callout tone="danger">{test.error.message}</Callout>}
         {result && (
           <Callout tone={result.ok ? 'success' : 'danger'}>
-            {result.message}
+            {result.message ||
+              (result.ok && result.balance != null
+                ? `Connected. Balance ${formatNaira(result.balance)}, ${result.categories} service categories.`
+                : result.ok
+                  ? 'Connected.'
+                  : 'Test failed.')}
             {result.latencyMs != null ? ` (${result.latencyMs} ms)` : ''}
           </Callout>
         )}
       </div>
       <div className="mt-auto flex flex-wrap gap-2">
-        {item.managedAt ? (
-          <Button
-            as={Link}
-            to={item.managedAt}
-            variant="secondary"
-            size="sm"
-            leftIcon={ExternalLink}
-          >
-            Manage on the VTpass page
+        <Button size="sm" variant="secondary" leftIcon={Pencil} onClick={() => onEdit(item)}>
+          Edit keys
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          leftIcon={PlugZap}
+          loading={test.pending}
+          onClick={async () => setResult((await test.run()) || null)}
+        >
+          Test
+        </Button>
+        {item.settingsAt && (
+          <Button as={Link} to={item.settingsAt} variant="ghost" size="sm" leftIcon={ExternalLink}>
+            More settings
           </Button>
-        ) : (
-          <>
-            <Button size="sm" variant="secondary" leftIcon={Pencil} onClick={() => onEdit(item)}>
-              Edit keys
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              leftIcon={PlugZap}
-              loading={test.pending}
-              onClick={async () => setResult((await test.run()) || null)}
-            >
-              Test
-            </Button>
-          </>
         )}
       </div>
     </Card>

@@ -35,7 +35,27 @@ export const PROVIDERS = {
     label: 'VTpass',
     category: 'services',
     description: 'Airtime, data, electricity, TV and exam PINs.',
-    managedAt: '/admin/vtpass/settings',
+    // Saved through PUT /admin/integrations/vtpass (adminVtpass.js), which checks the preset.
+    fields: [
+      field('preset', 'Environment', {
+        options: [
+          { value: 'sandbox', label: 'Sandbox (testing)' },
+          { value: 'live', label: 'Live: vtpass.com' },
+          { value: 'live_api_service', label: 'Live: api-service.vtpass.com' },
+          { value: 'custom', label: 'Custom URL' },
+        ],
+        default: 'sandbox',
+        hint: 'Use Live with your live keys. Sandbox keys only work with Sandbox.',
+      }),
+      field('baseUrl', 'Custom base URL', {
+        placeholder: 'https://…/api/',
+        showIf: { preset: 'custom' },
+      }),
+      field('apiKey', 'API key', { secret: true }),
+      field('publicKey', 'Public key', { secret: true, placeholder: 'PK_…' }),
+      field('secretKey', 'Secret key', { secret: true, placeholder: 'SK_…' }),
+    ],
+    settingsAt: '/admin/vtpass/settings',
   },
   flutterwave: {
     label: 'Flutterwave',
@@ -125,7 +145,7 @@ export async function listIntegrations(db) {
       label: p.label,
       category: p.category,
       description: p.description,
-      managedAt: p.managedAt || null,
+      settingsAt: p.settingsAt || null,
       fields: p.fields || null,
       enabled: d.enabled,
       mode: d.mode,

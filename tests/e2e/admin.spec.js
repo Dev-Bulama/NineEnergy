@@ -215,3 +215,30 @@ test.describe('admin', () => {
     await expect(badge.locator('img')).toHaveAttribute('src', '/brand/emblem.svg');
   });
 });
+
+test('VTpass keys are edited on the Integrations page like the others', async ({ page }, info) => {
+  // Saving would change the VTpass keys every other test uses, so this stops short of a good
+  // save: it checks the form, a refused save, and the connection test with the saved keys.
+  test.skip(info.project.name !== 'desktop', 'one viewport is enough');
+  const staff = await createStaff(['super_admin']);
+  await adminSignIn(page, staff, '/admin/settings/integrations');
+  const card = page.getByRole('region', { name: 'VTpass' });
+  await expect(card.getByRole('link', { name: 'More settings' })).toBeVisible();
+  await card.getByRole('button', { name: 'Edit keys' }).click();
+  const dialog = page.getByRole('dialog', { name: 'VTpass keys' });
+  for (const label of ['API key', 'Public key', 'Secret key'])
+    await expect(dialog.getByLabel(label, { exact: true })).toBeVisible();
+  const env = dialog.getByLabel('Environment');
+  await expect(env).toBeVisible();
+  await env.selectOption('live');
+  await expect(dialog.getByLabel('Custom base URL')).toHaveCount(0);
+  await env.selectOption('custom');
+  // Blank the URL so the save is refused and the test server's saved keys stay as they are.
+  await dialog.getByLabel('Custom base URL').fill('');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByText('Enter the base URL.')).toBeVisible();
+  await qualityGates(page);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await card.getByRole('button', { name: 'Test' }).click();
+  await expect(card.getByText(/^Connected\. Balance ₦/)).toBeVisible();
+});
