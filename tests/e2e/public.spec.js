@@ -20,14 +20,16 @@ test.describe('landing page', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('The Nine Energy');
     const services = page.getByRole('region', { name: 'Services' });
-    // Live services show; the two coming soon (gas, oil) open from "More".
+    // Live services show; gas and oil (coming soon) are reached from "And More Utilities",
+    // the only "more" card.
     await expect(services.getByRole('link')).toHaveCount(4);
-    await services.getByRole('button', { name: 'More' }).click();
-    await expect(services.getByRole('link')).toHaveCount(6);
+    await expect(services.getByRole('button')).toHaveCount(0);
     await expect(page.getByText('Trusted by Millions')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Simple. Fast. Reliable.' })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Why Choose/ })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Get Started Now' }).first()).toBeVisible();
+    await services.getByRole('link', { name: /And More Utilities/ }).click();
+    await expect(page).toHaveURL(/\/services$/);
   });
 
   test('service card navigates to its page and updates the title', async ({ page }) => {
