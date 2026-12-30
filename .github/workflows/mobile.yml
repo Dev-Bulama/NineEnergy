@@ -117,6 +117,10 @@ jobs:
             adb reverse tcp:4100 tcp:4100
             adb reverse tcp:4199 tcp:4199
             adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+            # A freshly booted emulator can refuse the first launch; let it settle.
+            adb wait-for-device
+            adb shell 'while [ "$(getprop init.svc.bootanim)" != "stopped" ]; do sleep 2; done'
+            sleep 20
             adb logcat -c
             nohup adb logcat -v time > logcat.txt 2>&1 &
             cd apps/mobile && maestro test .maestro --format junit --output ../../maestro-report.xml --test-output-dir ../../maestro-results
