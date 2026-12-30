@@ -18,7 +18,7 @@ import {
   hasBiometricPin,
 } from '../../auth/biometricPin';
 import { appLockEnabled, disableAppLock, enableAppLock } from '../../auth/appLock';
-import { APP_VERSION } from '../../config';
+import { APP_VERSION, API_URL } from '../../config';
 import { SPACE, useTheme } from '../../theme';
 import { useBootstrap } from '../../lib/catalogue';
 
@@ -194,7 +194,7 @@ export default function Settings({ navigation }) {
         <Row title="Sign out" icon={LogOut} danger onPress={signOut} />
       </Card>
       <T variant="small" style={{ textAlign: 'center', marginTop: SPACE(6) }}>
-        {`The Nine Energy · version ${APP_VERSION}`}
+        {`The Nine Energy · version ${APP_VERSION}\nServer: ${API_URL.replace(/^https?:\/\//, '')}`}
       </T>
     </Screen>
   );

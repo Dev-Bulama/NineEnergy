@@ -101,3 +101,10 @@ test('on a Face ID iPhone, Settings offers Face ID sign-in', async () => {
   await fireEvent(screen.getByTestId('app-lock-switch'), 'valueChange', true);
   expect(await screen.findByText('The app asks for your Face ID when you open it.')).toBeTruthy();
 });
+
+test('Settings shows which server the app talks to, under the version', async () => {
+  server(routes());
+  await render(<App client={client()} />);
+  await fireEvent.press(await screen.findByTestId('tab-settings'));
+  expect(await screen.findByText(/Server: [a-z0-9.-]+/)).toBeTruthy();
+});
