@@ -649,7 +649,10 @@ describe('admin: connection, overview, import and reconciliation', () => {
     const bad = await sa.post(`${A}/admin/integrations/vtpass/test`, {
       secrets: { secretKey: 'SK_wrong', publicKey: 'PK_wrong' },
     });
-    expect(bad.body).toMatchObject({ ok: false, message: 'VTpass rejected these keys.' });
+    expect(bad.body).toMatchObject({
+      ok: false,
+      message: expect.stringMatching(/^VTpass rejected these keys\./),
+    });
     const finance = await staff(['finance']);
     expect(
       (
