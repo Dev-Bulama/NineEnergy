@@ -186,9 +186,9 @@ resubmit.
 
 ## Things Apple checks that the Play review doesn't
 
-- [ ] **Gold Stars terms must say Apple isn't a sponsor** (guideline 5.3.2). Add this line to
-      Admin › Content › Pages › Gold Stars terms: "Apple Inc. is not a sponsor of, and is not
-      involved in, this promotion in any way." Check with your lawyer, as with the other terms.
+- [x] **Gold Stars terms say Apple isn't a sponsor** (guideline 5.3.2): "Apple Inc. is not a
+      sponsor of, and is not involved in, this promotion in any way." It's the second paragraph
+      of `/gold-stars-terms`.
 - [ ] The app must work fully from the reviewer's account. Apple rejects apps that crash or
       show empty screens, so keep demo content (banners, What's new) on the live site.
 - [ ] Every link in the app must open, including Terms, Privacy and Gold Stars terms.

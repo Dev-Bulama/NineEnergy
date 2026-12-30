@@ -5,6 +5,7 @@ import { createDb } from '../../src/db/knex.js';
 import { getSetting, setSetting } from '../../src/services/settings.js';
 import { awardStar, starColours } from '../../src/stars/index.js';
 import { fixtures, A } from './helpers/fixtures.js';
+import { APPLE_NOT_SPONSOR } from '../../src/content/legal.js';
 
 const db = createDb();
 const app = createApp({ db, webDistDir: '/nonexistent' });
@@ -63,6 +64,34 @@ describe('gold stars', () => {
     );
     expect(page.status).toBe(200);
     expect(JSON.stringify(page.body.body)).toContain('picked at random');
+    // Apple's rule for prize draws (App Store guideline 5.3.2), once, after the opening.
+    const lines = page.body.body.filter((b) => b.text === APPLE_NOT_SPONSOR);
+    expect(lines).toHaveLength(1);
+    expect(page.body.body[1].text).toBe(APPLE_NOT_SPONSOR);
+  });
+
+  it('the Apple line migration keeps staff edits and adds the line only once', async () => {
+    const { up } = await import('../../src/db/migrations/20270130000001_gold_stars_apple_line.js');
+    const row = await db('cms_pages').where({ slug: 'gold-stars-terms', locale: 'en' }).first();
+    const before = row.body;
+    try {
+      const edited = [
+        { type: 'p', text: 'Our own opening.' },
+        { type: 'h2', text: 'Rules' },
+      ];
+      await db('cms_pages')
+        .where({ id: row.id })
+        .update({ body: JSON.stringify(edited) });
+      await up(db);
+      await up(db);
+      const after = await db('cms_pages').where({ id: row.id }).first();
+      const body = typeof after.body === 'string' ? JSON.parse(after.body) : after.body;
+      expect(body.map((b) => b.text)).toEqual(['Our own opening.', APPLE_NOT_SPONSOR, 'Rules']);
+    } finally {
+      await db('cms_pages')
+        .where({ id: row.id })
+        .update({ body: typeof before === 'string' ? before : JSON.stringify(before) });
+    }
   });
 
   it('when switched off nothing moves; switching on needs a terms link, not a permit', async () => {
