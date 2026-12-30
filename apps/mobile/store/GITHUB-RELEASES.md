@@ -47,6 +47,35 @@ To add one, click **New repository secret** (or **New repository variable**), ty
 
 ---
 
+## Try the iPhone app online first (free, no Mac, no Apple account)
+
+You can see the iPhone version running before paying Apple anything. GitHub builds it on a
+cloud Mac, and **Appetize.io** runs it on a virtual iPhone in your web browser.
+
+1. GitHub › **Actions** › **Mobile builds** (left list) › **Run workflow** › branch
+   `claude/wizardly-thompson-2imlxq` › **Run workflow**.
+2. Wait for the **iOS simulator build** job to go green (25 to 40 minutes). Android checks run
+   in the same workflow.
+3. Open the run › scroll to **Artifacts** › download **ios-simulator-app**. You get a zip
+   with another zip inside: unzip once, and keep `NineEnergy-simulator.zip` as it is.
+4. Go to `appetize.io` › sign up (free) › **Upload** › choose `NineEnergy-simulator.zip` ›
+   platform **iOS**.
+5. Click the app › pick an iPhone model › **Tap to play**. Use the mouse as your finger.
+6. Sign in with a customer account on the **test site**: the build talks to
+   `safiyadanchadi.com.ng` (or the repository variable `TEST_API_URL`, if you set one).
+
+What a virtual iPhone can't show:
+
+- **Push notifications** need a real iPhone and TestFlight.
+- **Face ID** needs a real iPhone too. In Appetize, sign in with your password instead.
+- Card payments open Paystack's page as normal; use Paystack **test** cards on the test site.
+
+Appetize's free plan gives a limited number of minutes a month, enough for a few test
+sessions. Each new build needs a new upload: Appetize keeps the same link if you use
+**Update app** on the existing app instead of a fresh upload.
+
+---
+
 ## Part A: Google Play (about 30 minutes)
 
 You'll add 6 secrets.

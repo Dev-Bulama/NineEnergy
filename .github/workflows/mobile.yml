@@ -120,6 +120,19 @@ jobs:
             adb logcat -c
             nohup adb logcat -v time > logcat.txt 2>&1 &
             cd apps/mobile && maestro test .maestro --format junit --output ../../maestro-report.xml --test-output-dir ../../maestro-results
+      - name: Maestro's own log (why a flow failed)
+        if: failure()
+        run: |
+          for f in $(ls -t ~/.maestro/tests/*/maestro.log 2>/dev/null | head -1); do
+            echo "--- $f (errors) ---"
+            grep -nE "ERROR|Exception|FAILED|Caused by" "$f" | head -60 || true
+            echo "--- $f (last 80 lines) ---"
+            tail -n 80 "$f"
+          done
+          for f in $(ls -t ~/.maestro/tests/*/commands-*.json 2>/dev/null | head -2); do
+            echo "--- $f (failed steps) ---"
+            python3 -c "import json,sys;[print(json.dumps(c)[:600]) for c in json.load(open(sys.argv[1])) if (c.get('metadata') or {}).get('status') not in ('COMPLETED','SKIPPED')]" "$f" || true
+          done
       - name: Crashes and JavaScript errors on the phone
         if: always()
         run: |
@@ -190,8 +203,10 @@ jobs:
           ruby-version: '3.3'
           bundler-cache: true
           working-directory: apps/mobile
-      - name: Build settings
-        run: cp .env.example .env.production
+      - name: Build settings (the test site unless TEST_API_URL says otherwise)
+        env:
+          API_URL: ${{ vars.TEST_API_URL || 'https://safiyadanchadi.com.ng' }}
+        run: printf 'API_URL=%s\nAPP_ENV=staging\n' "${API_URL%/}" > .env.production
       - name: Pods
         working-directory: apps/mobile/ios
         run: bundle exec pod install
@@ -203,4 +218,13 @@ jobs:
           set -o pipefail
           xcodebuild -workspace NineEnergy.xcworkspace -scheme NineEnergy -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build | tail -n 50
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 50
+      # For trying the app in a browser: upload this zip at appetize.io (see store/GITHUB-RELEASES.md).
+      - name: Zip the simulator app
+        working-directory: apps/mobile/ios/build/Build/Products/Release-iphonesimulator
+        run: ditto -c -k --sequesterRsrc --keepParent NineEnergy.app "$GITHUB_WORKSPACE/NineEnergy-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-app
+          path: NineEnergy-simulator.zip
+          retention-days: 14
