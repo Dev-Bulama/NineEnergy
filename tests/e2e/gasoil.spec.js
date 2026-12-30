@@ -16,12 +16,8 @@ test('visitors and customers ask to hear about gas & oil, and Operations sees th
   const visitor = await (await newContext(browser)).newPage();
   await visitor.goto('/');
   const services = visitor.getByRole('region', { name: 'Services' });
-  // Only live services show at first; gas & oil wait behind "More".
+  // Only live services show on the landing cards; gas & oil are on the services page.
   await expect(services.getByRole('link', { name: /Gas Payment/ })).toHaveCount(0);
-  await services.getByRole('button', { name: 'More' }).click();
-  await expect(
-    services.getByRole('link', { name: /Gas Payment/ }).getByText('Coming soon'),
-  ).toBeVisible();
   await expect(services.getByRole('link', { name: /Data Bundles/ })).not.toContainText(
     'Coming soon',
   );
