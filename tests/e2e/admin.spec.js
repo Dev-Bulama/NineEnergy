@@ -242,3 +242,35 @@ test('VTpass keys are edited on the Integrations page like the others', async ({
   await card.getByRole('button', { name: 'Test' }).click();
   await expect(card.getByText(/^Connected\. Balance ₦/)).toBeVisible();
 });
+
+test('typing a new key switches a provider on, even one saved while off', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'one viewport is enough');
+  await db('integrations').where({ provider: 'flutterwave' }).del();
+  const staff = await createStaff(['super_admin']);
+  await adminSignIn(page, staff, '/admin/settings/integrations');
+  const card = page.getByRole('region', { name: 'Flutterwave' });
+  await card.getByRole('button', { name: 'Edit keys' }).click();
+  let dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Secret key', { exact: true }).fill('FLWSECK_TEST-e2e1111');
+  const sw = dialog.getByRole('switch', { name: 'Use Flutterwave' });
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await sw.click(); // saved deliberately switched off
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(card.getByText('Off', { exact: true })).toBeVisible();
+  await card.getByRole('button', { name: 'Edit keys' }).click();
+  dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('switch', { name: 'Use Flutterwave' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  await dialog.getByLabel('Secret key', { exact: true }).fill('FLWSECK_TEST-e2e2222');
+  await expect(dialog.getByRole('switch', { name: 'Use Flutterwave' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await db('integrations').where({ provider: 'flutterwave' }).del();
+});

@@ -64,11 +64,12 @@ function EditModal({ item, onClose }) {
     return out;
   });
   // Nothing saved yet and switched off: typing a key switches it on (the usual intent).
-  const firstSetup = !item.enabled && !Object.values(item.secrets || {}).some(Boolean);
+  // Typing a new key means "use it": switch the provider on (the admin can still turn it off).
+  // Without this, keys saved with the switch off look set up but customers can't pay.
   const set = (part, k, v) =>
     setForm((f) => ({
       ...f,
-      ...(part === 'secrets' && v && firstSetup ? { enabled: true } : {}),
+      ...(part === 'secrets' && v && !f.secrets[k] ? { enabled: true } : {}),
       [part]: { ...f[part], [k]: v },
     }));
   const fieldErr = (k) =>
