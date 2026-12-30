@@ -182,17 +182,17 @@ Several app instances are safe: each job takes a database lock, so it runs once.
 hPanel can put a Node app to sleep or restart it. As a safety net, add **hPanel → Advanced →
 Cron Jobs** that call the same jobs over HTTPS (replace the secret with your `CRON_SECRET`):
 
-| Every       | Command                                                                                                             |
-| ----------- | ------------------------------------------------------------------------------------------------------------------- |
-| 5 minutes   | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://staging.thenineenergy.com/internal/cron/requery-transactions` |
-| 5 minutes   | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://staging.thenineenergy.com/internal/cron/scheduled-purchases`  |
-| 5 minutes   | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://staging.thenineenergy.com/internal/cron/bulk-purchases`       |
-| 15 minutes  | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://staging.thenineenergy.com/internal/cron/reconcile-fundings`   |
-| 15 minutes  | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://staging.thenineenergy.com/internal/cron/vtpass-balance`       |
-| hourly      | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://staging.thenineenergy.com/internal/cron/webhooks-out`         |
-| daily 02:00 | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://staging.thenineenergy.com/internal/cron/ledger-integrity`     |
-| daily 03:00 | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://staging.thenineenergy.com/internal/cron/catalogue-sync`       |
-| daily 03:30 | backup, see [backups.md](backups.md)                                                                                |
+| Every       | Command                                                                                                     |
+| ----------- | ----------------------------------------------------------------------------------------------------------- |
+| 5 minutes   | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://thenineenergy.com/internal/cron/requery-transactions` |
+| 5 minutes   | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://thenineenergy.com/internal/cron/scheduled-purchases`  |
+| 5 minutes   | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://thenineenergy.com/internal/cron/bulk-purchases`       |
+| 15 minutes  | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://thenineenergy.com/internal/cron/reconcile-fundings`   |
+| 15 minutes  | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://thenineenergy.com/internal/cron/vtpass-balance`       |
+| hourly      | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://thenineenergy.com/internal/cron/webhooks-out`         |
+| daily 02:00 | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://thenineenergy.com/internal/cron/ledger-integrity`     |
+| daily 03:00 | `curl -fsS -X POST -H "X-Cron-Secret: SECRET" https://thenineenergy.com/internal/cron/catalogue-sync`       |
+| daily 03:30 | backup, see [backups.md](backups.md)                                                                        |
 
 If you run the jobs only from cron, set `SCHEDULER=off`. Admin → System shows when each job
 last ran.

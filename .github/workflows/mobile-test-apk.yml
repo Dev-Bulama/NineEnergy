@@ -1,8 +1,8 @@
 name: Test APK
 
 # A release APK to install on a phone by hand: JavaScript bundled (no PC or Metro needed),
-# debug-signed (not for the Play Store), pointed at the test site until thenineenergy.com is
-# live. Set the repository variable TEST_API_URL to point it elsewhere. Download it from the
+# debug-signed (not for the Play Store), pointed at the live site, thenineenergy.com. Set the
+# repository variable TEST_API_URL to point it at a test server instead. Download it from the
 # run's "nine-test-apk" artifact.
 on:
   push:
@@ -39,7 +39,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Point the app at the test site
         env:
-          API_URL: ${{ vars.TEST_API_URL || 'https://safiyadanchadi.com.ng' }}
+          API_URL: ${{ vars.TEST_API_URL || 'https://thenineenergy.com' }}
         run: |
           printf 'API_URL=%s\nAPP_ENV=staging\n' "$API_URL" > .env.production
           cat .env.production
