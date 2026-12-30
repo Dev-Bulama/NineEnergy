@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch } from 'react-native';
-import { Check, ChevronRight, Fingerprint, LogOut, Moon, Sun } from '../../components/icons';
+import {
+  Check,
+  ChevronRight,
+  Fingerprint,
+  LogOut,
+  Moon,
+  ScanFace,
+  Sun,
+} from '../../components/icons';
 import { Callout, Card, Screen, T } from '../../components/ui';
 import { useAuth } from '../../auth/AuthProvider';
 import {
@@ -131,7 +139,7 @@ export default function Settings({ navigation }) {
           <Card style={{ paddingVertical: 0 }}>
             <Row
               title={`Sign in with ${biometryLabel(device)}`}
-              icon={Fingerprint}
+              icon={device === 'FaceID' || device === 'Face' ? ScanFace : Fingerprint}
               role="switch"
               selected={lock}
               onPress={toggleLock}

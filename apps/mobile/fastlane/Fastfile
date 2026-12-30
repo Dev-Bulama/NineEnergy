@@ -7,12 +7,34 @@
 #
 # Every secret is read from the environment; the release workflow fills it from GitHub secrets.
 
+require "json"
+
 opt_out_usage
 default_platform(:android)
 
 def require_env(*names)
   missing = names.reject { |n| ENV[n].to_s.strip != "" }
   UI.user_error!("Missing #{missing.join(', ')} (see docs/releasing.md)") unless missing.empty?
+end
+
+# Push on iOS needs ios/GoogleService-Info.plist inside the app. It is kept out of git, so the
+# release workflow writes it from a secret; this adds it to the app's resources for that build.
+def bundle_firebase_config(root = File.expand_path("..", __dir__))
+  plist = File.join(root, "ios/GoogleService-Info.plist")
+  unless File.exist?(plist)
+    UI.important("No ios/GoogleService-Info.plist: this build has no push notifications.")
+    return
+  end
+  require "xcodeproj"
+  project = Xcodeproj::Project.open(File.join(root, "ios/NineEnergy.xcodeproj"))
+  target = project.targets.find { |t| t.name == "NineEnergy" }
+  bundled = target.resources_build_phase.files_references.compact.any? do |f|
+    File.basename(f.path.to_s) == "GoogleService-Info.plist"
+  end
+  return if bundled
+  target.add_resources([project.main_group.new_file(plist)])
+  project.save
+  UI.message("Added GoogleService-Info.plist to the app's resources.")
 end
 
 platform :android do
@@ -61,9 +83,13 @@ platform :ios do
     # react-native-config reads .env unless told which file to use.
     ENV["ENVFILE"] = ".env.production"
     cocoapods(podfile: "ios/Podfile", try_repo_update_on_error: true)
+    bundle_firebase_config
     build_number = ENV["BUILD_NUMBER"] ||
                    (latest_testflight_build_number(api_key: key) + 1).to_s
     increment_build_number(xcodeproj: "ios/NineEnergy.xcodeproj", build_number: build_number)
+    # One version for both apps: package.json, as Android's build.gradle reads it.
+    version = JSON.parse(File.read(File.expand_path("../package.json", __dir__)))["version"]
+    increment_version_number(xcodeproj: "ios/NineEnergy.xcodeproj", version_number: version)
     # Let Xcode create or renew the signing certificate and profile with the API key.
     key_path = File.expand_path("../asc_key.p8", __dir__)
     p8 = ENV["ASC_KEY_P8"]

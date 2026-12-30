@@ -91,3 +91,13 @@ test('“Sign in with password instead” signs out and clears the lock', async 
     );
   }
 });
+
+test('on a Face ID iPhone, Settings offers Face ID sign-in', async () => {
+  Keychain.getSupportedBiometryType.mockResolvedValue('FaceID');
+  server(routes());
+  await render(<App client={client()} />);
+  await fireEvent.press(await screen.findByTestId('tab-settings'));
+  expect(await screen.findByText('Sign in with Face ID')).toBeTruthy();
+  await fireEvent(screen.getByTestId('app-lock-switch'), 'valueChange', true);
+  expect(await screen.findByText('The app asks for your Face ID when you open it.')).toBeTruthy();
+});

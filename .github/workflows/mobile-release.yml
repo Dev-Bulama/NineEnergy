@@ -57,9 +57,16 @@ jobs:
         env:
           KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          API_URL: ${{ vars.MOBILE_API_URL }}
+          IOS_STORE_URL: ${{ vars.IOS_STORE_URL }}
         run: |
           cp .env.example .env.production
-          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          # Optional overrides from repository variables (the live website, the App Store page).
+          if [ -n "$API_URL" ]; then sed -i.bak "s|^API_URL=.*|API_URL=${API_URL%/}|" .env.production; fi
+          if [ -n "$IOS_STORE_URL" ]; then sed -i.bak "s|^IOS_STORE_URL=.*|IOS_STORE_URL=$IOS_STORE_URL|" .env.production; fi
+          grep -E '^(API_URL|IOS_STORE_URL)=' .env.production
+          # Accepts certutil's output pasted whole: its BEGIN/END lines are dropped.
+          echo "$KEYSTORE" | grep -v -- '-----' | tr -d '\r' | base64 --decode > "$RUNNER_TEMP/upload.jks"
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then echo "$GOOGLE_SERVICES_JSON" > android/app/google-services.json; fi
       - name: Build and upload to Play (internal testing)
         if: env.HAS_KEYS == 'true'
@@ -114,8 +121,13 @@ jobs:
         if: env.HAS_KEYS == 'true'
         env:
           GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+          API_URL: ${{ vars.MOBILE_API_URL }}
+          IOS_STORE_URL: ${{ vars.IOS_STORE_URL }}
         run: |
           cp .env.example .env.production
+          if [ -n "$API_URL" ]; then sed -i.bak "s|^API_URL=.*|API_URL=${API_URL%/}|" .env.production; fi
+          if [ -n "$IOS_STORE_URL" ]; then sed -i.bak "s|^IOS_STORE_URL=.*|IOS_STORE_URL=$IOS_STORE_URL|" .env.production; fi
+          grep -E '^(API_URL|IOS_STORE_URL)=' .env.production
           if [ -n "$GOOGLE_SERVICE_INFO_PLIST" ]; then echo "$GOOGLE_SERVICE_INFO_PLIST" > ios/GoogleService-Info.plist; fi
       - name: Build and upload to TestFlight
         if: env.HAS_KEYS == 'true'

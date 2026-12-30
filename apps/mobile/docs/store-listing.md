@@ -28,7 +28,7 @@ data for MTN, Airtel, Glo and 9mobile. Renew DStv, GOtv and Startimes.
   data or gifts like power banks.
 - **What's new:** news, tips and offers from The Nine Energy.
 - **Support:** chat with us or open a ticket from any transaction.
-- **Secure:** PIN or fingerprint for payments, app lock, and two-step sign-in.
+- **Secure:** PIN, fingerprint or Face ID for payments, app lock, and two-step sign-in.
 
 Gas and oil delivery are coming soon. Join the waitlist in the app.
 
@@ -59,5 +59,5 @@ Ready-made Play screenshots (1080 × 1920, with headlines) are in
 `apps/mobile/store/play-store/screenshots/`.
 
 - Play: 2–8 phone screenshots.
-- App Store: 6.7" (1290 × 2796) and 6.5" (1242 × 2688). These are re-captured at those sizes
-  before submission.
+- App Store: ready-made iPhone screenshots for the 6.9" (1320 × 2868) and 6.5" (1284 × 2778)
+  displays are in `apps/mobile/store/app-store/`.
