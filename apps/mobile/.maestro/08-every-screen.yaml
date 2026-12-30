@@ -42,9 +42,6 @@ appId: com.thenineenergy.app
 - tapOn: 'Security'
 - takeScreenshot: maestro-43-security
 - back
-- tapOn: "Verification \\(KYC\\)"
-- takeScreenshot: maestro-44-kyc
-- back
 - tapOn: 'Saved numbers'
 - takeScreenshot: maestro-45-saved
 - back
@@ -65,6 +62,16 @@ appId: com.thenineenergy.app
     visible: 'Every successful purchase earns you 1 point. Swap your points for gifts.'
     timeout: 15000
 - takeScreenshot: maestro-47-giftshop
+- back
+# Gold Stars is switched on by its approval migration, so it's listed under Gift shop.
+- scrollUntilVisible:
+    element: 'Gold Stars'
+- tapOn: 'Gold Stars'
+- extendedWaitUntil:
+    visible:
+      id: 'stars-progress'
+    timeout: 15000
+- takeScreenshot: maestro-47-gold-stars
 - back
 - scrollUntilVisible:
     element: 'Marketer'
