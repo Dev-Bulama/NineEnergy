@@ -171,11 +171,16 @@ export const REFUND_BODY = [
 ];
 
 /** Gold Stars promotion and prize draw. The approval number, when set, shows in the app. */
+/** Apple requires this for prize draws in iPhone apps (App Store Review Guideline 5.3.2). */
+export const APPLE_NOT_SPONSOR =
+  'Apple Inc. is not a sponsor of, and is not involved in, this promotion in any way.';
+
 export const GOLD_STARS_TERMS_BODY = [
   {
     type: 'p',
     text: 'Gold Stars is a promotion run by The Nine Energy (“we”, “us”) for customers of our website and mobile apps. By taking part you agree to these terms and to our Terms of Service.',
   },
+  { type: 'p', text: APPLE_NOT_SPONSOR },
   { type: 'h2', text: '1. Who can take part' },
   {
     type: 'ul',
