@@ -117,7 +117,7 @@ function Overview({ q }) {
         <li>
           <StatCard
             icon={Wallet}
-            label="Owed to customers"
+            label="Total in customer wallets"
             value={formatNaira(d.wallets.total)}
             hint={`${d.wallets.funded.toLocaleString()} of ${d.wallets.count.toLocaleString()} wallets hold money`}
           />
