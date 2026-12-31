@@ -1,5 +1,7 @@
 import { chatUrlFrom } from '../content/scripts.js';
 
+export const appServerUrl = (s) => (s?.useTest && s.testUrl ? s.testUrl : s?.liveUrl || null);
+
 /** Shape of GET /bootstrap (also embedded in HTML for the first render). */
 export function bootstrapPayload(settings) {
   return {
@@ -14,6 +16,8 @@ export function bootstrapPayload(settings) {
       goldStars: Boolean(settings['goldStars.enabled']),
     },
     minAppVersion: settings['app.minVersion'] ?? {},
+    // Where the mobile apps should be (null: stay on this server).
+    appServer: { url: appServerUrl(settings['app.server']) },
     // Where the apps' chat button goes (null: the Contact/Support screens instead).
     chat: { url: chatUrlFrom(settings.chat) },
     site: {

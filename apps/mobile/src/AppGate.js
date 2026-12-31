@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, onApiEvent } from './api/client';
 import { APP_VERSION } from './config';
 import { isBelow } from './lib/version';
+import { followServerChoice } from './lib/server';
 import UpdateRequired from './screens/system/UpdateRequired';
 import Maintenance from './screens/system/Maintenance';
 
@@ -12,7 +13,7 @@ import Maintenance from './screens/system/Maintenance';
  * Reads /bootstrap at launch and when the app returns to the foreground, and also reacts
  * to 426 / 503 MAINTENANCE replies from any request.
  */
-export default function AppGate({ children }) {
+export default function AppGate({ children, onServerChange }) {
   const boot = useQuery({
     queryKey: ['bootstrap'],
     queryFn: () => api('/bootstrap', { auth: false }),
@@ -29,6 +30,13 @@ export default function AppGate({ children }) {
       }),
     [],
   );
+
+  // Each fresh /bootstrap: is the admin sending the apps to another server?
+  useEffect(() => {
+    // A finished switch always restarts the app, even if this screen has moved on meanwhile.
+    if (boot.data && onServerChange)
+      followServerChoice(boot.data).then((changed) => changed && onServerChange());
+  }, [boot.data, onServerChange]);
 
   const { refetch } = boot;
   useEffect(() => {

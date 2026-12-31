@@ -93,6 +93,9 @@ const LABELS = {
   maxPerDay: 'Most a customer can withdraw a day (₦)',
   enabled: 'Switched on',
   requestsPerMinute: 'Requests per minute, per key',
+  liveUrl: 'Live server (blank = this website)',
+  testUrl: 'Test server',
+  useTest: 'Send the apps to the test server',
 };
 const HINTS = {
   bps: '100 = 1%. Capped at 10%.',
@@ -100,6 +103,8 @@ const HINTS = {
   cap: 'Blank = no cap.',
   staffIdleMinutes: '20–720. Staff are signed out after this long without activity.',
   rememberDays: 'Up to 30.',
+  liveUrl: 'For example https://thenineenergy.com',
+  testUrl: 'For example https://test.thenineenergy.com',
 };
 const OPTIONS = {
   'wallet.feeBearer': [
@@ -143,6 +148,9 @@ const ORDER = [
   'maxActivePerUser',
   'enabled',
   'preferredBank',
+  'liveUrl',
+  'testUrl',
+  'useTest',
 ];
 const rank = (k) => (ORDER.includes(k) ? ORDER.indexOf(k) : ORDER.length);
 const ordered = (o) => Object.keys(o).sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1));

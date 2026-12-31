@@ -22,6 +22,9 @@ export const DEFAULT_SETTINGS = [
   // Mobile apps older than this are asked to update (426 from the API). Stage 13 apps send
   // X-App-Platform and X-App-Version.
   { key: 'app.minVersion', value: { ios: '1.0.0', android: '1.0.0' }, is_public: true },
+  // Which server the mobile apps use. Apps ask the server they were built for (the live site)
+  // and follow this. Blank live URL = this website. useTest sends every app to the test URL.
+  { key: 'app.server', value: { liveUrl: '', testUrl: '', useTest: false }, is_public: true },
   // Feature switches. Gas & oil goes live in a later stage.
   {
     key: 'features',

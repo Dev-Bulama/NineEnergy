@@ -274,3 +274,22 @@ test('typing a new key switches a provider on, even one saved while off', async 
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await db('integrations').where({ provider: 'flutterwave' }).del();
 });
+
+test('admin points the mobile apps at a test server', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'one viewport is enough');
+  const staff = await createStaff(['super_admin']);
+  await adminSignIn(page, staff, '/admin/settings?group=platform');
+  const card = page.getByRole('region', { name: 'Mobile app server' });
+  await card.getByRole('switch', { name: 'Send the apps to the test server' }).click();
+  await card.getByRole('button', { name: 'Save' }).click();
+  await expect(card.getByText('Enter the test server URL first')).toBeVisible();
+  await card.getByRole('textbox', { name: 'Test server' }).fill('https://test.thenineenergy.com/');
+  await card.getByRole('button', { name: 'Save' }).click();
+  await expect(card.getByText('Saved.')).toBeVisible();
+  const boot = await (await page.request.get('/api/v1/bootstrap')).json();
+  expect(boot.appServer).toEqual({ url: 'https://test.thenineenergy.com' });
+  await qualityGates(page);
+  await db('settings')
+    .where({ key: 'app.server' })
+    .update({ value: JSON.stringify({ liveUrl: '', testUrl: '', useTest: false }) });
+});

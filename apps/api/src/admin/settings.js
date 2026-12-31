@@ -19,6 +19,22 @@ const fee = z
     cap: kobo.nullable(),
   })
   .strict();
+/** A site address for the apps: blank, or https://host (no path). Saved as the bare origin. */
+const siteUrl = z
+  .string()
+  .trim()
+  .max(200)
+  .refine((u) => {
+    if (!u) return true;
+    try {
+      const x = new URL(u);
+      return x.protocol === 'https:' && x.pathname.replace(/\/+$/, '') === '' && !x.search;
+    } catch {
+      return false;
+    }
+  }, 'Use the site address, like https://thenineenergy.com')
+  .transform((u) => (u ? new URL(u).origin : ''));
+
 export const SETTINGS = {
   // ── Site ──
   'site.name': { group: 'site', label: 'Site name', schema: z.string().trim().min(2).max(60) },
@@ -208,6 +224,22 @@ export const SETTINGS = {
     group: 'platform',
     label: 'Minimum mobile app version',
     schema: z.object({ ios: version, android: version }).strict(),
+  },
+  'app.server': {
+    group: 'platform',
+    label: 'Mobile app server',
+    hint: 'Where the apps send customers. The apps check this each time they open; if the server doesn’t answer they stay where they are. Switching server signs app users out.',
+    schema: z
+      .object({
+        liveUrl: siteUrl,
+        testUrl: siteUrl,
+        useTest: z.boolean(),
+      })
+      .strict()
+      .refine((v) => !v.useTest || v.testUrl, {
+        path: ['testUrl'],
+        message: 'Enter the test server URL first',
+      }),
   },
   features: {
     group: 'platform',
