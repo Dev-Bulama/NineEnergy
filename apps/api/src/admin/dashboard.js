@@ -3,6 +3,7 @@ import { overview as vtpassOverview } from '../vtpass/reconcile.js';
 import { paystack } from '../integrations/paystack.js';
 import { getIntegration } from '../integrations/store.js';
 import { logger } from '../lib/logger.js';
+import { fundingFees } from './wallets.js';
 
 const SUCCESS = 'successful';
 
@@ -266,6 +267,7 @@ export async function balances(db, { refresh = false } = {}) {
     db.raw('COALESCE(SUM(balance > 0), 0) as funded'),
   );
   out.wallets = { total: Number(w.total), count: Number(w.n), funded: Number(w.funded) };
+  out.fees = await fundingFees(db);
   const ps = await getIntegration(db, 'paystack');
   if (ps.enabled && ps.secrets.secretKey) {
     try {

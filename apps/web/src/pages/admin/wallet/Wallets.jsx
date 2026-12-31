@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Coins,
   Wallet,
   Landmark,
   Clock,
@@ -113,7 +114,7 @@ function Overview({ q }) {
   };
   return (
     <div className="space-y-5">
-      <ul className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
         <li>
           <StatCard
             icon={Wallet}
@@ -127,9 +128,19 @@ function Overview({ q }) {
             icon={Landmark}
             label="Funded today"
             value={formatNaira(d.fundingsToday.amount)}
-            hint={`${d.fundingsToday.count} payments · ${formatNaira(d.fundingsToday.fee)} fees`}
+            hint={`${d.fundingsToday.count} ${d.fundingsToday.count === 1 ? 'payment' : 'payments'} · ${formatNaira(d.fundingsToday.fee)} fees`}
           />
         </li>
+        {d.fees && (
+          <li>
+            <StatCard
+              icon={Coins}
+              label="Funding fees earned"
+              value={formatNaira(d.fees.total)}
+              hint={`All time · today ${formatNaira(d.fees.today)} · this month ${formatNaira(d.fees.month)}`}
+            />
+          </li>
+        )}
         <li>
           <StatCard
             icon={Clock}

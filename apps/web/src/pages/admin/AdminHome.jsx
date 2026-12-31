@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Coins,
   Users,
   ArrowLeftRight,
   Wallet,
@@ -346,35 +347,44 @@ function Balances() {
     qc.setQueryData(['admin-balances'], data);
   };
   const b = q.data;
-  const rows = b && [
-    {
-      icon: Zap,
-      label: 'VTpass balance',
-      value: b.vtpass.balance,
-      note: b.vtpass.error
-        ? 'Couldn’t refresh'
-        : b.vtpass.refreshedAt
-          ? `As of ${formatLagos(b.vtpass.refreshedAt)}`
-          : null,
-      warn: b.vtpass.floatWarning,
-    },
-    {
-      icon: CreditCard,
-      label: 'Paystack balance',
-      value: b.paystack.balance,
-      note: b.paystack.error || (b.paystack.mode === 'test' ? 'Test mode' : null),
-    },
-    {
-      icon: Landmark,
-      label: 'Customer wallets (total held)',
-      value: b.wallets.total,
-      note:
-        b.wallets.count != null
-          ? `Sum of all wallets · ${b.wallets.funded.toLocaleString()} of ${b.wallets.count.toLocaleString()} hold money`
-          : 'Sum of every wallet balance',
-      to: '/admin/wallet',
-    },
-  ];
+  const rows =
+    b &&
+    [
+      {
+        icon: Zap,
+        label: 'VTpass balance',
+        value: b.vtpass.balance,
+        note: b.vtpass.error
+          ? 'Couldn’t refresh'
+          : b.vtpass.refreshedAt
+            ? `As of ${formatLagos(b.vtpass.refreshedAt)}`
+            : null,
+        warn: b.vtpass.floatWarning,
+      },
+      {
+        icon: CreditCard,
+        label: 'Paystack balance',
+        value: b.paystack.balance,
+        note: b.paystack.error || (b.paystack.mode === 'test' ? 'Test mode' : null),
+      },
+      {
+        icon: Landmark,
+        label: 'Customer wallets (total held)',
+        value: b.wallets.total,
+        note:
+          b.wallets.count != null
+            ? `Sum of all wallets · ${b.wallets.funded.toLocaleString()} of ${b.wallets.count.toLocaleString()} hold money`
+            : 'Sum of every wallet balance',
+        to: '/admin/wallet',
+      },
+      b.fees && {
+        icon: Coins,
+        label: 'Funding fees earned (all time)',
+        value: b.fees.total,
+        note: `Today ${formatNaira(b.fees.today)} · this month ${formatNaira(b.fees.month)}`,
+        to: '/admin/wallet',
+      },
+    ].filter(Boolean);
   return (
     <Card>
       <div className="mb-3 flex items-center justify-between gap-3">

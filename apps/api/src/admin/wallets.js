@@ -14,6 +14,29 @@ const range = (q, col, { from, to }) => {
   return q;
 };
 
+/**
+ * Funding fees charged to customers on successful top-ups (card and bank transfer): today, this
+ * month (Lagos time) and all time. Paystack's own charges come out of these.
+ */
+export async function fundingFees(db) {
+  const today = lagosMidnight(lagosDate());
+  const month = lagosMidnight(`${lagosDate().slice(0, 8)}01`);
+  const [r] = await db('wallet_fundings')
+    .where({ status: 'successful' })
+    .select(
+      db.raw('COALESCE(SUM(fee), 0) as total'),
+      db.raw('COALESCE(SUM(CASE WHEN paid_at >= ? THEN fee ELSE 0 END), 0) as month', [month]),
+      db.raw('COALESCE(SUM(CASE WHEN paid_at >= ? THEN fee ELSE 0 END), 0) as today', [today]),
+      db.raw('SUM(fee > 0) as charged'),
+    );
+  return {
+    today: Number(r.today),
+    month: Number(r.month),
+    total: Number(r.total),
+    payments: Number(r.charged || 0),
+  };
+}
+
 export async function walletOverview(db) {
   const [w] = await db('wallets').select(
     db.raw('COUNT(*) as n'),
@@ -59,6 +82,7 @@ export async function walletOverview(db) {
     pendingAdjustments: Number(pending),
     fundingsInReview: Number(review),
     pendingWithdrawals: Number(waiting),
+    fees: await fundingFees(db),
   };
 }
 

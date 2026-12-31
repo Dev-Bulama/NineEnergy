@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { createDb } from '../../src/db/knex.js';
@@ -73,6 +74,35 @@ describe('admin dashboard', () => {
     );
     expect(res.body.wallets).toMatchObject({ total: Number(w.total), count: Number(w.n) });
     expect(res.body.wallets.funded).toBeGreaterThan(0);
+  });
+
+  it('adds up funding fees earned: today, this month and all time', async () => {
+    const admin = await staff(['finance']);
+    const before = (await admin.c.get(`${A}/admin/wallet/overview`)).body.fees;
+    const u = await customer({ balance: 0 });
+    const wallet = await db('wallets').where({ user_id: u.id }).first('id');
+    const row = (fee, paidAt, status = 'successful') => ({
+      reference: `NE-FEE-${crypto.randomUUID().slice(0, 18)}`,
+      user_id: u.id,
+      wallet_id: wallet.id,
+      amount: 100_000,
+      fee,
+      gross: 100_000 + fee,
+      status,
+      paid_at: paidAt,
+    });
+    await db('wallet_fundings').insert([
+      row(5_000, new Date()), // ₦50 today
+      row(2_500, new Date('2020-01-15T12:00:00Z')), // ₦25 long ago
+      row(9_900, new Date(), 'failed'), // never paid: not earned
+    ]);
+    const after = (await admin.c.get(`${A}/admin/wallet/overview`)).body.fees;
+    expect(after.today - before.today).toBe(5_000);
+    expect(after.month - before.month).toBe(5_000);
+    expect(after.total - before.total).toBe(7_500);
+    expect(after.payments - before.payments).toBe(2);
+    const dash = (await admin.c.get(`${A}/admin/dashboard/balances`)).body.fees;
+    expect(dash).toEqual(after);
   });
 
   it('searches users and transactions, limited by permission', async () => {
