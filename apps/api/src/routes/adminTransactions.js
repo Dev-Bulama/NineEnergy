@@ -6,6 +6,7 @@ import { sendCsv } from '../lib/csv.js';
 import { sendXlsx } from '../lib/xlsx.js';
 import { audit } from '../auth/audit.js';
 import { lagosDate } from '../admin/period.js';
+import { WALLET_EXPORTS, MAX_ROWS } from '../admin/walletExports.js';
 import {
   listTransactions,
   exportTransactions,
@@ -127,6 +128,62 @@ export function adminTransactionsRouter({ db }) {
   });
 
   // ── Wallets ──
+  /**
+   * CSV or Excel download of a Wallets tab, with that tab's filters, every page. Logged in the
+   * audit trail like the transactions export.
+   */
+  r.get('/admin/wallet/export/:tab', wallet, async (req, res) => {
+    const tab = z.enum(Object.keys(WALLET_EXPORTS)).parse(req.params.tab);
+    const { format, ...raw } = req.query;
+    const fmt = z.enum(['csv', 'xlsx']).default('csv').parse(format);
+    const today = lagosDate();
+    const filters = {
+      overview: z.object({}),
+      fundings: z.object({
+        q: z.string().trim().max(80).optional(),
+        status: z
+          .enum(['initiated', 'pending', 'successful', 'failed', 'abandoned', 'review'])
+          .optional(),
+        channel: z.enum(['checkout', 'virtual_account']).optional(),
+        from: ymd,
+        to: ymd,
+      }),
+      adjustments: z.object({ status: z.enum(['pending', 'approved', 'rejected']).optional() }),
+      withdrawals: z.object({
+        status: z
+          .enum(['pending', 'processing', 'paid', 'rejected', 'failed', 'all'])
+          .default('all'),
+      }),
+      ledger: z.object({
+        q: z.string().trim().max(80).optional(),
+        type: z
+          .string()
+          .regex(/^[a-z_]{3,30}$/)
+          .optional(),
+        user: z.uuid().optional(),
+        from: ymd,
+        to: ymd,
+      }),
+      reconciliation: z.object({
+        from: ymd.transform((v) => v || `${today.slice(0, 8)}01`),
+        to: ymd.transform((v) => v || today),
+      }),
+    }[tab].parse(raw);
+    if (filters.from && filters.to && filters.from > filters.to)
+      throw new HttpError(422, 'VALIDATION_ERROR', 'The start date must be before the end date.', {
+        fields: { from: 'Must be on or before the end date' },
+      });
+    const { sheet, header, rows } = await WALLET_EXPORTS[tab](db, filters);
+    await audit(db, req, {
+      action: 'wallet.export',
+      entityType: 'wallet',
+      after: { tab, format: fmt, rows: rows.length, capped: rows.length >= MAX_ROWS, filters },
+    });
+    const name = `wallets-${tab}-${today}`;
+    if (fmt === 'xlsx') sendXlsx(res, `${name}.xlsx`, sheet, header, rows);
+    else sendCsv(res, `${name}.csv`, header, rows);
+  });
+
   r.get('/admin/wallet/overview', wallet, async (_req, res) => {
     noStore(res).json(await walletOverview(db));
   });

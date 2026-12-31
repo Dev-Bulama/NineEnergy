@@ -10,7 +10,6 @@ import {
   ShieldAlert,
   Search,
   Plus,
-  Download,
   Check,
   X,
 } from 'lucide-react';
@@ -36,12 +35,13 @@ import {
   useDebounced,
 } from '../../../components/admin/kit.jsx';
 import { useCan, NoPermission } from '../../../components/admin/AdminGate.jsx';
-import { api, apiDownload } from '../../../lib/api.js';
+import { api } from '../../../lib/api.js';
 import { useAuth } from '../../../lib/auth.jsx';
 import { formatLagos, lagosToday } from '../../../lib/wallet.js';
 import { useDocumentMeta } from '../../../lib/useDocumentTitle.js';
 import { cn } from '../../../lib/cn.js';
 import NewAdjustment from './NewAdjustment.jsx';
+import ExportButtons from '../../../components/admin/ExportButtons.jsx';
 import Withdrawals from './Withdrawals.jsx';
 import { useBootstrap } from '../../../lib/queries.js';
 
@@ -114,6 +114,7 @@ function Overview({ q }) {
   };
   return (
     <div className="space-y-5">
+      <ExportButtons path="/admin/wallet/export/overview" name="customer-wallets" />
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
         <li>
           <StatCard
@@ -302,6 +303,11 @@ function Fundings() {
   const s = list.data?.summary;
   return (
     <Card padded={false} className="space-y-4 p-4">
+      <ExportButtons
+        path="/admin/wallet/export/fundings"
+        name="fundings"
+        filters={{ q: search.length >= 2 ? search : '', status, channel }}
+      />
       <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <Input
           label="Search"
@@ -464,6 +470,11 @@ function Adjustments() {
   ];
   return (
     <div className="space-y-4">
+      <ExportButtons
+        path="/admin/wallet/export/adjustments"
+        name="adjustments"
+        filters={{ status }}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs
           label="Adjustment status"
@@ -555,6 +566,11 @@ function Ledger() {
   });
   return (
     <div className="space-y-4">
+      <ExportButtons
+        path="/admin/wallet/export/ledger"
+        name="ledger"
+        filters={{ q: search.length >= 2 ? search : '', type }}
+      />
       <Card padded={false} className="grid gap-3 p-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Input
           label="Search"
@@ -650,7 +666,6 @@ function Ledger() {
 const TYPE_LABEL = Object.fromEntries(LEDGER_TYPES.map((t) => [t.value, t.label]));
 
 function Reconciliation() {
-  const toast = useToast();
   const today = lagosToday();
   const [from, setFrom] = useState(`${today.slice(0, 8)}01`);
   const [to, setTo] = useState(today);
@@ -661,16 +676,7 @@ function Reconciliation() {
     retry: false,
   });
   const r = q.data;
-  const download = async () => {
-    try {
-      await apiDownload(
-        `/admin/wallet/reconciliation?from=${from}&to=${to}&format=csv`,
-        'wallet-reconciliation.csv',
-      );
-    } catch (e) {
-      toast.error(e.message);
-    }
-  };
+
   return (
     <div className="space-y-4">
       <Card padded={false} className="flex flex-wrap items-end gap-3 p-4">
@@ -688,9 +694,12 @@ function Reconciliation() {
           min={from}
           onChange={(e) => setTo(e.target.value)}
         />
-        <Button variant="secondary" onClick={download} disabled={!r}>
-          <Download className="h-4 w-4" aria-hidden /> CSV
-        </Button>
+        <ExportButtons
+          path="/admin/wallet/export/reconciliation"
+          name="wallet-reconciliation"
+          filters={{ from, to }}
+          className="flex flex-wrap gap-2"
+        />
       </Card>
       {q.isError && <Callout tone="danger">{q.error.message}</Callout>}
       {!r ? (

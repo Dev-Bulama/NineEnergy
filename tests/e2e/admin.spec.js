@@ -306,3 +306,30 @@ test('the dashboard shows the total held in customer wallets', async ({ page }, 
   await expect(page).toHaveURL(/\/admin\/wallet$/);
   await expect(page.getByText('Total in customer wallets')).toBeVisible();
 });
+
+test('every Wallets tab downloads as CSV and Excel', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'one viewport is enough');
+  const staff = await createStaff(['super_admin']);
+  await adminSignIn(page, staff, '/admin/wallet');
+  for (const [tab, name, file] of [
+    ['Overview', 'customer-wallets', 'overview'],
+    ['Fundings', 'fundings', 'fundings'],
+    ['Adjustments', 'adjustments', 'adjustments'],
+    ['Ledger', 'ledger', 'ledger'],
+    ['Reconciliation', 'wallet-reconciliation', 'reconciliation'],
+  ]) {
+    await page.getByRole('tab', { name: new RegExp(`^${tab}`) }).click();
+    for (const [kind, ext] of [
+      ['CSV', 'csv'],
+      ['Excel', 'xlsx'],
+    ]) {
+      const wait = page.waitForEvent('download');
+      await page.getByRole('button', { name: `Download ${name} as ${kind}` }).click();
+      // The server names the file: wallets-<tab>-<date>.<ext>
+      expect((await wait).suggestedFilename()).toMatch(
+        new RegExp(`^wallets-${file}-\\d{4}-\\d{2}-\\d{2}\\.${ext}$`),
+      );
+    }
+  }
+  await qualityGates(page);
+});

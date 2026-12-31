@@ -13,6 +13,7 @@ import {
 } from '../../../components/ui/index.js';
 import { ActionModal, Tabs, Pagination } from '../../../components/admin/kit.jsx';
 import { useCan } from '../../../components/admin/AdminGate.jsx';
+import ExportButtons from '../../../components/admin/ExportButtons.jsx';
 import { api } from '../../../lib/api.js';
 import { formatLagos } from '../../../lib/wallet.js';
 
@@ -121,6 +122,11 @@ export default function Withdrawals() {
   ];
   return (
     <div className="space-y-4">
+      <ExportButtons
+        path="/admin/wallet/export/withdrawals"
+        name="withdrawals"
+        filters={{ status }}
+      />
       <Tabs
         label="Withdrawal status"
         value={status}
