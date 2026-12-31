@@ -20,6 +20,20 @@ cp .env.development.example .env.development   # API_URL for your machine
   Step by step for Windows: see "Run on Windows" below.
 - iOS (macOS only): `bundle install && cd ios && bundle exec pod install && cd ..`, then `npm run ios`.
 
+## Which server the app uses
+
+Release builds are made for the live site (`API_URL` in `.env.production`, or
+`https://thenineenergy.com` when that file doesn't exist; don't create one for store builds).
+At launch, and each time the app comes back to the foreground, the app asks that site which
+server to use: **Admin › Settings › Platform › Mobile app server**.
+
+- Live server blank (the default): the apps stay on the live site.
+- Test server + "Send the apps to the test server": every app moves to the test site, once
+  it answers. Turn it off and they come back.
+
+Switching signs app users out, because the two sites have different accounts. Settings shows
+the server in use under the version number.
+
 ## Checks
 
 | Command                | What it does                                                            |

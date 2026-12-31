@@ -8,6 +8,7 @@ import { AuthProvider } from './src/auth/AuthProvider';
 import AppGate from './src/AppGate';
 import Navigation from './src/navigation';
 import { getPref, setPref } from './src/lib/prefs';
+import { loadServer } from './src/lib/server';
 import OfflineBanner from './src/components/OfflineBanner';
 
 export const queryClient = new QueryClient({
@@ -30,6 +31,17 @@ export default function App({ client = queryClient }) {
     setModeState(m);
     setPref('theme', m);
   }, []);
+  // The server chosen last time (admin › Mobile app server) is set before the first request.
+  const [serverReady, setServerReady] = useState(false);
+  useEffect(() => {
+    loadServer().finally(() => setServerReady(true));
+  }, []);
+  // A new server means new accounts and data: forget everything and start again.
+  const [serverKey, setServerKey] = useState(0);
+  const onServerChange = useCallback(() => {
+    client.clear();
+    setServerKey((k) => k + 1);
+  }, [client]);
   const active = mode || (system === 'light' ? 'light' : 'dark');
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -40,11 +52,13 @@ export default function App({ client = queryClient }) {
             <OfflineBanner />
             {/* Screens measure their safe area from here, below the offline strip. */}
             <SafeAreaProvider style={{ flex: 1 }}>
-              <AppGate>
-                <AuthProvider>
-                  <Navigation />
-                </AuthProvider>
-              </AppGate>
+              {serverReady && (
+                <AppGate key={serverKey} onServerChange={onServerChange}>
+                  <AuthProvider>
+                    <Navigation />
+                  </AuthProvider>
+                </AppGate>
+              )}
             </SafeAreaProvider>
           </ThemeProvider>
         </QueryClientProvider>
