@@ -76,6 +76,58 @@ describe('admin dashboard', () => {
     expect(res.body.wallets.funded).toBeGreaterThan(0);
   });
 
+  it('downloads every Wallets tab as CSV or Excel, with its filters', async () => {
+    const fin = await staff(['finance']);
+    const u = await customer({ balance: 0, name: ['Exporty', 'Walletson'] });
+    const wallet = await db('wallets').where({ user_id: u.id }).first('id');
+    const ref = `NE-EXP-${crypto.randomUUID().slice(0, 18)}`;
+    await db('wallet_fundings').insert({
+      reference: ref,
+      user_id: u.id,
+      wallet_id: wallet.id,
+      amount: 123_400,
+      fee: 5_000,
+      gross: 128_400,
+      status: 'successful',
+      paid_at: new Date(),
+    });
+    for (const tab of [
+      'overview',
+      'fundings',
+      'adjustments',
+      'withdrawals',
+      'ledger',
+      'reconciliation',
+    ]) {
+      const csv = await fin.c.get(`${A}/admin/wallet/export/${tab}`);
+      expect(csv.status, tab).toBe(200);
+      expect(csv.headers['content-type']).toMatch(/text\/csv/);
+      expect(csv.headers['content-disposition']).toContain(`wallets-${tab}-`);
+      const xlsx = await fin.c.get(`${A}/admin/wallet/export/${tab}?format=xlsx`);
+      expect(xlsx.status, tab).toBe(200);
+      expect(xlsx.headers['content-type']).toMatch(/spreadsheetml/);
+    }
+    // Filters apply, and amounts are naira so a spreadsheet can add them up.
+    const mine = await fin.c.get(`${A}/admin/wallet/export/fundings?q=${ref}`);
+    const lines = mine.text.trim().split('\r\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain('Amount (NGN),Fee (NGN),Paid (NGN)');
+    expect(lines[1]).toContain(`${ref},Exporty Walletson`);
+    expect(lines[1]).toContain(',1234,50,1284,successful,');
+    const none = await fin.c.get(`${A}/admin/wallet/export/fundings?q=${ref}&status=failed`);
+    expect(none.text.trim().split('\r\n')).toHaveLength(1);
+    const wallets = await fin.c.get(`${A}/admin/wallet/export/overview`);
+    expect(wallets.text).toContain('Customer ID,Name,Email,Phone,Balance (NGN)');
+
+    expect(await lastAudit('wallet.export')).toMatchObject({ actor_id: String(fin.id) });
+    expect((await fin.c.get(`${A}/admin/wallet/export/nope`)).status).toBe(422);
+    expect(
+      (await fin.c.get(`${A}/admin/wallet/export/ledger?from=2026-02-01&to=2026-01-01`)).status,
+    ).toBe(422);
+    const content = await staff(['content_manager']);
+    expect((await content.c.get(`${A}/admin/wallet/export/overview`)).status).toBe(403);
+  });
+
   it('adds up funding fees earned: today, this month and all time', async () => {
     const admin = await staff(['finance']);
     const before = (await admin.c.get(`${A}/admin/wallet/overview`)).body.fees;
