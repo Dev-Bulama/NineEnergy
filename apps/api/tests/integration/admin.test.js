@@ -66,6 +66,13 @@ describe('admin dashboard', () => {
     expect(res.status).toBe(200);
     expect(res.body.vtpass.balance).toBeGreaterThan(0);
     expect(res.body.paystack).toMatchObject({ balance: 12_345_600, error: null });
+    // Customer money held in wallets comes from our own database, VTpass or not.
+    const [w] = await db('wallets').select(
+      db.raw('COALESCE(SUM(balance), 0) as total'),
+      db.raw('COUNT(*) as n'),
+    );
+    expect(res.body.wallets).toMatchObject({ total: Number(w.total), count: Number(w.n) });
+    expect(res.body.wallets.funded).toBeGreaterThan(0);
   });
 
   it('searches users and transactions, limited by permission', async () => {

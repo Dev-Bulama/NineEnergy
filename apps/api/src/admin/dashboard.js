@@ -259,7 +259,13 @@ export async function balances(db, { refresh = false } = {}) {
     floatWarning: Boolean(vt.floatWarning),
     floatCoverage: vt.floatCoverage ?? null,
   };
-  out.wallets = { total: vt.walletsTotal ?? null };
+  // From our own database, so it shows even when VTpass can't be reached.
+  const [w] = await db('wallets').select(
+    db.raw('COALESCE(SUM(balance), 0) as total'),
+    db.raw('COUNT(*) as n'),
+    db.raw('COALESCE(SUM(balance > 0), 0) as funded'),
+  );
+  out.wallets = { total: Number(w.total), count: Number(w.n), funded: Number(w.funded) };
   const ps = await getIntegration(db, 'paystack');
   if (ps.enabled && ps.secrets.secretKey) {
     try {

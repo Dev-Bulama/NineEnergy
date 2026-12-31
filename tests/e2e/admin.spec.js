@@ -293,3 +293,16 @@ test('admin points the mobile apps at a test server', async ({ page }, info) => 
     .where({ key: 'app.server' })
     .update({ value: JSON.stringify({ liveUrl: '', testUrl: '', useTest: false }) });
 });
+
+test('the dashboard shows the total held in customer wallets', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'one viewport is enough');
+  const staff = await createStaff(['super_admin']);
+  await adminSignIn(page, staff, '/admin');
+  // Other tests move money at the same time, so check the shape, not an exact amount.
+  const row = page.getByRole('listitem').filter({ hasText: 'Customer wallets (total held)' });
+  await expect(row).toContainText(/₦[\d,]+\.\d\d/);
+  await expect(row).toContainText(/\d[\d,]* of [\d,]+ hold money/);
+  await row.getByRole('link', { name: 'Customer wallets (total held)' }).click();
+  await expect(page).toHaveURL(/\/admin\/wallet$/);
+  await expect(page.getByText('Total in customer wallets')).toBeVisible();
+});

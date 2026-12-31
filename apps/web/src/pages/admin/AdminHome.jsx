@@ -366,9 +366,13 @@ function Balances() {
     },
     {
       icon: Landmark,
-      label: 'Customer wallets (owed)',
+      label: 'Customer wallets (total held)',
       value: b.wallets.total,
-      note: 'Sum of every wallet balance',
+      note:
+        b.wallets.count != null
+          ? `Sum of all wallets · ${b.wallets.funded.toLocaleString()} of ${b.wallets.count.toLocaleString()} hold money`
+          : 'Sum of every wallet balance',
+      to: '/admin/wallet',
     },
   ];
   return (
@@ -393,7 +397,15 @@ function Balances() {
             <li key={r.label} className="flex items-center gap-3 py-3">
               <r.icon className="h-6 w-6 shrink-0 text-primary" aria-hidden />
               <div className="min-w-0 flex-1">
-                <p className="text-sm text-white/85">{r.label}</p>
+                <p className="text-sm text-white/85">
+                  {r.to ? (
+                    <Link to={r.to} className="underline-offset-2 hover:underline">
+                      {r.label}
+                    </Link>
+                  ) : (
+                    r.label
+                  )}
+                </p>
                 {r.note && <p className="truncate text-xs text-muted">{r.note}</p>}
               </div>
               <p
