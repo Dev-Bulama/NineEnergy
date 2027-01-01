@@ -86,6 +86,22 @@ export function record(channel, to, template, status, { error, broadcastId } = {
     .catch((err) => logger.warn({ err: err.message }, 'message log write failed'));
 }
 
+/**
+ * Can email go out right now? True for the capture/log drivers; with SMTP, signs in to the
+ * mail server (Admin › Integrations › SMTP or the SMTP_* env vars).
+ */
+export async function mailReady() {
+  if (env.mailDriver !== 'smtp') return true;
+  try {
+    const mail = await smtp();
+    if (!mail.from) return false;
+    await mail.transporter.verify();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Send an email from a template. Failures are logged (without content) and rethrown. */
 export async function sendEmail(to, template, vars, { broadcastId } = {}) {
   const msg = TEMPLATES[template]({ appUrl: env.APP_URL, ...vars });

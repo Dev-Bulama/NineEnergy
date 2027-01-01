@@ -7,6 +7,7 @@ import { signMfaToken, verifyMfaToken } from '../lib/jwt.js';
 import { logger } from '../lib/logger.js';
 import { env } from '../config/env.js';
 import { sendEmail, sendSms } from '../messaging/index.js';
+import { deliverOrQueue } from './emailResends.js';
 import { notifyLater } from '../notifications/index.js';
 import { getSetting, verificationPolicy } from '../services/settings.js';
 import { createUser, findByIdentifier, getAccess } from './users.js';
@@ -109,7 +110,12 @@ export async function sendVerification(db, user, kind) {
       destination: user.email,
       purpose: 'verify_email',
     });
-    deliver(sendEmail(user.email, 'verify_email', { code, name: user.first_name }), 'verify_email');
+    deliverOrQueue(
+      db,
+      user.id,
+      'verify_email',
+      sendEmail(user.email, 'verify_email', { code, name: user.first_name }),
+    );
     return { destination: maskEmail(user.email), resendIn };
   }
   if (user.phone_verified_at)
@@ -589,9 +595,11 @@ export async function forgotPassword(db, email) {
       long: true,
     });
     const url = `${env.APP_URL}/reset-password?token=${encodeURIComponent(token)}`;
-    deliver(
-      sendEmail(user.email, 'password_reset', { url, name: user.first_name }),
+    deliverOrQueue(
+      db,
+      user.id,
       'password_reset',
+      sendEmail(user.email, 'password_reset', { url, name: user.first_name }),
     );
   } catch (err) {
     if (!(err instanceof HttpError)) throw err; // swallow cooldown/limit silently
@@ -650,12 +658,19 @@ const NOT_CLAIMABLE = () =>
   );
 
 /** Send the 6-digit code to the email on file (and by SMS when we have their phone). */
-export async function startClaim(db, { identifier }) {
+export async function startClaim(db, { identifier, haveCode }) {
   const user = await findClaimable(db, identifier);
   if (!user) {
     await dummyVerify('x');
     throw NOT_CLAIMABLE();
   }
+  const reply = {
+    email: maskEmail(user.email),
+    phone: user.phone ? maskPhone(user.phone) : null,
+    needsPhone: !user.phone,
+  };
+  // "I already have a code" (e.g. from an email that arrived late): go straight to entering it.
+  if (haveCode) return { ...reply, resendIn: 0 };
   const { code, resendIn } = await issueCode(db, {
     userId: user.id,
     channel: 'email',
@@ -663,14 +678,14 @@ export async function startClaim(db, { identifier }) {
     purpose: 'claim_account',
     ttlMinutes: 15,
   });
-  deliver(sendEmail(user.email, 'claim_account', { code, name: user.first_name }), 'claim_account');
+  deliverOrQueue(
+    db,
+    user.id,
+    'claim_account',
+    sendEmail(user.email, 'claim_account', { code, name: user.first_name }),
+  );
   if (user.phone) deliver(sendSms(user.phone, 'claim_account', { code }), 'claim_account');
-  return {
-    email: maskEmail(user.email),
-    phone: user.phone ? maskPhone(user.phone) : null,
-    needsPhone: !user.phone,
-    resendIn,
-  };
+  return { ...reply, resendIn };
 }
 
 /** Check the code, set the password (and phone), and sign them in. */

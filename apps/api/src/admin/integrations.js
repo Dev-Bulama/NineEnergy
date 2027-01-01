@@ -8,7 +8,9 @@ import {
   saveIntegration,
 } from '../integrations/store.js';
 import { smtpTransport } from '../messaging/index.js';
+import { resendWaitingEmails, waitingEmails } from '../auth/emailResends.js';
 import { env } from '../config/env.js';
+import { logger } from '../lib/logger.js';
 import { fcmAccessToken, parseServiceAccount, resetFcmTokenCache } from '../messaging/push.js';
 
 /**
@@ -211,7 +213,15 @@ export async function updateIntegration(db, req, provider, input) {
     before,
     after: { ...after, changedSecrets: Object.keys(secrets).filter((k) => secrets[k]) },
   });
+  if (provider === 'smtp') sendWaitingEmails(db);
   return after;
+}
+
+/** Customers waiting for a code email get it now, in the background. */
+function sendWaitingEmails(db) {
+  resendWaitingEmails(db).catch((err) =>
+    logger.warn({ err: err.message }, 'sending waiting emails failed'),
+  );
 }
 
 const json = async (res) => {
@@ -337,6 +347,13 @@ export async function testIntegration(db, req, provider, { fetchImpl = fetch } =
     };
   }
   result.latencyMs = Date.now() - started;
+  if (provider === 'smtp' && result.ok) {
+    const waiting = await waitingEmails(db);
+    if (waiting) {
+      result.message += ` Sending ${waiting} waiting email${waiting === 1 ? '' : 's'} (codes customers asked for before email was set up).`;
+      sendWaitingEmails(db);
+    }
+  }
   await audit(db, req, {
     action: 'integration.test',
     entityType: 'integration',

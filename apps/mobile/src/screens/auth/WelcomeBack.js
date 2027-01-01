@@ -39,6 +39,15 @@ export default function WelcomeBack({ route, navigation }) {
     setSent(r);
     setLeft(r.resendIn || 60);
   });
+  // Already have a code (e.g. an email that arrived late): skip straight to entering it.
+  const haveCode = useSubmit(async () => {
+    const r = await api('/auth/claim/start', {
+      method: 'POST',
+      body: { identifier: identifier.trim(), haveCode: true },
+      auth: false,
+    });
+    setSent(r);
+  });
   const confirm = useSubmit(async () => {
     const body = check(claimConfirmSchema, {
       identifier: identifier.trim(),
@@ -67,7 +76,9 @@ export default function WelcomeBack({ route, navigation }) {
         <T variant="muted" style={{ marginTop: SPACE(2), marginBottom: SPACE(6) }}>
           {CLAIM_MESSAGE}
         </T>
-        {start.message && <Callout tone="danger">{start.message}</Callout>}
+        {(start.message || haveCode.message) && (
+          <Callout tone="danger">{start.message || haveCode.message}</Callout>
+        )}
         <Input
           label="Email or phone number"
           icon={Mail}
@@ -83,6 +94,15 @@ export default function WelcomeBack({ route, navigation }) {
           loading={start.pending}
           onPress={() => start.run()}
           testID="claim-start"
+        />
+        <Button
+          title="I already have a code"
+          variant="ghost"
+          loading={haveCode.pending}
+          disabled={identifier.trim().length < 3}
+          onPress={() => haveCode.run()}
+          style={{ marginTop: SPACE(3) }}
+          testID="claim-have-code"
         />
         <T variant="muted" style={{ textAlign: 'center', marginTop: SPACE(8) }}>
           Already set a new password?{' '}

@@ -114,6 +114,7 @@ export const resetPasswordSchema = z.object({
  */
 export const claimStartSchema = z.object({
   identifier: z.string().trim().min(3, 'Enter your email or phone number').max(190),
+  haveCode: z.boolean().optional(),
 });
 
 export const claimConfirmSchema = z.object({

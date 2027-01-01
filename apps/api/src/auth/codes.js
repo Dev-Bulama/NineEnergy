@@ -13,7 +13,7 @@ const MAX_PER_HOUR = 5;
  */
 export async function issueCode(
   db,
-  { userId, channel, destination, purpose, ttlMinutes = CODE_TTL_MIN, long = false },
+  { userId, channel, destination, purpose, ttlMinutes = CODE_TTL_MIN, long = false, force = false },
 ) {
   const recent = await db('verification_codes')
     .where({ user_id: userId, purpose })
@@ -21,6 +21,7 @@ export async function issueCode(
     .orderBy('id', 'desc')
     .select('created_at');
   if (
+    !force &&
     recent[0] &&
     Date.now() - new Date(recent[0].created_at).getTime() < RESEND_COOLDOWN_S * 1000
   ) {
@@ -34,7 +35,7 @@ export async function issueCode(
       { retryAfter: wait },
     );
   }
-  if (recent.length >= MAX_PER_HOUR) {
+  if (!force && recent.length >= MAX_PER_HOUR) {
     throw new HttpError(429, 'CODE_LIMIT', 'Too many codes requested. Try again in an hour.');
   }
   await db('verification_codes')
