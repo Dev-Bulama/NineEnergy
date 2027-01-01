@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Mail, ShieldCheck } from 'lucide-react';
 import { CLAIM_MESSAGE } from '@nine/shared/schemas/auth';
@@ -21,7 +21,7 @@ export default function WelcomeBack() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { setUser } = useAuth();
-  const [identifier, setIdentifier] = useState(state?.identifier || '');
+  const [identifier, setIdentifier] = useState(state?.identifier || params.get('email') || '');
   const [sent, setSent] = useState(null);
   const [left, setLeft] = useCountdown(0);
   const [form, setForm] = useState({
@@ -38,6 +38,19 @@ export default function WelcomeBack() {
     setSent(r);
     setLeft(r.resendIn || 60);
   });
+  // Already have a code (e.g. an email that arrived late): skip straight to entering it.
+  const haveCode = useSubmit(async () => {
+    const r = await api('/auth/claim/start', {
+      method: 'POST',
+      body: { identifier, haveCode: true },
+    });
+    setSent(r);
+  });
+  const fromEmail = params.get('code') === 'sent' && params.get('email');
+  useEffect(() => {
+    if (fromEmail) haveCode.run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival from the email
+  }, []);
 
   const confirm = useSubmit(async (e) => {
     e.preventDefault();
@@ -73,9 +86,9 @@ export default function WelcomeBack() {
     return (
       <>
         <AuthHeading title="Welcome back" subtitle={CLAIM_MESSAGE} />
-        {start.error && (
+        {(start.error || haveCode.error) && (
           <Callout tone="danger" className="mb-6">
-            {start.error.message}
+            {(start.error || haveCode.error).message}
           </Callout>
         )}
         <form onSubmit={start.run} noValidate className="space-y-5">
@@ -89,6 +102,16 @@ export default function WelcomeBack() {
           />
           <Button type="submit" size="lg" fullWidth loading={start.pending} leftIcon={Mail}>
             Email me a code
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            fullWidth
+            loading={haveCode.pending}
+            disabled={identifier.trim().length < 3}
+            onClick={haveCode.run}
+          >
+            I already have a code
           </Button>
         </form>
         <p className="mt-6 text-center text-muted">

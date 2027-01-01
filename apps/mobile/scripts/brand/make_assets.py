@@ -129,12 +129,20 @@ def save(img, *parts):
 # ── the designs, at any pixel size ───────────────────────────────────────────────────────
 
 MARK = contoured()
+# On the white launcher tile the "9" would merge into the background at the top of the
+# emblem, so there the emblem gets a thin light-grey outline instead of the white contour.
+ICON_BG = (255, 255, 255)
+ICON_MARK = contoured(0.012, (206, 206, 206))
+
+
+def white_tile(size):
+    return Image.new('RGBA', size, ICON_BG + (255,))
 
 
 def icon_tile(px):
-    """Full-bleed square app icon (iOS, Play Store, the adaptive icon's look)."""
-    tile = glow((px, px))
-    place(tile, fit(MARK, px * 0.62, px * 0.66), px / 2, px * 0.5)
+    """Full-bleed square app icon on white (iOS, Play Store, the adaptive icon's look)."""
+    tile = white_tile((px, px))
+    place(tile, fit(ICON_MARK, px * 0.62, px * 0.66), px / 2, px * 0.5)
     return tile
 
 
@@ -142,7 +150,7 @@ def adaptive_foreground(px):
     """108dp layer; the launcher shows the middle 72dp and may mask it to any shape. The mark
     stays inside the 66dp safe circle, so the flame tip is never cut off."""
     layer = Image.new('RGBA', (px, px), (0, 0, 0, 0))
-    place(layer, fit(MARK, px * 0.5, px * 0.56), px / 2, px / 2)
+    place(layer, fit(ICON_MARK, px * 0.5, px * 0.56), px / 2, px / 2)
     return layer
 
 
@@ -187,7 +195,7 @@ def android():
         save(legacy(round(48 * d), 'rounded'), mip, 'ic_launcher.png')
         save(legacy(round(48 * d), 'circle'), mip, 'ic_launcher_round.png')
         save(adaptive_foreground(round(108 * d)), mip, 'ic_launcher_foreground.png')
-        save(glow((round(108 * d),) * 2), mip, 'ic_launcher_background.png')
+        save(white_tile((round(108 * d),) * 2), mip, 'ic_launcher_background.png')
         save(monochrome(round(108 * d)), mip, 'ic_launcher_monochrome.png')
         draw = os.path.join(RES, f'drawable-{name}')
         note = Image.new('RGBA', (round(24 * d),) * 2, (0, 0, 0, 0))
@@ -312,7 +320,7 @@ def previews():
     row1, row2 = 250, 650
     xs = [W * (i + 0.5) / 5 for i in range(5)]
     # Android: the adaptive icon as launchers mask it, then themed and legacy.
-    fgbg = Image.alpha_composite(glow((432, 432)), adaptive_foreground(432)).crop((72, 72, 360, 360))
+    fgbg = Image.alpha_composite(white_tile((432, 432)), adaptive_foreground(432)).crop((72, 72, 360, 360))
     circle = fgbg.resize((S, S), Image.LANCZOS)
     c = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     c.paste(circle, (0, 0), mask_shape(S, 'circle'))

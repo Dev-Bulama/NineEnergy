@@ -32,25 +32,29 @@ const IGNORE = 'If you didn’t request this, you can ignore this email — your
  * Message templates. Each returns { subject, text, html } for email and { text } for SMS.
  * Codes appear in the message body only; they're never logged.
  */
+/** Opening line of an email that couldn't be sent when it was asked for. */
+const LATE = 'sorry this is late: our email wasn’t working when you asked.';
+
 export const TEMPLATES = {
-  verify_email: ({ code, name, appUrl }) => ({
+  verify_email: ({ code, name, appUrl, expires = '10 minutes', late }) => ({
     subject: `${code} is your ${APP_NAME} verification code`,
-    text: `Hi ${name}, your ${APP_NAME} email verification code is ${code}. It expires in 10 minutes.`,
+    text: `Hi ${name}, ${late ? `${LATE} ` : ''}your ${APP_NAME} email verification code is ${code}. It expires in ${expires}.`,
     html: layout({
       title: 'Verify your email',
-      intro: `Hi ${name}, enter this code to verify your email address. It expires in 10 minutes.`,
+      intro: `Hi ${name}, ${late ? `${LATE} ` : ''}enter this code to verify your email address. It expires in ${expires}.`,
       code,
       outro: IGNORE,
       appUrl,
     }),
   }),
-  claim_account: ({ code, name, appUrl }) => ({
+  claim_account: ({ code, name, appUrl, expires = '15 minutes', late, link }) => ({
     subject: `${code} is your ${APP_NAME} code to confirm your account`,
-    text: `Hi ${name}, welcome back to ${APP_NAME}. We've moved to a new, more secure platform. Your code to confirm your account is ${code}. It expires in 15 minutes.`,
+    text: `Hi ${name}, welcome back to ${APP_NAME}. ${late ? `${LATE} ` : ''}We've moved to a new, more secure platform. Your code to confirm your account is ${code}. It expires in ${expires}.${link ? ` Enter it here: ${link}` : ''}`,
     html: layout({
       title: 'Welcome back',
-      intro: `Hi ${name}, we’ve moved to a new, more secure platform. Enter this code to confirm it’s you, then choose a new password. It expires in 15 minutes.`,
+      intro: `Hi ${name}, ${late ? `${LATE} ` : ''}we’ve moved to a new, more secure platform. Enter this code to confirm it’s you, then choose a new password. It expires in ${expires}.`,
       code,
+      ...(link ? { button: { url: link, label: 'Enter the code' } } : {}),
       outro: IGNORE,
       appUrl,
     }),
@@ -88,12 +92,12 @@ export const TEMPLATES = {
   pin_reset: ({ code }) => ({
     text: `${code} is your ${APP_NAME} PIN reset code. Expires in 10 mins. Do not share it.`,
   }),
-  password_reset: ({ url, name, appUrl }) => ({
+  password_reset: ({ url, name, appUrl, expires = '30 minutes', late }) => ({
     subject: `Reset your ${APP_NAME} password`,
-    text: `Hi ${name}, reset your password here (valid for 30 minutes): ${url}`,
+    text: `Hi ${name}, ${late ? `${LATE} ` : ''}reset your password here (valid for ${expires}): ${url}`,
     html: layout({
       title: 'Reset your password',
-      intro: `Hi ${name}, we received a request to reset your password. This link is valid for 30 minutes and can be used once.`,
+      intro: `Hi ${name}, ${late ? `${LATE} ` : ''}we received a request to reset your password. This link is valid for ${expires} and can be used once.`,
       button: { url, label: 'Reset password' },
       outro: IGNORE,
       appUrl,

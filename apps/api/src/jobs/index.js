@@ -10,6 +10,7 @@ import { runDueSchedules, sendScheduleReminders } from '../orders/scheduled.js';
 import { runDueBroadcasts } from '../admin/broadcasts.js';
 import { deliverDue } from '../reseller/webhooks.js';
 import { resumeBatches } from '../orders/bulk.js';
+import { resendWaitingEmails } from '../auth/emailResends.js';
 import { runJob, lastRun, logJobError } from './runner.js';
 import { isDbUnavailable, isSchemaMissing, errTag } from '../lib/dbErrors.js';
 
@@ -37,6 +38,7 @@ export const JOBS = {
   broadcasts: (db) => runDueBroadcasts(db),
   'webhooks-out': (db) => deliverDue(db),
   'bulk-purchases': (db) => resumeBatches(db),
+  'email-resends': (db) => resendWaitingEmails(db),
 };
 
 const MIN = 60_000;
@@ -63,6 +65,7 @@ export function startScheduler(db) {
         ['broadcasts', MIN],
         ['webhooks-out', MIN],
         ['bulk-purchases', MIN],
+        ['email-resends', 5 * MIN],
         ['schedule-reminders', 30 * MIN],
         ['reconcile-fundings', 10 * MIN],
         ['vtpass-balance', (sync.balanceEveryMinutes || 15) * MIN],

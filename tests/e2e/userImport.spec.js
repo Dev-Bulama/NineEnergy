@@ -84,6 +84,19 @@ test('admin imports the old app’s customers; one confirms and is signed in', a
   else await expect(p.getByText(/Amina/).filter({ visible: true }).first()).toBeVisible();
   await ctx.close();
 
+  // A code email that arrived late links straight to the code box, without sending another.
+  const late = await browser.newContext();
+  const q = await late.newPage();
+  await q.goto(`/welcome-back?email=${encodeURIComponent(mail(2))}&code=sent`);
+  await expect(q.getByRole('heading', { name: 'Confirm it’s you' })).toBeVisible();
+  await expect(q.getByLabel('Code')).toBeVisible();
+  await q.goto('/welcome-back');
+  await q.getByLabel('Email or phone number').fill(mail(2));
+  await q.getByRole('button', { name: 'I already have a code' }).click();
+  await expect(q.getByRole('heading', { name: 'Confirm it’s you' })).toBeVisible();
+  await qualityGates(q);
+  await late.close();
+
   await page.reload();
   await page
     .getByRole('listitem')
